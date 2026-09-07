@@ -576,6 +576,128 @@ async function insertTrumpArticle() {
         ]);
         console.log('✅ Inserted IRS Going Digital article.');
       }
+
+      const slug6 = 'irs-audits-down-30-percent-are-you-safe-2026';
+      const exists6 = await db.get("SELECT id FROM articles WHERE slug = ?", [slug6]);
+      if (!exists6) {
+        const content6 = `<p><strong>September 2026</strong></p>
+
+<p>A new Treasury Inspector General for Tax Administration (TIGTA) report is drawing attention to a significant change in IRS enforcement: individual examination starts fell by <strong>30%</strong> in fiscal year 2025 compared with fiscal year 2024. Audits of taxpayers with income above $400,000 also declined, falling 27%.</p>
+
+<p>At first glance, that might sound like good news for taxpayers.</p>
+
+<p>But a lower audit rate does not mean taxpayers can stop worrying about compliance. The reasons behind the decline—and what they could mean for future IRS enforcement—are much more complicated.</p>
+
+<h2>What Happened to IRS Audits?</h2>
+
+<p>According to TIGTA, the IRS lost about 27% of its examination and collection workforce between fiscal years 2024 and 2025. Examination and collection staffing fell from 27,217 employees at the end of fiscal 2024 to 19,612 at the end of fiscal 2025. TIGTA said staffing reductions contributed directly to the decline in examination activity.</p>
+
+<p>As a result, individual examination starts dropped approximately 30%. For taxpayers earning more than $400,000, examinations declined 27%.</p>
+
+<h2>Does a Lower Audit Rate Mean the IRS Is Less Focused on Taxpayers?</h2>
+
+<p>Not necessarily.</p>
+
+<p>The decline in examinations happened alongside a broader change in IRS staffing and enforcement resources. TIGTA reported that the IRS collected a record <strong>$5.3 trillion</strong> in federal tax revenue during fiscal 2025—13.2% more than in fiscal 2023. Individual income tax collections increased 17% over that same period.</p>
+
+<p>So while examination activity declined, the IRS was still collecting substantial amounts of tax revenue. That distinction is critically important: fewer audits do not mean fewer tax obligations.</p>
+
+<h2>What About High-Income Taxpayers?</h2>
+
+<p>High-income taxpayers have received considerable attention from the IRS in recent years. However, TIGTA's latest figures show that examinations of taxpayers with income above $400,000 also declined in fiscal 2025.</p>
+
+<p>The decline does not necessarily mean these taxpayers have become a low priority. Instead, TIGTA attributed the broader decline in enforcement activity partly to workforce reductions and the exhaustion of supplemental enforcement funding.</p>
+
+<h2>Why Did IRS Enforcement Decline?</h2>
+
+<p>There are two major factors highlighted by TIGTA:</p>
+
+<ul>
+  <li><strong>1. Workforce reductions:</strong> The IRS examination and collection workforce declined substantially during fiscal 2025. By January 10, 2026, staffing had fallen further to approximately 17,517 employees.</li>
+  <li><strong>2. Enforcement funding changes:</strong> The IRS exhausted its remaining enforcement funding from the Inflation Reduction Act on December 31, 2025. With fewer personnel and reduced supplemental funding, enforcement activity declined significantly.</li>
+</ul>
+
+<h2>Does This Mean Taxpayers Should Expect Fewer IRS Notices?</h2>
+
+<p>Not necessarily. Audits are only one part of IRS enforcement.</p>
+
+<p>TIGTA reported that collection revenue actually <em>increased</em> between fiscal 2023 and fiscal 2025. The report also noted that the IRS resumed automated collection notices that had been paused during the COVID-19 period, increasing activity involving nonfilers and other compliance programs.</p>
+
+<p>That means taxpayers can still encounter IRS collection activity even if examination numbers decline. A taxpayer might never be formally audited and still receive:</p>
+
+<ul>
+  <li>An IRS balance-due notice</li>
+  <li>A nonfiling notice</li>
+  <li>A request for additional information</li>
+  <li>A collection notice</li>
+  <li>A notice relating to income reported to the IRS by a third party</li>
+</ul>
+
+<h2>The Biggest Mistake: Assuming You Are "Safe"</h2>
+
+<p>A lower audit rate can create a dangerous misconception:</p>
+
+<blockquote><em>"The IRS is auditing fewer people, so I don't need to worry."</em></blockquote>
+
+<p>That is not a sound tax strategy. Taxpayers remain legally responsible for reporting income correctly, claiming only appropriate deductions and credits, filing all required returns, and paying taxes when due. An audit is simply one possible way the IRS identifies compliance issues—it is far from the only one.</p>
+
+<h2>What Should Taxpayers Do?</h2>
+
+<p>Instead of trying to predict whether the IRS will audit you, focus on maintaining a return that can withstand scrutiny. Before filing, taxpayers should:</p>
+
+<ul>
+  <li><strong>Review income reporting:</strong> Make sure Forms W-2, 1099, and other income information is properly and completely reflected on your return.</li>
+  <li><strong>Check deductions:</strong> Confirm that deductions are legitimate and supported by thorough records.</li>
+  <li><strong>Review credits:</strong> Make sure you meet all eligibility requirements before claiming valuable credits.</li>
+  <li><strong>Keep documentation:</strong> Maintain receipts, statements, mileage logs, charitable contribution records, and other supporting documents.</li>
+  <li><strong>Respond to IRS notices promptly:</strong> Ignoring an IRS notice can create a much bigger problem than the original issue ever would have been.</li>
+</ul>
+
+<h2>What This Means for Tax Professionals</h2>
+
+<p>For tax professionals, the recent decline in examinations is also worth watching carefully.</p>
+
+<p>A reduction in examination activity today does not necessarily predict future enforcement levels. The IRS's enforcement capacity can change rapidly as staffing, funding, technology, and compliance priorities shift. Tax professionals should therefore continue emphasizing documentation, accurate reporting, and defensible tax positions—rather than building strategies around the assumption that a client is unlikely to be audited.</p>
+
+<h2>The Bigger Picture</h2>
+
+<p>The latest TIGTA findings tell a more complicated story than simply "IRS audits are down."</p>
+
+<p>Yes, individual examination starts fell 30% in fiscal 2025. But IRS collections remained at near-record levels, collection activity continued to increase, and enforcement priorities can shift quickly as agency resources change.</p>
+
+<p>For taxpayers, the practical lesson is straightforward:</p>
+
+<blockquote><strong>Don't build your tax strategy around the odds of getting audited. Build it around getting the return right.</strong></blockquote>
+
+<p>A smaller IRS enforcement workforce may reduce examination activity temporarily, but it does not remove the taxpayer's legal responsibility to comply with federal tax law.</p>
+
+<h2>Final Takeaway</h2>
+
+<p>IRS audits may be down—but your tax obligations haven't disappeared. The smartest approach is still to file accurately, keep thorough records, understand the applicable rules, respond promptly to any IRS notices, and stay prepared.</p>
+
+<p>Because the question isn't simply: <em>"Will the IRS audit me?"</em></p>
+
+<p>It's: <em>"If the IRS looks at my return, can I support what I reported?"</em></p>
+
+<p><strong>TaxClearance.Space</strong> will continue tracking IRS enforcement, tax-policy changes, and practical developments affecting U.S. taxpayers and tax professionals.</p>
+
+<p><em>Source: Treasury Inspector General for Tax Administration (TIGTA) findings as reported August 31, 2026.</em></p>`;
+
+        await db.run(`
+          INSERT INTO articles (title, slug, content, excerpt, author_id, category_id, status, featured_image, seo_title, seo_description, seo_keywords, reading_time, publish_date, views)
+          VALUES (?, ?, ?, ?, 1, 1, 'published', ?, ?, ?, ?, 6, CURRENT_TIMESTAMP, 2100)
+        `, [
+          "IRS Audits Are Down 30% — But Does That Mean You're Safe?",
+          slug6,
+          content6,
+          "IRS individual examination starts fell 30% in fiscal year 2025. But a lower audit rate does not mean taxpayers can stop worrying about compliance. Here's what you need to know.",
+          "/images/irs_audit_decline_2026.jpg",
+          "IRS Audits Down 30%: Are Taxpayers Really Safe? | 2026 TIGTA Report",
+          "IRS audit rates dropped 30% in FY2025 per a new TIGTA report. Learn why audits declined, what it means for high-income taxpayers, and why compliance still matters.",
+          "IRS audits 2026, TIGTA report, IRS enforcement down, audit rate decline, high income taxpayers, IRS compliance, tax examination 2026, IRS staffing cuts"
+        ]);
+        console.log('✅ Inserted IRS Audits Down 30% article.');
+      }
   } catch(e) {
     console.error('Error inserting Trump article:', e);
   }
