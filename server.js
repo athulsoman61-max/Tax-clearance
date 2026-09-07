@@ -698,6 +698,146 @@ async function insertTrumpArticle() {
         ]);
         console.log('✅ Inserted IRS Audits Down 30% article.');
       }
+
+      const slug7 = 'overtime-tax-deduction-irs-guidance-2026';
+      const exists7 = await db.get("SELECT id FROM articles WHERE slug = ?", [slug7]);
+      if (!exists7) {
+        const content7 = `<p><strong>August 2026</strong></p>
+
+<p>A new federal tax deduction is giving eligible workers another reason to pay close attention to their overtime pay.</p>
+
+<p>Under the 2025 tax law changes, certain taxpayers can deduct qualified overtime compensation for tax years 2025 through 2028. The IRS recently updated its guidance on August 6, 2026, clarifying eligibility, limits, reporting requirements, and how qualified overtime should appear on tax forms.</p>
+
+<p>But there is an important detail behind the popular phrase "no tax on overtime."</p>
+
+<p><strong>It does not mean all overtime pay becomes tax-free.</strong></p>
+
+<p>Instead, eligible taxpayers may be able to deduct the portion of qualifying overtime compensation that exceeds their regular rate of pay.</p>
+
+<h2>What Is the New Overtime Deduction?</h2>
+
+<p>The deduction applies to certain overtime compensation required under the Fair Labor Standards Act (FLSA). For a worker receiving typical "time-and-a-half" pay, the qualifying amount is generally the additional half-rate portion, rather than the worker's entire overtime paycheck.</p>
+
+<p>For example, suppose an employee normally earns $20 per hour and receives $30 per hour for qualifying overtime. The entire $30 is not automatically treated as deductible overtime. The qualifying amount would generally be the additional <strong>$10 per overtime hour</strong>—the portion above the employee's regular rate. The exact calculation depends on the worker's circumstances and the applicable FLSA rules.</p>
+
+<h2>How Much Can You Deduct?</h2>
+
+<p>The maximum deduction is:</p>
+
+<ul>
+  <li><strong>$12,500</strong> for an individual return</li>
+  <li><strong>$25,000</strong> for a married couple filing jointly</li>
+</ul>
+
+<p>The deduction begins to phase out when modified adjusted gross income (MAGI) exceeds:</p>
+
+<ul>
+  <li><strong>$150,000</strong> for other taxpayers</li>
+  <li><strong>$300,000</strong> for married taxpayers filing jointly</li>
+</ul>
+
+<p>This means someone earning overtime should not assume that they automatically receive the full $12,500 deduction. The taxpayer's income and filing status both matter significantly.</p>
+
+<h2>Who Can Qualify?</h2>
+
+<p>The deduction is available to eligible individuals receiving qualified overtime compensation. The overtime must generally be compensation required under Section 7 of the FLSA. Employees who are not covered by the FLSA overtime requirement generally do not have qualified overtime compensation for this deduction, even if another agreement or law provides overtime pay.</p>
+
+<p>There are also taxpayer-level requirements. For example, the taxpayer claiming the deduction must have a Social Security number valid for employment. A married taxpayer generally must file a joint return to claim the deduction.</p>
+
+<h2>Your Entire Overtime Pay Is Not Tax-Free</h2>
+
+<p>This is one of the most important points to understand. The IRS specifically states that the deduction does not mean overtime compensation is excluded from gross income.</p>
+
+<p>Overtime wages generally remain subject to federal income-tax withholding and employment taxes, including Social Security and Medicare taxes. So the phrase "no tax on overtime" can be very misleading. The law creates a <em>deduction</em>, not a blanket exemption from taxation. That distinction could become particularly important when workers compare their paycheck withholding with the deduction they ultimately claim on their tax return.</p>
+
+<h2>What Changed for 2026?</h2>
+
+<p>The reporting rules become especially important beginning with tax year 2026. The IRS updated its guidance in August 2026 to clarify employer and payer reporting requirements.</p>
+
+<p>For tax years 2026 and later, employers and other payers are required to <strong>separately report qualified overtime compensation</strong>. The 2026 Form W-2 instructions provide for <strong>Box 12, Code TT</strong> to report the total amount of qualified overtime compensation.</p>
+
+<p>That is a significant change from 2025. For tax year 2025, employers generally were not required to separately report qualified overtime on Forms W-2, 1099-NEC or 1099-MISC, although transition rules allowed alternative methods for determining the qualifying amount. For 2026 and later years, the IRS expects separate reporting.</p>
+
+<h2>Why Your W-2 Matters More Than Ever</h2>
+
+<p>For workers, this makes payroll documentation increasingly important. The IRS's updated guidance says that qualified overtime compensation must be separately reported on the appropriate information return for tax year 2026 and later years in order for the deduction to be claimed.</p>
+
+<p>Workers should pay close attention to their year-end tax documents. When the 2026 W-2 arrives, employees should look for the reporting of qualified overtime compensation in Box 12 (Code TT) and compare it with their own payroll records. If the reported amount appears inconsistent with their records, they should address the issue with their employer before filing their tax return.</p>
+
+<h2>A Simple Calculation Example</h2>
+
+<p>Consider an employee who receives qualifying overtime during 2026:</p>
+
+<ul>
+  <li>Regular rate: $20/hour</li>
+  <li>Overtime rate (time-and-a-half): $30/hour</li>
+  <li>Qualifying overtime component: $10/hour (the amount above the regular rate)</li>
+  <li>Qualifying overtime hours worked: 300 hours</li>
+</ul>
+
+<p><strong>300 hours × $10 = $3,000 of qualified overtime compensation</strong></p>
+
+<p>The employee would potentially have $3,000 to consider for the deduction, subject to all applicable rules and limitations. The employee's full overtime wages would still be included in gross income. This is why the deduction should never be confused with eliminating tax on the entire overtime paycheck.</p>
+
+<h2>What Workers Should Do Now</h2>
+
+<p>Workers who regularly earn overtime should start keeping better records rather than waiting until tax season. Keep track of:</p>
+
+<ul>
+  <li>Pay stubs for every overtime period</li>
+  <li>Total overtime hours worked</li>
+  <li>Your regular hourly rate and your overtime rate</li>
+  <li>Employer statements and any payroll summaries</li>
+  <li>Your year-end W-2 and all other payroll records</li>
+</ul>
+
+<p>The more clearly your payroll records establish how overtime was calculated, the easier it will be to identify discrepancies when preparing your return.</p>
+
+<h2>Common Mistakes to Avoid</h2>
+
+<p>One of the easiest mistakes is taking the phrase "no tax on overtime" literally. A taxpayer might look at their total overtime wages and assume the entire amount can be deducted. That is not how the rule works. The deduction generally focuses on the qualified overtime component above the regular rate of pay, and additional eligibility and income limitations apply.</p>
+
+<p>Another common mistake is assuming that every type of overtime qualifies. The IRS guidance specifically ties the deduction to overtime compensation required under the FLSA.</p>
+
+<h2>What Tax Professionals Should Watch</h2>
+
+<p>Tax professionals should prepare for more detailed payroll reporting in the 2026 filing season. Important areas to review include:</p>
+
+<ul>
+  <li><strong>W-2 reporting:</strong> Qualified overtime should be separately reported under the updated rules (Box 12, Code TT).</li>
+  <li><strong>FLSA eligibility:</strong> Not every overtime payment necessarily qualifies under the statute.</li>
+  <li><strong>Income limitations:</strong> The deduction phases out above specified MAGI thresholds.</li>
+  <li><strong>Filing status:</strong> Married taxpayers generally must file jointly to claim the deduction.</li>
+  <li><strong>Documentation:</strong> Payroll records can be essential when determining the qualifying amount.</li>
+</ul>
+
+<h2>Final Takeaway</h2>
+
+<p>The new overtime deduction could provide a meaningful federal income tax benefit for eligible workers—but your entire overtime paycheck isn't automatically tax-free.</p>
+
+<p>For 2026, workers should pay particular attention to their W-2 reporting, keep thorough payroll records, and understand exactly how much of their overtime compensation qualifies.</p>
+
+<blockquote><strong>Worked overtime in 2026? Don't just look at your total overtime pay. Look at the qualified overtime amount.</strong></blockquote>
+
+<p>The IRS updated its guidance in August 2026, making this an important topic for both employees and tax professionals preparing for the upcoming filing season.</p>
+
+<p><strong>TaxClearance.Space</strong> will continue tracking IRS guidance, tax-law changes, and practical developments that affect working Americans and their tax professionals.</p>`;
+
+        await db.run(`
+          INSERT INTO articles (title, slug, content, excerpt, author_id, category_id, status, featured_image, seo_title, seo_description, seo_keywords, reading_time, publish_date, views)
+          VALUES (?, ?, ?, ?, 1, 1, 'published', ?, ?, ?, ?, 6, CURRENT_TIMESTAMP, 2400)
+        `, [
+          "Worked Overtime? The IRS Says You May Be Able to Deduct Part of It",
+          slug7,
+          content7,
+          "A new federal deduction lets eligible workers deduct part of their overtime pay for 2025-2028. But it's not a blanket tax-free rule. Here's what the IRS guidance says.",
+          "/images/overtime_tax_deduction_2026.jpg",
+          "Overtime Tax Deduction 2026: IRS Guidance on Who Qualifies",
+          "The IRS updated its guidance on the new overtime tax deduction for 2025-2028. Learn who qualifies, how much you can deduct, and why your entire overtime pay isn't tax-free.",
+          "overtime tax deduction, IRS overtime deduction 2026, no tax on overtime, FLSA overtime deduction, W-2 Box 12 Code TT, qualified overtime compensation, working families tax cuts"
+        ]);
+        console.log('✅ Inserted Overtime Tax Deduction article.');
+      }
   } catch(e) {
     console.error('Error inserting Trump article:', e);
   }
