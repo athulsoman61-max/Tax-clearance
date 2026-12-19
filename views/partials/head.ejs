@@ -1,27 +1,53 @@
 <%
 const gaId = settings?.google_analytics_id || '';
 const siteName = settings?.site_name || 'Tax Clearance';
-const siteUrl = locals.siteUrl || process.env.SITE_URL || 'https://www.taxclearance.space';
+const rawSiteUrl = (locals.siteUrl || process.env.SITE_URL || 'https://www.taxclearance.space').replace(/\/+$/, '');
+const siteUrl = rawSiteUrl.replace('://taxclearance.space', '://www.taxclearance.space');
 const canonicalUrl = locals.canonical_url || (siteUrl + (locals.req ? locals.req.path : '/'));
-const ogImg = (locals.article?.og_image || locals.article?.featured_image || '');
-const pageTitle = locals.title || siteName;
-const pageDesc = locals.description || settings?.site_description || '';
+const rawOgImg = locals.article?.og_image || locals.article?.featured_image || '/images/logo.png';
+const ogImgUrl = rawOgImg.startsWith('http') ? rawOgImg : (siteUrl + (rawOgImg.startsWith('/') ? rawOgImg : '/' + rawOgImg));
+const pageTitle = locals.title || `${siteName} — Simple U.S. Tax Help, Calculators & News`;
+const pageDesc = locals.description || settings?.site_description || 'Your simple U.S. tax companion. Free federal tax calculators, plain-English IRS guides, tax-planning checklists, and daily U.S. tax news reviewed by an Enrolled Agent.';
+const orgSchema = {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  "name": siteName,
+  "url": siteUrl,
+  "logo": siteUrl + "/images/logo.png",
+  "description": "Free U.S. tax education, interactive calculators, deadlines, and IRS news simplified for everyday taxpayers."
+};
+const websiteSchema = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "name": siteName,
+  "url": siteUrl,
+  "potentialAction": {
+    "@type": "SearchAction",
+    "target": siteUrl + "/search?q={search_term_string}",
+    "query-input": "required name=search_term_string"
+  }
+};
 %><!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="google-site-verification" content="0MT_rBdOISOCy88ZH0N9PsBhiZn0-9jsD2xgKVsy9PM" />
+  <meta name="theme-color" content="#0F4C45">
+  <meta name="google-site-verification" content="0MT_rBdOISOCy88ZH0N9PsBhiZn0-9jsD2xgKVsy9PM">
   <title><%= pageTitle %></title>
   <meta name="description" content="<%= pageDesc %>">
   <% if (locals.article?.seo_keywords) { %><meta name="keywords" content="<%= locals.article.seo_keywords %>"><% } %>
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
   <link rel="canonical" href="<%= canonicalUrl %>">
+  <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+  <link rel="alternate" type="application/rss+xml" title="<%= siteName %> RSS Feed" href="<%= siteUrl %>/rss.xml">
 
   <!-- Open Graph -->
+  <meta property="og:locale" content="en_US">
   <meta property="og:type" content="<%= locals.article ? 'article' : 'website' %>">
   <meta property="og:title" content="<%= pageTitle %>">
   <meta property="og:description" content="<%= pageDesc %>">
-  <% if (ogImg) { %><meta property="og:image" content="<%= siteUrl %><%= ogImg %>"><% } %>
+  <meta property="og:image" content="<%= ogImgUrl %>">
   <meta property="og:url" content="<%= canonicalUrl %>">
   <meta property="og:site_name" content="<%= siteName %>">
   <% if (locals.article) { %>
@@ -30,13 +56,26 @@ const pageDesc = locals.description || settings?.site_description || '';
   <% if (locals.article.author_name) { %><meta property="article:author" content="<%= locals.article.author_name %>"><% } %>
   <% } %>
 
-  <!-- Twitter -->
+  <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="<%= pageTitle %>">
   <meta name="twitter:description" content="<%= pageDesc %>">
-  <% if (ogImg) { %><meta name="twitter:image" content="<%= siteUrl %><%= ogImg %>"><% } %>
+  <meta name="twitter:image" content="<%= ogImgUrl %>">
 
-  <!-- Styles -->
-  <link rel="stylesheet" href="/css/main.css?v=3">
+  <!-- Fonts & Styles -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="/css/main.css?v=4">
+
+  <!-- Global Schema -->
+  <script type="application/ld+json"><%- JSON.stringify(orgSchema) %></script>
+  <% if (locals.page === 'home') { %>
+  <script type="application/ld+json"><%- JSON.stringify(websiteSchema) %></script>
+  <% } %>
+
+  <% if (gaId) { %>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=<%= gaId %>"></script>
+  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','<%= gaId %>');</script>
+  <% } %>
 </head>
 <body>

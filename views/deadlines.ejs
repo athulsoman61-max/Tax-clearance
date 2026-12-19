@@ -1,0 +1,65 @@
+<%- include('partials/head') %>
+<%- include('partials/navbar') %>
+
+<section class="page-hero">
+  <div class="container page-hero-inner">
+    <div class="page-hero-icon" style="background:var(--amber-light);color:var(--amber);">📅</div>
+    <div>
+      <div class="section-eyebrow amber">Never Miss an IRS Filing or Payment Date</div>
+      <h1 class="page-hero-title">Federal Tax Deadlines &amp; Filing Checklist</h1>
+      <p class="page-hero-desc">Every major U.S. individual, freelancer, and small-business IRS deadline — with live countdowns and one-click calendar reminders.</p>
+    </div>
+  </div>
+</section>
+
+<section class="page-section">
+  <div class="container content-layout">
+    <div>
+      <div class="section-head">
+        <div>
+          <div class="section-eyebrow">Upcoming IRS Dates</div>
+          <h2 class="section-heading">Federal Tax Calendar</h2>
+        </div>
+      </div>
+      <div class="deadline-list" id="deadlinesList">
+        <div class="card"><p style="color:var(--ink-muted);">Loading federal tax deadlines…</p></div>
+      </div>
+    </div>
+
+    <aside class="sidebar">
+      <div class="sidebar-widget">
+        <div class="widget-title">
+          <span>✅ Filing Readiness Checklist</span>
+        </div>
+        <p style="font-size:0.8rem;color:var(--ink-muted);margin-bottom:0.75rem;" id="prepPct">0 of 9 ready (0%)</p>
+        <div style="height:8px;border-radius:var(--radius-full);background:var(--surface-alt);overflow:hidden;margin-bottom:1rem;">
+          <div id="prepBar" style="height:100%;width:0%;background:linear-gradient(90deg,var(--brand),var(--accent));transition:width 0.3s ease;"></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:0.6rem;font-size:0.85rem;">
+          <label style="display:flex;gap:0.55rem;align-items:flex-start;cursor:pointer;"><input type="checkbox" class="prep-check" id="chk_w2" style="margin-top:3px;accent-color:var(--brand);"><span>W-2 forms from all employers</span></label>
+          <label style="display:flex;gap:0.55rem;align-items:flex-start;cursor:pointer;"><input type="checkbox" class="prep-check" id="chk_1099nec" style="margin-top:3px;accent-color:var(--brand);"><span>1099-NEC / 1099-K freelance &amp; gig income</span></label>
+          <label style="display:flex;gap:0.55rem;align-items:flex-start;cursor:pointer;"><input type="checkbox" class="prep-check" id="chk_bank" style="margin-top:3px;accent-color:var(--brand);"><span>1099-INT / DIV / B investment statements</span></label>
+          <label style="display:flex;gap:0.55rem;align-items:flex-start;cursor:pointer;"><input type="checkbox" class="prep-check" id="chk_1098" style="margin-top:3px;accent-color:var(--brand);"><span>1098 mortgage interest &amp; property tax bills</span></label>
+          <label style="display:flex;gap:0.55rem;align-items:flex-start;cursor:pointer;"><input type="checkbox" class="prep-check" id="chk_1098t" style="margin-top:3px;accent-color:var(--brand);"><span>1098-T / 1098-E tuition &amp; student loan forms</span></label>
+          <label style="display:flex;gap:0.55rem;align-items:flex-start;cursor:pointer;"><input type="checkbox" class="prep-check" id="chk_hsa" style="margin-top:3px;accent-color:var(--brand);"><span>1099-SA / 5498-SA HSA &amp; IRA records</span></label>
+          <label style="display:flex;gap:0.55rem;align-items:flex-start;cursor:pointer;"><input type="checkbox" class="prep-check" id="chk_charity" style="margin-top:3px;accent-color:var(--brand);"><span>Charitable donation receipts</span></label>
+          <label style="display:flex;gap:0.55rem;align-items:flex-start;cursor:pointer;"><input type="checkbox" class="prep-check" id="chk_crypto" style="margin-top:3px;accent-color:var(--brand);"><span>Crypto exchange tax reports / cost basis</span></label>
+          <label style="display:flex;gap:0.55rem;align-items:flex-start;cursor:pointer;"><input type="checkbox" class="prep-check" id="chk_prior" style="margin-top:3px;accent-color:var(--brand);"><span>Prior-year tax return &amp; bank routing info</span></label>
+        </div>
+        <p style="font-size:0.72rem;color:var(--ink-subtle);margin-top:0.85rem;">Saved automatically in your browser.</p>
+      </div>
+
+      <div class="sidebar-widget newsletter-widget">
+        <div class="widget-title" style="border-color:rgba(194,109,8,0.2);">🔔 Deadline Reminders</div>
+        <p style="font-size:0.83rem;color:var(--ink-body);margin-bottom:0.8rem;">Get a calm, one-line email before major IRS deadlines so you never pay late-filing penalties.</p>
+        <form class="newsletter-form" id="sidebarNewsletter">
+          <input type="email" name="email" class="newsletter-input" placeholder="you@email.com" required>
+          <button type="submit" class="btn btn-primary btn-sm">Send Me Reminders →</button>
+        </form>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<script src="/js/tax-tools.js?v=4" defer></script>
+<%- include('partials/footer') %>

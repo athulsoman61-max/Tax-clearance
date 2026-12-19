@@ -1,168 +1,102 @@
 <% const siteName = settings?.site_name || 'Tax Clearance'; %>
 <footer class="footer">
-  <div class="footer-inner">
+  <div class="container">
     <div class="footer-grid">
-      <div class="footer-brand">
-        <a href="/" class="nav-logo" style="margin-bottom:1rem;display:inline-flex">
-          <div class="nav-logo-icon">⚖️</div>
-          <span><%= siteName %></span>
+      <div>
+        <a href="/" class="brand-mark" aria-label="<%= siteName %>">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3l7 4v5c0 5-3.5 8.5-7 9.8C8.5 20.5 5 17 5 12V7l7-4z"/>
+              <path d="m9 12 2 2 4-4"/>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <span class="brand-name">Tax<span>Clearance</span></span>
+            <span class="brand-tag">Your U.S. Tax Companion</span>
+          </div>
         </a>
-        <p class="footer-desc"><%= settings?.site_description || 'Free US tax education by a licensed Enrolled Agent.' %></p>
+        <p class="footer-desc">Plain-English U.S. tax knowledge, free federal tax calculators, IRS deadline alerts, and tax-planning news — built to help everyday American taxpayers keep more of what they earn.</p>
         <div class="footer-social">
-          <% if (settings?.twitter_handle) { %><a href="https://twitter.com/<%= settings.twitter_handle.replace('@','') %>" target="_blank" rel="noopener" aria-label="Twitter">𝕏</a><% } %>
+          <% if (settings?.twitter_handle) { %><a href="https://twitter.com/<%= settings.twitter_handle.replace('@','') %>" target="_blank" rel="noopener" aria-label="X / Twitter">𝕏</a><% } %>
           <% if (settings?.facebook_url) { %><a href="<%= settings.facebook_url %>" target="_blank" rel="noopener" aria-label="Facebook">f</a><% } %>
           <% if (settings?.linkedin_url) { %><a href="<%= settings.linkedin_url %>" target="_blank" rel="noopener" aria-label="LinkedIn">in</a><% } %>
+          <a href="/rss.xml" target="_blank" rel="noopener" aria-label="RSS Feed">RSS</a>
         </div>
       </div>
+
       <div>
-        <div class="footer-col-title">Categories</div>
+        <div class="footer-col-title">Free Tax Helpers</div>
         <div class="footer-links">
-          <a href="/category/tax-deductions">💰 Tax Deductions</a>
-          <a href="/category/tax-credits">✅ Tax Credits</a>
-          <a href="/category/irs-updates">📢 IRS Updates</a>
-          <a href="/category/small-business-taxes">🏢 Small Business</a>
-          <a href="/category/self-employed-taxes">💼 Self-Employed</a>
-          <a href="/category/crypto-tax">₿ Crypto Tax</a>
+          <a href="/tools#bracket">Federal Tax Calculator</a>
+          <a href="/tools#deduction">Standard vs. Itemized</a>
+          <a href="/tools#se">1099 Self-Employment Tax</a>
+          <a href="/tools#notices">IRS Notice Decoder</a>
+          <a href="/deadlines">IRS Deadlines Calendar</a>
+          <a href="/education">Tax Learning Hubs</a>
         </div>
       </div>
+
       <div>
-        <div class="footer-col-title">More Topics</div>
+        <div class="footer-col-title">Topics &amp; News</div>
         <div class="footer-links">
-          <a href="/category/tax-planning">📊 Tax Planning</a>
-          <a href="/category/international-tax">🌍 International Tax</a>
-          <a href="/category/state-taxes">🗺️ State Taxes</a>
-          <a href="/category/tax-filing-tips">📝 Filing Tips</a>
-          <a href="/category/tax-deadlines">📅 Deadlines</a>
-          <a href="/category/tax-relief-programs">🛡️ Tax Relief</a>
+          <a href="/category/irs-updates">IRS Updates &amp; News</a>
+          <a href="/category/tax-deductions">Tax Deductions</a>
+          <a href="/category/tax-credits">Tax Credits</a>
+          <a href="/category/tax-planning">Tax Planning</a>
+          <a href="/category/small-business-taxes">Small Business Taxes</a>
+          <a href="/category/self-employed-taxes">Self-Employed &amp; Gig</a>
+          <a href="/category/crypto-tax">Crypto Tax</a>
         </div>
       </div>
+
       <div>
-        <div class="footer-col-title">Enrolled Agent</div>
-        <div class="footer-links">
-          <a href="/about">About the EA</a>
-          <a href="/contact">Book Consultation</a>
+        <div class="footer-col-title">Weekly Plain-English Tax Brief</div>
+        <p style="font-size:0.84rem;color:#B8D4D0;line-height:1.5;margin-bottom:0.85rem;">One short email a week: new IRS changes, smart deductions, and upcoming deadlines. Zero spam.</p>
+        <form class="newsletter-form" id="footerNewsletter">
+          <input type="email" class="newsletter-input" placeholder="you@email.com" name="email" required aria-label="Email address">
+          <button type="submit" class="btn btn-accent btn-sm">Subscribe Free →</button>
+        </form>
+        <div class="footer-links" style="margin-top:1.15rem;flex-direction:row;flex-wrap:wrap;gap:0.9rem;">
+          <a href="/about">About EA</a>
+          <a href="/contact">Contact</a>
+          <a href="/community">Q&amp;A</a>
           <a href="/sitemap.xml" target="_blank">Sitemap</a>
-        </div>
-        <div style="margin-top:1.25rem">
-          <div class="footer-col-title">Free Newsletter</div>
-          <form class="newsletter-form" id="footerNewsletter" style="flex-direction:column;max-width:100%">
-            <input type="email" class="newsletter-input" placeholder="your@email.com" name="email" required>
-            <button type="submit" class="btn btn-primary btn-sm" style="margin-top:0.5rem">Subscribe Free</button>
-          </form>
         </div>
       </div>
     </div>
+
     <div class="footer-bottom">
-      <div class="footer-copy"><%= settings?.footer_text || `© ${new Date().getFullYear()} ${siteName}. All rights reserved.` %></div>
-      <div class="footer-disclaimer">Educational content only — not legal or financial advice.</div>
+      <div><%= settings?.footer_text || `© ${new Date().getFullYear()} ${siteName}. All rights reserved.` %></div>
+      <div class="footer-disclaimer">Educational &amp; informational content only — not formal legal, tax, or investment advice. Consult a licensed Enrolled Agent (EA) or CPA for advice specific to your situation.</div>
     </div>
   </div>
 </footer>
-<!-- Mobile Bottom Navigation Bar -->
-<style>
-  .mobile-bottom-nav {
-    display: none; /* hidden on desktop */
-  }
-  @media (max-width: 768px) {
-    /* Add padding to body so content isn't covered */
-    body { padding-bottom: 70px; }
-    
-    .mobile-bottom-nav {
-      display: flex;
-      justify-content: space-around;
-      align-items: center;
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      width: 100%;
-      background: rgba(15, 23, 42, 0.95); /* var(--navy-900) with transparency */
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      border-top: 1px solid rgba(255, 255, 255, 0.1);
-      z-index: 1000;
-      height: 65px;
-      padding-bottom: env(safe-area-inset-bottom); /* iOS safe area */
-    }
-    .mobile-nav-item {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-decoration: none;
-      color: var(--gray-400);
-      font-size: 0.7rem;
-      font-weight: 500;
-      gap: 0.2rem;
-      flex: 1;
-      height: 100%;
-    }
-    .mobile-nav-item.active {
-      color: var(--white);
-    }
-    .mobile-nav-item svg {
-      width: 24px;
-      height: 24px;
-      stroke-width: 1.5;
-    }
-    .mobile-nav-item.active svg {
-      stroke: var(--white);
-      fill: rgba(255, 255, 255, 0.1);
-    }
-    
-    /* Prominent Community Button */
-    .mobile-nav-community {
-      position: relative;
-      top: -15px;
-      background: linear-gradient(135deg, var(--indigo-400), var(--indigo));
-      width: 55px;
-      height: 55px;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 4px 15px rgba(99, 102, 241, 0.4);
-      color: white;
-      border: 4px solid var(--navy-900);
-    }
-    .mobile-nav-community svg {
-      width: 26px;
-      height: 26px;
-      stroke: white;
-      fill: none;
-    }
-    .mobile-nav-community-label {
-      position: absolute;
-      bottom: -16px;
-      font-size: 0.7rem;
-      color: var(--gray-300);
-      white-space: nowrap;
-    }
-  }
-</style>
 
-<nav class="mobile-bottom-nav">
-  <a href="/" class="mobile-nav-item <%= locals.page === 'home' ? 'active' : '' %>">
-    <svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
-    Home
+<!-- Single Clean Mobile Bottom Navigation -->
+<nav class="mobile-bottom-nav" aria-label="Mobile quick navigation">
+  <a href="/" class="mbn-item <%= locals.page === 'home' ? 'active' : '' %>">
+    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 9.5 12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-7h-6v7H4a1 1 0 0 1-1-1z"/></svg>
+    <span>Home</span>
   </a>
-  
-  <a href="/articles" class="mobile-nav-item <%= locals.page === 'articles' ? 'active' : '' %>">
-    <svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10l6 6v10a2 2 0 01-2 2z"></path><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"></path></svg>
-    Articles
+  <a href="/tools" class="mbn-item <%= locals.page === 'tools' ? 'active' : '' %>">
+    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M16 11h0M8 15h2M12 15h2M16 15h0M8 18h8"/></svg>
+    <span>Tools</span>
   </a>
-  
-  <a href="/community" class="mobile-nav-item <%= locals.page === 'community' ? 'active' : '' %>" style="flex: 1; display: flex; flex-direction: column; align-items: center; text-decoration: none;">
-    <div class="mobile-nav-community">
-      <svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M17 8h2a2 2 0 012 2v6a2 2 0 01-2 2h-2v4l-4-4H9a1.994 1.994 0 01-1.414-.586m0 0L11 14h4a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2v4l.586-.586z"></path></svg>
-    </div>
-    <span class="mobile-nav-community-label">Community</span>
+  <a href="/deadlines" class="mbn-item <%= locals.page === 'deadlines' ? 'active' : '' %>">
+    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+    <span>Deadlines</span>
   </a>
-  
-  <a href="/search" class="mobile-nav-item <%= locals.page === 'search' ? 'active' : '' %>">
-    <svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-    Search
+  <a href="/articles" class="mbn-item <%= locals.page === 'articles' ? 'active' : '' %>">
+    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+    <span>Guides</span>
   </a>
+  <button type="button" class="mbn-item" onclick="window.openTaxSearch && window.openTaxSearch()">
+    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+    <span>Search</span>
+  </button>
 </nav>
 
 <div class="toast-container" id="toastContainer"></div>
-<script src="/js/main.js"></script>
+<script src="/js/main.js?v=4"></script>
+</body>
+</html>

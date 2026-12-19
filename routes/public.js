@@ -85,6 +85,38 @@ router.get('/', async (req, res, next) => {
   }
 });
 
+// --- INTERACTIVE TAX TOOLS HUB ---
+router.get('/tools', async (req, res, next) => {
+  try {
+    const [settings, categories] = await Promise.all([getAllSettings(), getCategories()]);
+    res.render('tools', {
+      categories,
+      settings,
+      page: 'tools',
+      title: 'Free 2026 U.S. Tax Calculators & IRS Notice Decoder | ' + (settings.site_name || 'Tax Clearance'),
+      description: 'Free 2026 federal income tax bracket calculator, standard vs. itemized deduction checker (with $40,400 SALT cap), 1099 self-employment tax estimator, and IRS notice decoder.'
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// --- FEDERAL TAX DEADLINES CALENDAR ---
+router.get('/deadlines', async (req, res, next) => {
+  try {
+    const [settings, categories] = await Promise.all([getAllSettings(), getCategories()]);
+    res.render('deadlines', {
+      categories,
+      settings,
+      page: 'deadlines',
+      title: 'IRS Federal Tax Deadlines Calendar & Filing Checklist | ' + (settings.site_name || 'Tax Clearance'),
+      description: 'Every upcoming U.S. federal tax deadline for W-2 employees, freelancers, and small businesses — with live countdowns, interactive checklist, and .ics calendar reminders.'
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // --- CONTENT HUBS ---
 router.get('/education', async (req, res, next) => {
   try {
@@ -411,9 +443,14 @@ router.get('/sitemap.xml', async (req, res, next) => {
     let xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>${siteUrl}/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>
+  <url><loc>${siteUrl}/tools</loc><changefreq>weekly</changefreq><priority>0.95</priority></url>
+  <url><loc>${siteUrl}/deadlines</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>${siteUrl}/articles</loc><changefreq>daily</changefreq><priority>0.85</priority></url>
+  <url><loc>${siteUrl}/education</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>${siteUrl}/community</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>${siteUrl}/experts</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
   <url><loc>${siteUrl}/about</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>${siteUrl}/contact</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>${siteUrl}/search</loc><changefreq>weekly</changefreq><priority>0.5</priority></url>`;
+  <url><loc>${siteUrl}/contact</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>`;
 
     categories.forEach(c => {
       xml += `\n  <url><loc>${siteUrl}/category/${c.slug}</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>`;

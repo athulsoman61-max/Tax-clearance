@@ -1,742 +1,494 @@
 <%- include('partials/head') %>
 <%- include('partials/navbar') %>
 
-<style>
-/* ═══════════════════════════════════════════════
-   HOME PAGE — MODERN APP-STYLE (Reference Match)
-   ═══════════════════════════════════════════════ */
+<%
+  const safeArticles = articles || [];
+  const heroFeatured = featured || safeArticles[0] || null;
+  const bentoSide = safeArticles.filter(a => !heroFeatured || a.id !== heroFeatured.id).slice(0, 3);
+  const feedArticles = safeArticles;
+  function imgSrc(path) {
+    if (!path) return '';
+    return (path.startsWith('/') || path.startsWith('http')) ? path : '/images/' + path;
+  }
+  function fmtDate(d) {
+    return new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  }
+%>
 
-.home-layout-wrapper {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  overflow-x: hidden;
-}
-
-@keyframes pulseBadge {
-  0%, 100% { box-shadow: 0 0 15px rgba(99,102,241,0.25); }
-  50%       { box-shadow: 0 0 25px rgba(16,185,129,0.4); }
-}
-
-/* ── Carousel Wrapper (desktop arrows) ─────── */
-.carousel-wrapper { position: relative; }
-.carousel-wrapper::after {
-  content: '';
-  position: absolute; top: 0; right: 0; bottom: 1.5rem;
-  width: 60px;
-  background: linear-gradient(to right, transparent, var(--navy));
-  pointer-events: none;
-  border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
-  z-index: 2;
-}
-.scroll-btn {
-  position: absolute; top: 50%; transform: translateY(-60%);
-  z-index: 10; width: 36px; height: 36px; border-radius: 50%;
-  background: var(--indigo); color: #fff; border: none; cursor: pointer;
-  display: flex; align-items: center; justify-content: center;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.25);
-  transition: opacity 0.2s, transform 0.2s;
-  opacity: 0.9; font-size: 1rem; line-height: 1;
-}
-.scroll-btn:hover { opacity: 1; transform: translateY(-60%) scale(1.1); }
-.scroll-btn.prev { left: -14px; }
-.scroll-btn.next { right: -14px; }
-.scroll-btn.hidden { opacity: 0.4; cursor: default; }
-
-.scroll-dots { display: flex; justify-content: center; gap: 6px; margin-top: 0.75rem; }
-.scroll-dot {
-  width: 7px; height: 7px; border-radius: 50%;
-  background: var(--gray-500); transition: background 0.25s, transform 0.25s; cursor: pointer;
-}
-.scroll-dot.active { background: #2563eb; transform: scale(1.35); }
-
-.swipe-hint {
-  display: flex; align-items: center; gap: 0.35rem;
-  font-size: 0.72rem; color: var(--gray-500); margin-bottom: 0.6rem;
-}
-.swipe-hint svg { opacity: 0.6; }
-@media (min-width: 769px) { .swipe-hint { display: none; } }
-
-/* ── Glance Carousel (desktop style) ────────── */
-.glance-section { margin-bottom: 0; }
-.glance-track {
-  display: flex; overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  gap: 1.5rem; padding-bottom: 1.5rem;
-  -ms-overflow-style: none; scrollbar-width: none;
-}
-.glance-track::-webkit-scrollbar { display: none; }
-
-.glance-card {
-  scroll-snap-align: start;
-  flex: 0 0 82%; max-width: 340px;
-  background: var(--navy-800);
-  border-radius: var(--radius-lg); overflow: hidden;
-  display: flex; flex-direction: column;
-  box-shadow: var(--shadow-md);
-  border: 1px solid rgba(255,255,255,0.12);
-  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
-}
-.glance-card:hover { transform: translateY(-5px); box-shadow: var(--shadow-glow); border-color: var(--indigo); }
-.glance-card-img-wrapper {
-  position: relative; height: 180px; width: 100%;
-  background: var(--navy-700); flex-shrink: 0;
-}
-.glance-card-img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.4s ease; }
-.glance-card:hover .glance-card-img { transform: scale(1.04); }
-.glance-card-body { padding: 1.2rem; display: flex; flex-direction: column; flex: 1; background: var(--navy-800); }
-.glance-card-num {
-  position: absolute; top: 0.75rem; left: 0.75rem;
-  background: rgba(10,14,26,0.85); backdrop-filter: blur(8px);
-  color: var(--indigo-400); font-weight: 800; font-size: 0.9rem;
-  padding: 0.2rem 0.6rem; border-radius: var(--radius-sm);
-  border: 1px solid rgba(16,185,129,0.3);
-}
-
-.glance-community-card {
-  flex: 0 0 82%; max-width: 340px;
-  background: var(--navy-800); border-radius: var(--radius-lg);
-  padding: 1.25rem; scroll-snap-align: start;
-  display: flex; flex-direction: column; gap: 1rem;
-  box-shadow: var(--shadow-md);
-  border: 1px solid rgba(255,255,255,0.12);
-  border-left: 4px solid var(--indigo);
-}
-
-/* ── Category Pills ──────────────────────────── */
-.cat-pills { display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center; }
-.cat-pill {
-  padding: 0.5rem 1.1rem; border-radius: var(--radius-full);
-  font-size: 0.85rem; font-weight: 600;
-  background: rgba(255,255,255,0.05);
-  border: 1px solid rgba(255,255,255,0.12);
-  color: var(--gray-300); transition: var(--transition);
-  white-space: nowrap; display: inline-flex; align-items: center;
-  gap: 0.4rem; text-decoration: none;
-}
-.cat-pill:hover, .cat-pill.active {
-  background: var(--indigo-light); border-color: var(--indigo);
-  color: var(--white); box-shadow: 0 0 15px rgba(16,185,129,0.2);
-}
-
-/* ── Main 2-col layout (desktop) ─────────────── */
-.home-layout {
-  display: grid; grid-template-columns: 1fr 340px;
-  gap: 2.5rem; align-items: start; padding-bottom: 2rem;
-}
-@media (max-width: 1100px) {
-  .home-layout { grid-template-columns: 1fr; }
-  .sidebar { position: static !important; }
-}
-.article-feed { display: flex; flex-direction: column; gap: 1.8rem; }
-.sidebar { position: sticky; top: calc(var(--nav-height) + 1.5rem); display: flex; flex-direction: column; gap: 1.5rem; }
-
-.sidebar-widget {
-  background: var(--navy-800); border: 1px solid rgba(255,255,255,0.12);
-  border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-md);
-}
-.newsletter-widget {
-  background: linear-gradient(135deg, rgba(16,185,129,0.15) 0%, rgba(15,21,38,0.95) 100%);
-  border-color: rgba(16,185,129,0.3); text-align: center;
-}
-.newsletter-icon { font-size: 2.2rem; margin-bottom: 0.5rem; }
-.newsletter-title { font-family: var(--font-display); font-size: 1.15rem; font-weight: 800; margin-bottom: 0.4rem; color: var(--white); }
-.newsletter-sub { font-size: 0.85rem; color: var(--gray-300); margin-bottom: 1.2rem; line-height: 1.5; }
-.newsletter-form-vertical { display: flex; flex-direction: column; gap: 0.6rem; }
-
-.sidebar-cats { display: flex; flex-direction: column; gap: 0.35rem; }
-.sidebar-cat {
-  display: flex; align-items: center; gap: 0.75rem;
-  padding: 0.6rem 0.8rem; border-radius: var(--radius-sm);
-  transition: var(--transition); color: var(--gray-300);
-  font-size: 0.9rem; border: 1px solid transparent; text-decoration: none;
-}
-.sidebar-cat:hover { background: rgba(255,255,255,0.05); color: var(--white); border-color: rgba(255,255,255,0.1); }
-.sidebar-cat-icon { width: 32px; height: 32px; border-radius: var(--radius-sm); background: rgba(255,255,255,0.06); display: flex; align-items: center; justify-content: center; font-size: 0.95rem; flex-shrink: 0; }
-.sidebar-cat-name { flex: 1; font-weight: 600; }
-.sidebar-cat-count { font-size: 0.78rem; color: var(--indigo-400); font-weight: 700; background: rgba(16,185,129,0.12); padding: 0.1rem 0.5rem; border-radius: var(--radius-full); }
-
-/* ════════════════════════════════════════════════
-   MOBILE OVERRIDES (≤768px)
-   Simple, reliable show/hide approach.
-   ════════════════════════════════════════════════ */
-@media (max-width: 768px) {
-  body {
-    overflow-x: hidden !important;
-    background: var(--navy) !important;
-    padding-bottom: 80px !important;
-  }
-
-  /* ─── Hide desktop-only sections ─── */
-  .desktop-hero   { display: none !important; }
-  .desktop-qa     { display: none !important; }
-  .desktop-quick  { display: none !important; }
-  .sidebar        { display: none !important; }
-  .home-layout    { display: block !important; }
-
-  /* ─── Carousel section (first on mobile) ─── */
-  .mobile-carousel-section {
-    display: block !important;
-    padding-top: calc(var(--nav-height) + 0.5rem);
-    background: var(--navy);
-    padding-bottom: 0.5rem;
-  }
-  .mobile-carousel-section .glance-section {
-    background: transparent !important;
-    border: none !important;
-    border-radius: 0 !important;
-    box-shadow: none !important;
-    padding: 1rem 0 0.5rem 1rem !important;
-  }
-  .mobile-carousel-section .glance-section > div:first-child h2 {
-    font-size: 1.05rem !important;
-    font-weight: 800 !important;
-    color: var(--white) !important;
-  }
-  .mobile-carousel-section .glance-section > div:first-child a {
-    font-size: 0.82rem !important;
-    color: var(--indigo-400) !important;
-  }
-  .mobile-carousel-section .glance-track {
-    gap: 0.75rem !important;
-    padding-bottom: 1rem !important;
-    padding-right: 1rem !important;
-  }
-
-  /* Carousel card style on mobile */
-  .mobile-carousel-section .glance-card {
-    position: relative !important;
-    flex: 0 0 72% !important;
-    max-width: 260px !important;
-    height: 200px !important;
-    border-radius: 14px !important;
-    overflow: hidden !important;
-    display: block !important;
-    background: var(--navy-700) !important;
-    box-shadow: 0 6px 20px rgba(0,0,0,0.3) !important;
-    border: 1px solid rgba(255,255,255,0.08) !important;
-  }
-  .mobile-carousel-section .glance-card > a {
-    position: absolute !important;
-    inset: 0 !important;
-    display: block !important;
-    height: 100% !important;
-    width: 100% !important;
-  }
-  .mobile-carousel-section .glance-card-img-wrapper {
-    position: absolute !important;
-    inset: 0 !important;
-    height: 100% !important;
-    width: 100% !important;
-  }
-  .mobile-carousel-section .glance-card-img {
-    width: 100% !important;
-    height: 100% !important;
-    object-fit: cover !important;
-  }
-  .mobile-carousel-section .glance-card::after {
-    content: '' !important;
-    position: absolute !important;
-    inset: 0 !important;
-    background: linear-gradient(to bottom, rgba(0,0,0,0) 30%, rgba(0,0,0,0.85) 100%) !important;
-    pointer-events: none !important;
-    z-index: 1 !important;
-  }
-  .mobile-carousel-section .glance-card-num {
-    position: absolute !important;
-    top: 0.7rem !important;
-    left: 0.7rem !important;
-    background: rgba(10,14,26,0.85) !important;
-    color: var(--indigo-400) !important;
-    font-weight: 800 !important;
-    font-size: 0.7rem !important;
-    padding: 0.2rem 0.55rem !important;
-    border-radius: 20px !important;
-    z-index: 3 !important;
-    border: 1px solid rgba(16,185,129,0.3) !important;
-    backdrop-filter: blur(4px) !important;
-  }
-  .mobile-carousel-section .glance-card-body {
-    position: absolute !important;
-    bottom: 0 !important;
-    left: 0 !important;
-    right: 0 !important;
-    z-index: 2 !important;
-    padding: 0.875rem !important;
-    background: transparent !important;
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 0.2rem !important;
-  }
-  .mobile-carousel-section .glance-card-body h3 a {
-    color: #fff !important;
-    font-size: 0.9rem !important;
-    font-weight: 700 !important;
-    text-shadow: 0 1px 6px rgba(0,0,0,0.7) !important;
-    display: -webkit-box !important;
-    -webkit-line-clamp: 2 !important;
-    -webkit-box-orient: vertical !important;
-    overflow: hidden !important;
-    text-decoration: none !important;
-  }
-
-  /* ─── Articles section (second on mobile) ─── */
-  .mobile-articles-section {
-    display: block !important;
-    background: var(--navy) !important;
-    padding: 0 !important;
-    margin-top: 0 !important;
-  }
-  .mobile-articles-section .articles-header {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    padding: 1.2rem 1rem 0.75rem 1rem !important;
-    background: var(--navy) !important;
-  }
-  .mobile-articles-section .articles-header h2 {
-    font-size: 1.05rem !important;
-    font-weight: 800 !important;
-    color: var(--white) !important;
-    margin: 0 !important;
-  }
-
-  /* Article card horizontal layout on mobile */
-  .mobile-articles-section article.article-card {
-    all: unset !important;
-    display: flex !important;
-    flex-direction: row !important;
-    align-items: flex-start !important;
-    width: 100% !important;
-    box-sizing: border-box !important;
-    background: var(--navy-800) !important;
-    border-bottom: 1px solid rgba(255,255,255,0.06) !important;
-    padding: 0.9rem 1rem !important;
-    gap: 0.85rem !important;
-    cursor: pointer !important;
-  }
-  .mobile-articles-section article.article-card:hover {
-    background: var(--navy-700) !important;
-  }
-  .mobile-articles-section article.article-card a.article-card-img {
-    all: unset !important;
-    display: block !important;
-    flex: 0 0 90px !important;
-    height: 72px !important;
-    border-radius: 10px !important;
-    overflow: hidden !important;
-    background: var(--navy-700) !important;
-    position: relative !important;
-    flex-shrink: 0 !important;
-  }
-  .mobile-articles-section article.article-card a.article-card-img img {
-    position: absolute !important;
-    inset: 0 !important;
-    width: 100% !important;
-    height: 100% !important;
-    object-fit: cover !important;
-  }
-  .mobile-articles-section article.article-card a.article-card-img .article-card-cat-badge {
-    display: none !important;
-  }
-  .mobile-articles-section article.article-card::after { display: none !important; }
-  .mobile-articles-section article.article-card div.article-card-body {
-    all: unset !important;
-    flex: 1 !important;
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 0.15rem !important;
-    min-width: 0 !important;
-  }
-  .mobile-articles-section article.article-card .article-card-meta {
-    font-size: 0.65rem !important;
-    color: var(--indigo-400) !important;
-    font-weight: 700 !important;
-    text-transform: uppercase !important;
-    letter-spacing: 0.04em !important;
-  }
-  .mobile-articles-section article.article-card .meta-separator,
-  .mobile-articles-section article.article-card .meta-time,
-  .mobile-articles-section article.article-card .meta-author { display: none !important; }
-  .mobile-articles-section article.article-card h2 {
-    font-size: 0.9rem !important;
-    font-weight: 700 !important;
-    line-height: 1.38 !important;
-    color: var(--white) !important;
-    margin: 0.1rem 0 !important;
-    -webkit-text-fill-color: unset !important;
-    display: -webkit-box !important;
-    -webkit-line-clamp: 2 !important;
-    -webkit-box-orient: vertical !important;
-    overflow: hidden !important;
-  }
-  .mobile-articles-section article.article-card h2 a {
-    color: var(--white) !important;
-    text-decoration: none !important;
-    -webkit-text-fill-color: unset !important;
-  }
-  .mobile-articles-section article.article-card p.article-card-excerpt { display: none !important; }
-  .mobile-articles-section article.article-card .article-card-footer { display: none !important; }
-
-  /* ─── Category pill strip ─── */
-  .mobile-cat-strip {
-    display: flex !important;
-    overflow-x: auto !important;
-    gap: 0.5rem !important;
-    padding: 0.6rem 1rem !important;
-    background: var(--navy-800) !important;
-    border-top: 1px solid rgba(255,255,255,0.04) !important;
-    border-bottom: 1px solid rgba(255,255,255,0.04) !important;
-    scrollbar-width: none !important;
-    -ms-overflow-style: none !important;
-  }
-  .mobile-cat-strip::-webkit-scrollbar { display: none; }
-  .mobile-cat-strip .cat-pill {
-    background: rgba(255,255,255,0.05) !important;
-    border: 1px solid rgba(255,255,255,0.1) !important;
-    color: var(--gray-300) !important;
-    font-size: 0.78rem !important;
-    font-weight: 600 !important;
-    border-radius: 50px !important;
-    padding: 0.35rem 0.9rem !important;
-    flex-shrink: 0 !important;
-    white-space: nowrap !important;
-    text-decoration: none !important;
-  }
-  .mobile-cat-strip .cat-pill:first-child {
-    background: var(--indigo) !important;
-    color: #fff !important;
-    border-color: var(--indigo) !important;
-  }
-}
-</style>
-
-<div class="home-layout-wrapper">
-
-<!-- ① Editorial Hero (hidden on mobile) -->
-<!-- ① Editorial Hero (hidden on mobile via .desktop-hero class) -->
-<div class="desktop-hero container" style="padding-top: calc(var(--nav-height) + 2rem); margin-bottom: 1.5rem;">
-  <div style="background: var(--gradient-card); border: 1px solid rgba(255,255,255,0.12); padding: 2.2rem 2rem; border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); position: relative; overflow: hidden;">
-    <div style="max-width: 820px; position: relative; z-index: 2;">
-      <div style="display: inline-flex; align-items: center; gap: 0.6rem; background: linear-gradient(135deg,rgba(99,102,241,0.25),rgba(16,185,129,0.2)); border: 1px solid rgba(99,102,241,0.6); color: var(--indigo-400); padding: 0.45rem 1.1rem; border-radius: var(--radius-full); font-size: 0.85rem; font-weight: 700; margin-bottom: 1.2rem; animation: pulseBadge 3s infinite ease-in-out;">
-        <span style="font-size:1rem;">📚</span>
-        <span>Independent Tax Publication • <strong style="color:var(--white);"><%= totalArticles || '85+' %>+ Published Articles &amp; Guides</strong></span>
+<!-- 1. HERO BAND -->
+<section class="hero-band">
+  <div class="container hero-grid">
+    <div>
+      <div class="hero-trust-pill">
+        <span>⚖️</span>
+        <span>Reviewed by an IRS-Authorized Enrolled Agent (EA)</span>
       </div>
-      <h1 style="font-family:var(--font-display);font-size:2.6rem;font-weight:800;line-height:1.22;margin:0 0 0.85rem 0;color:var(--white);letter-spacing:-0.5px;">
-        Your Trusted Source for <span style="color:var(--amber);background:linear-gradient(to right,var(--amber),#fde68a);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Tax News</span> &amp; <span style="color:var(--indigo-400);background:linear-gradient(to right,var(--indigo-400),#818cf8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Expert Articles</span>.
-      </h1>
-      <p style="color:var(--gray-300);margin:0 0 1.5rem 0;font-size:1.1rem;line-height:1.65;max-width:740px;">
-        Explore our comprehensive public archive of over <strong style="color:var(--white);"><%= totalArticles || '85' %>+ in-depth tax articles</strong>, breaking IRS updates, tax refund tracking guides, and deduction checklists.
-      </p>
-      <form action="/search" method="GET" style="display:flex;gap:0.6rem;max-width:540px;flex-wrap:wrap;">
-        <input type="text" name="q" placeholder="Search <%= totalArticles || '85' %>+ tax articles..." required
-          style="flex:1;min-width:240px;padding:0.8rem 1.4rem;border-radius:var(--radius-full);border:1px solid rgba(255,255,255,0.2);background:rgba(15,23,42,0.85);color:var(--white);font-size:0.95rem;outline:none;">
-        <button type="submit" class="btn btn-primary" style="border-radius:var(--radius-full);padding:0.8rem 1.8rem;font-weight:700;">Search 🔍</button>
+      <h1 class="hero-title">U.S. taxes, finally made <em>simple</em>.</h1>
+      <p class="hero-lead">Your everyday companion for plain-English IRS news, smart tax planning, free 2026 calculators, and overlooked deductions — without the confusing jargon.</p>
+
+      <form action="/search" method="GET" class="hero-search-form" role="search">
+        <svg width="19" height="19" fill="none" stroke="var(--brand)" stroke-width="2.2" viewBox="0 0 24 24" style="flex-shrink:0;"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input type="text" name="q" placeholder="Ask a tax question (e.g. overtime deduction, 2026 brackets, CP2000)…" aria-label="Search tax guides and news">
+        <button type="submit" class="btn btn-primary btn-sm">Find Answer</button>
       </form>
-    </div>
-  </div>
 
-  <% if (irsUpdates && irsUpdates.length > 0) { %>
-  <div class="irs-ticker" style="margin-top:1.2rem;border-radius:var(--radius-md);">
-    <span class="ticker-label">🔴 BREAKING IRS</span>
-    <div class="ticker-items" style="flex:1;overflow:hidden;min-width:0;">
-      <div class="ticker-track">
-        <% irsUpdates.forEach(u => { %><a href="/article/<%= u.slug %>" class="ticker-item">⚡ <%= u.title %></a><% }); %>
-        <% irsUpdates.forEach(u => { %><a href="/article/<%= u.slug %>" class="ticker-item">⚡ <%= u.title %></a><% }); %>
+      <div class="hero-popular">
+        <span class="hero-popular-label">Trending:</span>
+        <a href="/tools#bracket">2026 Tax Brackets</a>
+        <a href="/tools#notices">IRS Letter Decoder</a>
+        <a href="/search?q=overtime">Overtime Deduction</a>
+        <a href="/search?q=audit">IRS Audits</a>
+        <a href="/deadlines">Next Deadline</a>
+      </div>
+
+      <div class="hero-stats-row">
+        <div class="hero-stat">
+          <strong><%= totalArticles || 100 %>+</strong>
+          <span>Free Plain-English Guides</span>
+        </div>
+        <div class="hero-stat">
+          <strong>4 Free</strong>
+          <span>2026 Interactive Calculators</span>
+        </div>
+        <div class="hero-stat">
+          <strong>50 States</strong>
+          <span>Federal IRS Guidance</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Instant Interactive 2026 Mini Tax Estimator -->
+    <div class="mini-calc-card" aria-label="Quick 2026 Federal Tax Estimator">
+      <div class="mini-calc-head">
+        <div>
+          <div class="mini-calc-title">Quick 2026 Tax Snapshot</div>
+          <div class="mini-calc-sub">Instant federal estimate — zero sign-up required</div>
+        </div>
+        <span class="cat-badge amber">Live</span>
+      </div>
+
+      <div class="mini-calc-grid">
+        <div>
+          <label class="field-label" for="miniIncome">Annual Income ($)</label>
+          <input type="number" id="miniIncome" class="field-input tabular" value="85000" min="0" step="1000">
+        </div>
+        <div>
+          <label class="field-label" for="miniStatus">Filing Status</label>
+          <select id="miniStatus" class="field-select">
+            <option value="single">Single</option>
+            <option value="mfj">Married Jointly</option>
+            <option value="hoh">Head of Household</option>
+            <option value="mfs">Married Separately</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="mini-calc-output">
+        <div class="mini-calc-out-row">
+          <span style="font-size:0.78rem;font-weight:700;color:var(--ink-muted);text-transform:uppercase;letter-spacing:0.04em;">Est. Federal Tax</span>
+          <span class="mini-calc-big" id="miniTaxOut">$9,870</span>
+        </div>
+        <div style="font-size:0.78rem;color:var(--brand-dark);font-weight:600;margin-top:0.15rem;" id="miniNetOut">$75,130/yr take-home (pre-FICA/state)</div>
+        <div class="mini-calc-meta">
+          <div class="mini-calc-stat"><strong id="miniEffOut">11.6%</strong><span>Effective Rate</span></div>
+          <div class="mini-calc-stat"><strong id="miniMargOut">22%</strong><span>Top Bracket</span></div>
+          <div class="mini-calc-stat"><strong id="miniStdOut">$16,100</strong><span>Std. Deduction</span></div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:0.6rem;flex-wrap:wrap;">
+        <a href="/tools#bracket" class="btn btn-primary btn-sm" style="flex:1;">Full Bracket Breakdown →</a>
+        <a href="/tools#deduction" class="btn btn-secondary btn-sm">Itemize?</a>
       </div>
     </div>
   </div>
-  <% } %>
+</section>
 
-  <div style="margin-top:1.5rem;"></div>
-</div>
-
-<!-- ② Swipe Carousel — shows first on mobile -->
-<div class="mobile-carousel-section" style="padding-top: calc(var(--nav-height) + 0.5rem); margin-bottom: 0;">
-
-  <div class="glance-section" id="articleCarousel" style="background:rgba(15,23,42,0.6);border:1px solid rgba(255,255,255,0.08);padding:2rem;border-radius:var(--radius-lg);">
-    <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:1.2rem;flex-wrap:wrap;gap:0.5rem;">
-      <h2 style="font-family:var(--font-display);font-size:1.5rem;font-weight:800;margin:0;color:var(--white);display:flex;align-items:center;gap:0.5rem;">
-        <span style="display:inline-block;width:8px;height:24px;background:var(--amber);border-radius:4px;"></span> Most Read &amp; Trending
-      </h2>
-      <a href="/articles" style="color:var(--indigo-400);font-weight:700;font-size:0.9rem;">View All →</a>
+<!-- 2. "I AM A..." PERSONA HELPER STRIP -->
+<section class="page-section-sm">
+  <div class="container">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;flex-wrap:wrap;gap:0.5rem;">
+      <div class="section-eyebrow" style="margin-bottom:0;">🧭 Personalize Your Tax Helper — Choose Your Situation</div>
     </div>
-    <div class="swipe-hint">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-      Swipe to explore more
+    <div class="persona-grid">
+      <a href="/category/tax-deductions" class="persona-card">
+        <div class="persona-icon">👨‍💼</div>
+        <strong>W-2 Employee</strong>
+        <span>Paycheck taxes, credits, overtime rules &amp; bigger refunds</span>
+      </a>
+      <a href="/category/self-employed-taxes" class="persona-card">
+        <div class="persona-icon">💻</div>
+        <strong>Freelancer / 1099</strong>
+        <span>Write-offs, 15.3% SE tax, mileage &amp; quarterly payments</span>
+      </a>
+      <a href="/category/small-business-taxes" class="persona-card">
+        <div class="persona-icon">🏢</div>
+        <strong>Small Business</strong>
+        <span>S-Corps, Section 179, bookkeeping &amp; payroll basics</span>
+      </a>
+      <a href="/category/crypto-tax" class="persona-card">
+        <div class="persona-icon">📈</div>
+        <strong>Investor / Crypto</strong>
+        <span>Capital gains, tax-loss harvesting, IRAs &amp; 1099-B/DA</span>
+      </a>
+      <a href="/tools#notices" class="persona-card">
+        <div class="persona-icon">✉️</div>
+        <strong>Got an IRS Letter?</strong>
+        <span>Decode CP2000, 5071C, CP14 &amp; know your next step</span>
+      </a>
     </div>
-    <div class="carousel-wrapper" id="newsCarouselWrapper">
-      <button class="scroll-btn prev hidden" id="newsPrev" aria-label="Previous">&#8249;</button>
-      <button class="scroll-btn next" id="newsNext" aria-label="Next">&#8250;</button>
-      <div class="glance-track" id="newsTrack">
-        <% articles.slice(0,8).forEach((article, i) => { %>
-          <div class="glance-card">
-            <a href="/article/<%= article.slug %>" style="display:block;position:relative;">
-              <div class="glance-card-img-wrapper">
-                <% if (article.featured_image) { %>
-                  <% const imgPath = article.featured_image.startsWith('/') || article.featured_image.startsWith('http') ? article.featured_image : '/images/' + article.featured_image; %>
-                  <img src="<%= imgPath %>" class="glance-card-img" alt="<%= article.title %>" loading="lazy"
-                    onerror="this.style.display='none';this.parentElement.innerHTML+='<div style=\'display:flex;align-items:center;justify-content:center;height:100%;font-size:3rem;\'><%= article.category_icon || "📋" %></div>'">
-                <% } else { %>
-                  <div style="display:flex;align-items:center;justify-content:center;height:100%;font-size:3rem;"><%= article.category_icon || '📋' %></div>
-                <% } %>
-                <div class="glance-card-num"><%= (i+1).toString().padStart(2,'0') %></div>
-              </div>
-            </a>
-            <div class="glance-card-body">
-              <div style="margin-bottom:0.5rem;">
-                <span style="color:<%= article.category_color %>;font-size:0.72rem;font-weight:700;background:<%= article.category_color %>22;padding:0.2rem 0.5rem;border-radius:4px;"><%= article.category_name || 'General' %></span>
-              </div>
-              <h3 style="font-size:1rem;line-height:1.4;margin:0 0 0.5rem 0;flex:1;">
-                <a href="/article/<%= article.slug %>" style="color:var(--white);text-decoration:none;"><%= article.title %></a>
-              </h3>
-              <div style="font-size:0.78rem;color:var(--gray-400);">
-                <%= new Date(article.publish_date || article.created_at).toLocaleDateString('en-US',{month:'short',day:'numeric'}) %>
-                &nbsp;·&nbsp; <%= article.reading_time || Math.max(2,Math.ceil((article.content||'').length/1000)) %> min read
-              </div>
-            </div>
+  </div>
+</section>
+
+<!-- 3. CURIOSITY PICKS — BENTO EDITORIAL GRID -->
+<% if (heroFeatured) { %>
+<section class="page-section page-section-alt">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <div class="section-eyebrow amber">🔥 Featured Briefing</div>
+        <h2 class="section-heading">What U.S. Taxpayers Are Reading Right Now</h2>
+        <p class="section-sub">Timely tax news, court rulings, and plain-English breakdowns explaining what they actually mean for your wallet.</p>
+      </div>
+      <a href="/articles" class="section-link">Browse all <%= totalArticles %> guides →</a>
+    </div>
+
+    <div class="bento-grid">
+      <article class="bento-lead reveal">
+        <a href="/article/<%= heroFeatured.slug %>" class="bento-lead-media">
+          <% if (heroFeatured.featured_image) { %>
+          <img src="<%= imgSrc(heroFeatured.featured_image) %>" alt="<%= heroFeatured.title %>" loading="eager" data-fallback-icon="<%= heroFeatured.category_icon || '⚖️' %>">
+          <% } else { %>
+          <div class="article-card-placeholder" style="height:100%;font-size:3.5rem;"><%= heroFeatured.category_icon || '⚖️' %></div>
+          <% } %>
+        </a>
+        <div class="bento-lead-body">
+          <div style="display:flex;align-items:center;gap:0.55rem;flex-wrap:wrap;">
+            <span class="cat-badge"><%= heroFeatured.category_icon || '📌' %> <%= heroFeatured.category_name || 'Tax Guide' %></span>
+            <span style="font-size:0.78rem;color:var(--ink-subtle);font-weight:500;"><%= fmtDate(heroFeatured.publish_date || heroFeatured.created_at) %> · <%= heroFeatured.reading_time || 5 %> min read</span>
           </div>
+          <h3 class="bento-lead-title"><a href="/article/<%= heroFeatured.slug %>"><%= heroFeatured.title %></a></h3>
+          <p class="bento-lead-excerpt"><%= heroFeatured.excerpt %></p>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-top:auto;padding-top:0.5rem;">
+            <span class="ea-badge">✓ EA Reviewed</span>
+            <a href="/article/<%= heroFeatured.slug %>" class="btn btn-primary btn-sm">Read Breakdown →</a>
+          </div>
+        </div>
+      </article>
+
+      <div class="bento-stack">
+        <% bentoSide.forEach(item => { %>
+        <a href="/article/<%= item.slug %>" class="bento-mini reveal">
+          <div class="bento-mini-img">
+            <% if (item.featured_image) { %>
+            <img src="<%= imgSrc(item.featured_image) %>" alt="<%= item.title %>" loading="lazy" data-fallback-icon="<%= item.category_icon || '📋' %>">
+            <% } else { %>
+            <span><%= item.category_icon || '📋' %></span>
+            <% } %>
+          </div>
+          <div>
+            <span class="cat-badge" style="font-size:0.66rem;padding:0.16rem 0.5rem;"><%= item.category_name || 'IRS News' %></span>
+            <div class="bento-mini-title"><%= item.title %></div>
+            <div class="bento-mini-meta"><%= fmtDate(item.publish_date || item.created_at) %> · <%= item.reading_time || 5 %> min</div>
+          </div>
+        </a>
         <% }); %>
       </div>
     </div>
-    <div class="scroll-dots" id="newsDots">
-      <% articles.slice(0,8).forEach((_,i) => { %>
-        <div class="scroll-dot <%= i===0?'active':'' %>" data-track="newsTrack" data-index="<%= i %>"></div>
+  </div>
+</section>
+<% } %>
+
+<!-- 4. FREE TAX TOOLS SHOWCASE -->
+<section class="page-section">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <div class="section-eyebrow">🛠️ Interactive Tax Toolkit</div>
+        <h2 class="section-heading">Skip the Guesswork. Run the Numbers in Seconds.</h2>
+        <p class="section-sub">Updated for 2026 tax law (Rev. Proc. 2025-32 &amp; expanded $40,400 SALT cap). Everything runs privately right in your browser.</p>
+      </div>
+      <a href="/tools" class="section-link">Open All Tools →</a>
+    </div>
+
+    <div class="tools-showcase">
+      <a href="/tools#bracket" class="tool-promo-card reveal">
+        <div class="tool-promo-icon">📊</div>
+        <h3>2026 Bracket Calculator</h3>
+        <p>See your exact marginal bracket, effective tax rate, and take-home estimate with a visual bracket chart.</p>
+        <span class="tool-promo-cta">Calculate My Taxes →</span>
+      </a>
+      <a href="/tools#deduction" class="tool-promo-card reveal">
+        <div class="tool-promo-icon" style="background:var(--amber-light);color:var(--amber);">⚖️</div>
+        <h3>Standard vs. Itemized</h3>
+        <p>Check if the new $40,400 SALT cap and mortgage interest beat the $16,100 / $32,200 standard deduction.</p>
+        <span class="tool-promo-cta">Compare Deductions →</span>
+      </a>
+      <a href="/tools#se" class="tool-promo-card reveal">
+        <div class="tool-promo-icon" style="background:var(--blue-light);color:var(--blue);">💼</div>
+        <h3>1099 Side-Hustle Tax</h3>
+        <p>Estimate 15.3% self-employment tax, QBI 20% deduction, and what to set aside each quarter.</p>
+        <span class="tool-promo-cta">Estimate 1099 Tax →</span>
+      </a>
+      <a href="/tools#notices" class="tool-promo-card reveal">
+        <div class="tool-promo-icon" style="background:var(--coral-light);color:var(--coral);">✉️</div>
+        <h3>IRS Notice Decoder</h3>
+        <p>Search CP2000, 5071C, CP14, LT11, and more to instantly understand urgency and your exact next step.</p>
+        <span class="tool-promo-cta">Decode My Letter →</span>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- 5. CURIOSITY FLIP CARDS — TAX MYTH VS. FACT -->
+<section class="page-section page-section-alt">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <div class="section-eyebrow amber">💡 Quick Curiosity Quiz — Tap Any Card</div>
+        <h2 class="section-heading">3 Tax Myths That Quietly Cost Americans Money</h2>
+        <p class="section-sub">Click a card to flip it and see the plain-English IRS truth in 5 seconds.</p>
+      </div>
+    </div>
+
+    <div class="myth-grid">
+      <div class="myth-card" role="button" tabindex="0" aria-label="Flip card: tax bracket myth">
+        <div class="myth-card-inner">
+          <div class="myth-face myth-front">
+            <span class="myth-tag myth-tag-q">Myth #1</span>
+            <p class="myth-q">“If I get a raise into a higher tax bracket, I could actually take home LESS money.”</p>
+            <div class="myth-hint"><span>Tap to reveal the truth</span><span>↻</span></div>
+          </div>
+          <div class="myth-face myth-back">
+            <span class="myth-tag myth-tag-a">FALSE — The Real Rule</span>
+            <p class="myth-a">The U.S. uses <strong>marginal</strong> brackets. Only the dollars <em>above</em> the threshold get taxed at the higher rate — never your earlier income. A raise always increases your gross take-home pay.</p>
+            <div class="myth-hint"><span>Try the bracket visualizer →</span><span>↻</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="myth-card" role="button" tabindex="0" aria-label="Flip card: CP2000 letter myth">
+        <div class="myth-card-inner">
+          <div class="myth-face myth-front">
+            <span class="myth-tag myth-tag-q">Myth #2</span>
+            <p class="myth-q">“Getting a CP2000 letter from the IRS means I'm officially being audited and in trouble.”</p>
+            <div class="myth-hint"><span>Tap to reveal the truth</span><span>↻</span></div>
+          </div>
+          <div class="myth-face myth-back">
+            <span class="myth-tag myth-tag-a">FALSE — Good News</span>
+            <p class="myth-a">A <strong>CP2000</strong> is an automated income-matching notice (not a formal audit or bill). Often it's just a missing cost basis on a stock sale — replying with proof within 30 days can drop it to $0.</p>
+            <div class="myth-hint"><span>Decode any IRS notice →</span><span>↻</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="myth-card" role="button" tabindex="0" aria-label="Flip card: extension myth">
+        <div class="myth-card-inner">
+          <div class="myth-face myth-front">
+            <span class="myth-tag myth-tag-q">Myth #3</span>
+            <p class="myth-q">“Filing a tax extension until October 15 gives me extra time to pay what I owe penalty-free.”</p>
+            <div class="myth-hint"><span>Tap to reveal the truth</span><span>↻</span></div>
+          </div>
+          <div class="myth-face myth-back">
+            <span class="myth-tag myth-tag-a">FALSE — Costly Trap</span>
+            <p class="myth-a">An extension gives you 6 extra months to <strong>file paperwork</strong>, not to pay. Unpaid tax after April 15 still triggers failure-to-pay penalties and daily compounding interest.</p>
+            <div class="myth-hint"><span>See every IRS deadline →</span><span>↻</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 6. LATEST GUIDES & NEWS FEED + STICKY SIDEBAR -->
+<section class="page-section">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <div class="section-eyebrow">📰 Fresh Tax News &amp; Explainers</div>
+        <h2 class="section-heading">Latest From Tax Clearance</h2>
+      </div>
+      <a href="/articles" class="section-link">View All Articles →</a>
+    </div>
+
+    <!-- Category Pills -->
+    <div class="cat-pills" aria-label="Filter by category">
+      <a href="/articles" class="cat-pill active">All Topics</a>
+      <% (categories || []).forEach(cat => { %>
+      <a href="/category/<%= cat.slug %>" class="cat-pill"><%= cat.icon %> <%= cat.name %></a>
+      <% }); %>
+    </div>
+
+    <div class="content-layout">
+      <div>
+        <div class="article-feed" id="articleFeed">
+          <% feedArticles.forEach(article => { %>
+          <article class="article-card reveal">
+            <a href="/article/<%= article.slug %>" class="article-card-img-link">
+              <div class="article-card-img">
+                <% if (article.featured_image) { %>
+                <img src="<%= imgSrc(article.featured_image) %>" alt="<%= article.title %>" loading="lazy" data-fallback-icon="<%= article.category_icon || '📋' %>">
+                <% } else { %>
+                <div class="article-card-placeholder"><%= article.category_icon || '📋' %></div>
+                <% } %>
+              </div>
+            </a>
+            <div class="article-card-body">
+              <div class="article-card-meta">
+                <a href="/category/<%= article.category_slug || 'irs-updates' %>" class="article-card-cat" style="background:<%= article.category_color || '#0F4C45' %>18;color:<%= article.category_color || '#0F4C45' %>;">
+                  <%= article.category_icon || '📌' %> <%= article.category_name || 'Tax' %>
+                </a>
+                <span><%= fmtDate(article.publish_date || article.created_at) %></span>
+                <span>· <%= article.reading_time || 5 %> min read</span>
+              </div>
+              <h2 class="article-card-title"><a href="/article/<%= article.slug %>"><%= article.title %></a></h2>
+              <p class="article-card-excerpt"><%= article.excerpt %></p>
+              <div class="article-card-footer">
+                <span>👁 <%= (article.views || 0).toLocaleString() %> views</span>
+                <a href="/article/<%= article.slug %>" class="read-more-btn">Read Guide →</a>
+              </div>
+            </div>
+          </article>
+          <% }); %>
+        </div>
+
+        <% if (hasMore) { %>
+        <div id="loadMoreContainer" style="text-align:center;margin-top:2rem;">
+          <button type="button" id="loadMoreBtn" class="btn btn-secondary btn-lg">Load More Tax Guides ↓</button>
+          <div class="feed-spinner" id="feedSpinner" style="display:none;"></div>
+        </div>
+        <% } %>
+      </div>
+
+      <!-- Sticky Helpful Sidebar -->
+      <aside class="sidebar">
+        <!-- Next Deadline Countdown -->
+        <div class="sidebar-widget deadline-widget">
+          <div class="widget-title"><span>⏳ Next IRS Deadline</span></div>
+          <div><span class="dl-countdown" id="sbDlDays">--</span><span class="dl-unit">days left</span></div>
+          <div class="dl-name" id="sbDlTitle">Loading next deadline…</div>
+          <div class="dl-date" id="sbDlDate"></div>
+          <a href="/deadlines" class="btn btn-accent btn-sm" style="margin-top:1.1rem;width:100%;">Open Full Tax Calendar →</a>
+        </div>
+
+        <!-- Most Read / Popular -->
+        <div class="sidebar-widget">
+          <div class="widget-title"><span>🔥 Most Read Guides</span></div>
+          <div class="trending-list">
+            <% (trending || []).forEach((t, idx) => { %>
+            <div class="trending-item">
+              <div class="trending-rank">0<%= idx + 1 %></div>
+              <div>
+                <a href="/article/<%= t.slug %>" class="trending-title"><%= t.title %></a>
+                <div class="trending-meta"><%= t.category_name || 'Tax' %> · <%= (t.views || 0).toLocaleString() %> views</div>
+              </div>
+            </div>
+            <% }); %>
+          </div>
+        </div>
+
+        <!-- Weekly Newsletter -->
+        <div class="sidebar-widget newsletter-widget">
+          <div class="widget-title" style="border-color:rgba(194,109,8,0.2);"><span>📬 Weekly Tax Brief</span></div>
+          <p style="font-size:0.84rem;color:var(--ink-body);line-height:1.5;margin-bottom:0.85rem;">Smart, bite-sized U.S. tax updates in plain English — one email every week, 100% free.</p>
+          <form class="newsletter-form" id="sidebarNewsletter">
+            <input type="email" class="newsletter-input" name="email" placeholder="your@email.com" required aria-label="Email address">
+            <button type="submit" class="btn btn-primary btn-sm">Join Free →</button>
+          </form>
+        </div>
+
+        <!-- Topics List -->
+        <div class="sidebar-widget">
+          <div class="widget-title"><span>🗂️ Browse Topics</span></div>
+          <div class="sidebar-cats">
+            <% (categories || []).slice(0, 8).forEach(cat => { %>
+            <a href="/category/<%= cat.slug %>" class="sidebar-cat">
+              <span class="sidebar-cat-icon" style="background:<%= cat.color || '#0F4C45' %>18;color:<%= cat.color || '#0F4C45' %>"><%= cat.icon %></span>
+              <span class="sidebar-cat-name"><%= cat.name %></span>
+              <span class="sidebar-cat-count"><%= cat.article_count || 0 %></span>
+            </a>
+            <% }); %>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- 7. COMMUNITY Q&A SPOTLIGHT -->
+<% if (recentQuestions && recentQuestions.length > 0) { %>
+<section class="page-section page-section-alt">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <div class="section-eyebrow">💬 Community Q&amp;A</div>
+        <h2 class="section-heading">Real Questions From U.S. Taxpayers</h2>
+        <p class="section-sub">Have a tricky tax question? Browse recent community discussions or ask for free.</p>
+      </div>
+      <div style="display:flex;gap:0.6rem;flex-wrap:wrap;">
+        <a href="/community" class="btn btn-secondary btn-sm">Browse Q&amp;A</a>
+        <a href="/questions/new" class="btn btn-primary btn-sm">Ask a Question →</a>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem;">
+      <% recentQuestions.slice(0, 3).forEach(q => { %>
+      <a href="/question/<%= q.id %>" class="card" style="display:flex;flex-direction:column;gap:0.55rem;transition:var(--transition);" onmouseover="this.style.borderColor='var(--brand)'" onmouseout="this.style.borderColor='var(--border)'">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;">
+          <span class="cat-badge" style="font-size:0.68rem;"><%= q.category_name || 'Tax Question' %></span>
+          <span style="font-size:0.74rem;font-weight:700;color:var(--emerald);"><%= q.answer_count %> answer<%= q.answer_count === 1 ? '' : 's' %></span>
+        </div>
+        <h3 style="font-size:1rem;font-weight:700;color:var(--ink);line-height:1.35;"><%= q.title %></h3>
+        <p style="font-size:0.84rem;color:var(--ink-muted);line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;"><%= q.description %></p>
+      </a>
       <% }); %>
     </div>
   </div>
-</div>
+</section>
+<% } %>
 
-<!-- Category pill strip — mobile only -->
-<div class="mobile-cat-strip">
-  <a href="/" class="cat-pill">All</a>
-  <% categories.slice(0,8).forEach(cat => { %>
-  <a href="/category/<%= cat.slug %>" class="cat-pill"><%= cat.name %></a>
-  <% }); %>
-</div>
-
-
-<!-- ③ Latest Articles Feed -->
-<div class="mobile-articles-section container">
-  <div class="home-layout">
-    <main class="article-feed">
-      <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,0.1);padding-bottom:0.8rem;flex-wrap:wrap;gap:0.5rem;">
-        <h2 style="font-family:var(--font-display);font-size:1.6rem;font-weight:800;color:var(--white);margin:0;display:flex;align-items:center;gap:0.6rem;">
-          <span style="display:inline-block;width:8px;height:26px;background:var(--indigo);border-radius:4px;box-shadow:0 0 12px var(--indigo);"></span>
-          Latest Articles
-        </h2>
-        <span style="font-size:0.85rem;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);color:var(--gray-300);padding:0.3rem 0.8rem;border-radius:var(--radius-full);font-weight:600;">
-          <%= articles.length %> of <strong style="color:var(--indigo-400);"><%= totalArticles || '85+' %></strong>
-        </span>
+<!-- 8. EXPLORE EVERY TOPIC + TRUST BAND -->
+<section class="page-section">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <div class="section-eyebrow">🎓 Knowledge Library</div>
+        <h2 class="section-heading">Explore Every U.S. Tax Topic</h2>
       </div>
+      <a href="/education" class="section-link">Learning Hubs →</a>
+    </div>
 
-      <% if (articles && articles.length > 0) { %>
-        <% articles.forEach(article => { %>
-        <% const feedImg = article.featured_image ? (article.featured_image.startsWith('/') || article.featured_image.startsWith('http') ? article.featured_image : '/images/' + article.featured_image) : null; %>
-        <article class="article-card reveal" style="background:var(--navy-800);border-radius:var(--radius-lg);overflow:hidden;box-shadow:var(--shadow-md);border:1px solid rgba(255,255,255,0.1);transition:transform 0.25s ease,border-color 0.25s ease;display:flex;flex-direction:column;">
-          <% if (feedImg) { %>
-          <a href="/article/<%= article.slug %>" class="article-card-img" style="display:block;height:240px;overflow:hidden;position:relative;flex-shrink:0;background:var(--navy-700);">
-            <img src="<%= feedImg %>" alt="<%= article.title %>" loading="lazy" style="width:100%;height:100%;object-fit:cover;transition:transform 0.4s ease;"
-              onerror="this.style.display='none';this.parentElement.innerHTML+='<div style=\'display:flex;align-items:center;justify-content:center;height:100%;font-size:3.5rem;\'><%= article.category_icon || "📋" %></div>'">
-            <div class="article-card-cat-badge" style="position:absolute;top:1rem;left:1rem;z-index:2;">
-              <span style="background:<%= article.category_color || '#6366f1' %>ee;color:#fff;font-size:0.75rem;padding:0.3rem 0.8rem;border-radius:var(--radius-full);font-weight:800;text-transform:uppercase;letter-spacing:0.5px;box-shadow:0 2px 8px rgba(0,0,0,0.4);">
-                <%= article.category_name || 'General Tax' %>
-              </span>
-            </div>
-          </a>
-          <% } %>
-          <div class="article-card-body" style="padding:1.5rem;flex:1;display:flex;flex-direction:column;justify-content:space-between;">
-            <div>
-              <div class="article-card-meta" style="margin-bottom:0.6rem;display:flex;align-items:center;gap:0.8rem;font-size:0.8rem;color:var(--gray-400);">
-                <span>📅 <%= new Date(article.publish_date || article.created_at).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) %></span>
-                <span class="meta-separator">•</span>
-                <span class="meta-time">⏱️ <%= article.reading_time || Math.max(2,Math.ceil((article.content||'').length/1000)) %> min read</span>
-                <% if (article.author_name) { %>
-                <span class="meta-separator">•</span>
-                <span class="meta-author">✍️ by <strong style="color:var(--gray-300);"><%= article.author_name %></strong></span>
-                <% } %>
-              </div>
-              <h2 style="font-size:1.35rem;font-weight:800;line-height:1.35;margin:0 0 0.75rem 0;">
-                <a href="/article/<%= article.slug %>" style="color:var(--white);text-decoration:none;transition:color 0.2s;"><%= article.title %></a>
-              </h2>
-              <% if (article.excerpt) { %>
-              <p class="article-card-excerpt" style="font-size:0.95rem;color:var(--gray-300);line-height:1.65;margin:0 0 1.25rem 0;"><%= article.excerpt %></p>
-              <% } %>
-            </div>
-            <div class="article-card-footer">
-              <a href="/article/<%= article.slug %>" class="btn btn-sm" style="background:rgba(99,102,241,0.15);border:1px solid var(--indigo);color:var(--indigo-400);font-weight:700;padding:0.5rem 1.2rem;border-radius:var(--radius-full);display:inline-flex;align-items:center;gap:0.4rem;">
-                <span>Read Article</span> →
-              </a>
-            </div>
-          </div>
-        </article>
-        <% }); %>
-      <% } else { %>
-        <p style="color:var(--gray-400);text-align:center;padding:3rem;">No articles yet. Check back soon!</p>
-      <% } %>
-
-      <div style="margin:1.5rem 0;text-align:center;background:linear-gradient(135deg,rgba(30,41,59,0.9),rgba(15,23,42,0.95));border:1px solid rgba(99,102,241,0.4);border-radius:var(--radius-lg);padding:3rem 2rem;box-shadow:var(--shadow-lg);">
-        <div style="font-size:2.5rem;margin-bottom:0.5rem;">📚</div>
-        <h3 style="font-family:var(--font-display);font-size:1.6rem;font-weight:800;color:var(--white);margin:0 0 0.6rem 0;">Explore <%= totalArticles || '85' %>+ Tax Guides</h3>
-        <p style="color:var(--gray-300);font-size:1rem;margin:0 auto 1.8rem auto;max-width:560px;line-height:1.6;">
-          IRS updates, deductions, crypto tax, LLC, retirement, and more.
-        </p>
-        <a href="/articles" class="btn btn-primary" style="padding:1rem 3.2rem;font-size:1.1rem;font-weight:800;border-radius:var(--radius-full);display:inline-flex;align-items:center;gap:0.8rem;">
-          <span>Browse Full Archive (<%= totalArticles %>+ Articles)</span> →
-        </a>
-      </div>
-    </main>
-
-    <!-- Sidebar (desktop only) -->
-    <aside class="sidebar">
-      <div class="sidebar-widget reveal newsletter-widget">
-        <div class="newsletter-icon">📬</div>
-        <h3 class="newsletter-title">Free Tax Intelligence</h3>
-        <p class="newsletter-sub">Get breaking IRS tax changes and weekly money-saving tips delivered to your inbox.</p>
-        <form class="newsletter-form-vertical" id="sidebarNewsletter">
-          <input type="text" name="name" placeholder="Your name" class="newsletter-input" style="margin-bottom:0.5rem;">
-          <input type="email" name="email" placeholder="your@email.com" class="newsletter-input" required>
-          <button type="submit" class="btn btn-primary" style="width:100%;margin-top:0.5rem;font-weight:700;">Subscribe Free</button>
-          <p style="font-size:0.72rem;color:var(--gray-500);text-align:center;margin-top:0.5rem;">No spam. Unsubscribe anytime.</p>
-        </form>
-      </div>
-      <div class="sidebar-widget reveal">
-        <div class="section-title" style="font-size:1.1rem;margin-bottom:1.2rem;font-weight:800;">
-          <div class="section-title-accent"></div>Article Categories
+    <div class="topics-grid" style="margin-bottom:3.5rem;">
+      <% (categories || []).forEach(cat => { %>
+      <a href="/category/<%= cat.slug %>" class="topic-tile">
+        <div class="topic-tile-icon" style="background:<%= cat.color || '#0F4C45' %>18;color:<%= cat.color || '#0F4C45' %>;"><%= cat.icon %></div>
+        <div>
+          <div class="topic-tile-name"><%= cat.name %></div>
+          <div class="topic-tile-count"><%= cat.article_count || 0 %> guides</div>
         </div>
-        <div class="sidebar-cats">
-          <% categories.forEach(cat => { %>
-          <a href="/category/<%= cat.slug %>" class="sidebar-cat">
-            <span class="sidebar-cat-icon" style="background:<%= cat.color %>22;color:<%= cat.color %>"><%= cat.icon %></span>
-            <span class="sidebar-cat-name"><%= cat.name %></span>
-            <span class="sidebar-cat-count"><%= cat.article_count || 0 %></span>
-          </a>
-          <% }); %>
-          <a href="/articles" class="sidebar-cat" style="margin-top:0.5rem;background:rgba(99,102,241,0.1);border-color:rgba(99,102,241,0.3);">
-            <span class="sidebar-cat-icon" style="background:var(--indigo);color:#fff;">📚</span>
-            <span class="sidebar-cat-name" style="color:var(--indigo-400);">All Published Articles</span>
-            <span class="sidebar-cat-count" style="background:var(--indigo);color:#fff;"><%= totalArticles || '85+' %></span>
-          </a>
+      </a>
+      <% }); %>
+    </div>
+
+    <div class="trust-band">
+      <div>
+        <span class="cat-badge amber" style="margin-bottom:0.85rem;">Why Taxpayers Trust Tax Clearance</span>
+        <h2>Built to explain U.S. taxes like a smart friend who happens to be an Enrolled Agent.</h2>
+        <p>Every guide is written in plain English, updated for current federal tax law, and free from hidden paywalls. Whether you're filing your first W-2 or navigating an IRS notice, we've got your back.</p>
+        <div style="margin-top:1.45rem;display:flex;gap:0.75rem;flex-wrap:wrap;">
+          <a href="/contact" class="btn btn-light btn-lg">Ask an Enrolled Agent →</a>
+          <a href="/about" class="btn btn-outline-light btn-lg">How We Fact-Check</a>
         </div>
       </div>
-    </aside>
-  </div>
-</div>
-
-<!-- ④ Community Q&A (hidden on mobile) -->
-<div class="desktop-qa container" style="margin-top:1rem;margin-bottom:2rem;">
-  <div class="glance-section">
-    <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:0.8rem;flex-wrap:wrap;gap:0.5rem;">
-      <h2 style="font-size:1.4rem;font-weight:800;margin:0;color:var(--white);display:flex;align-items:center;gap:0.5rem;">
-        <span style="display:inline-block;width:8px;height:22px;background:var(--indigo);border-radius:4px;"></span> Reader Questions &amp; Community
-      </h2>
-      <a href="/community" style="color:var(--indigo-400);font-weight:600;font-size:0.85rem;">Browse Q&amp;A →</a>
-    </div>
-    <div class="swipe-hint">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-      Swipe to browse Q&amp;A
-    </div>
-    <div class="carousel-wrapper" id="discCarouselWrapper">
-      <button class="scroll-btn prev hidden" id="discPrev" aria-label="Previous">&#8249;</button>
-      <button class="scroll-btn next" id="discNext" aria-label="Next">&#8250;</button>
-      <div class="glance-track" id="discTrack">
-        <div class="glance-community-card" style="justify-content:center;align-items:center;text-align:center;border-left:4px dashed var(--indigo-400);background:rgba(99,102,241,0.05);">
-          <div style="font-size:2.2rem;margin-bottom:0.5rem;">💬</div>
-          <h3 style="font-size:1.1rem;color:var(--white);margin:0;font-weight:800;">Have a tax question?</h3>
-          <p style="font-size:0.85rem;color:var(--gray-300);margin:0.5rem 0 1.2rem 0;">Submit your question to our Enrolled Agents and community members.</p>
-          <a href="/questions/new" class="btn btn-primary btn-sm" style="width:100%;padding:0.6rem 1rem;font-weight:700;">Ask a Question</a>
-        </div>
-        <% if (recentQuestions && recentQuestions.length > 0) { %>
-          <% recentQuestions.slice(0,6).forEach(q => { %>
-            <div class="glance-community-card">
-              <div style="display:flex;gap:1rem;align-items:flex-start;">
-                <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,0.15);border:1px solid rgba(255,255,255,0.08);border-radius:var(--radius-sm);padding:0.5rem;min-width:50px;">
-                  <span style="font-size:1.15rem;font-weight:800;color:var(--indigo-400);line-height:1;"><%= q.answer_count %></span>
-                  <span style="font-size:0.62rem;color:var(--gray-400);text-transform:uppercase;font-weight:700;margin-top:0.25rem;">Ans</span>
-                </div>
-                <div style="flex:1;min-width:0;">
-                  <div style="margin-bottom:0.4rem;">
-                    <span style="background:<%= q.category_color || '#6366f1' %>22;color:<%= q.category_color || '#6366f1' %>;padding:0.18rem 0.5rem;font-size:0.7rem;border-radius:4px;font-weight:700;"><%= q.category_name || 'General Tax' %></span>
-                  </div>
-                  <h3 style="font-size:0.98rem;line-height:1.4;margin:0 0 0.5rem 0;font-weight:700;">
-                    <a href="/question/<%= q.id %>" style="color:var(--white);text-decoration:none;"><%= q.title %></a>
-                  </h3>
-                  <div style="font-size:0.78rem;color:var(--gray-400);">asked by <%= q.is_anonymous ? 'Anonymous Reader' : (q.author_name || 'Reader') %></div>
-                </div>
-              </div>
-            </div>
-          <% }); %>
-        <% } %>
+      <div class="trust-checks">
+        <div class="trust-check">⚖️ <span>IRS-Authorized Enrolled Agent (EA) Oversight</span></div>
+        <div class="trust-check">🧮 <span>2026 Federal Brackets &amp; OBBBA Rules Built In</span></div>
+        <div class="trust-check">🚫 <span>No Jargon, No Paywalls, No Clickbait Fluff</span></div>
+        <div class="trust-check">🔒 <span>Calculators Run 100% Privately on Your Device</span></div>
       </div>
     </div>
-    <div class="scroll-dots" id="discDots">
-      <div class="scroll-dot active" data-track="discTrack" data-index="0"></div>
-      <% if (recentQuestions && recentQuestions.length > 0) { %>
-        <% recentQuestions.slice(0,6).forEach((_,i) => { %>
-          <div class="scroll-dot" data-track="discTrack" data-index="<%= i+1 %>"></div>
-        <% }); %>
-      <% } %>
-    </div>
   </div>
-</div>
+</section>
 
-<!-- ⑤ Quick Access Features -->
-<div class="desktop-quick container" style="margin-top:1rem;margin-bottom:3rem;">
-  <div class="action-cards-grid" style="display:grid;grid-template-columns:repeat(5,1fr);gap:1rem;">
-    <a href="/articles" class="action-card" style="background:var(--navy-800);padding:1.2rem 1rem;border-radius:var(--radius-md);box-shadow:var(--shadow-md);border:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;gap:0.8rem;text-decoration:none;transition:var(--transition);">
-      <img src="/images/card_read_articles.png" alt="Read Articles" style="width:44px;height:44px;object-fit:contain;flex-shrink:0;">
-      <div><h3 style="color:var(--white);font-size:0.95rem;margin:0 0 0.2rem 0;font-weight:700;">All Articles</h3><p style="color:var(--gray-400);font-size:0.75rem;margin:0;"><%= totalArticles || '85+' %> guides</p></div>
-    </a>
-    <a href="/questions/new" class="action-card" style="background:var(--navy-800);padding:1.2rem 1rem;border-radius:var(--radius-md);box-shadow:var(--shadow-md);border:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;gap:0.8rem;text-decoration:none;transition:var(--transition);">
-      <img src="/images/card_ask_questions.png" alt="Ask Questions" style="width:44px;height:44px;object-fit:contain;flex-shrink:0;">
-      <div><h3 style="color:var(--white);font-size:0.95rem;margin:0 0 0.2rem 0;font-weight:700;">Ask Q&amp;A</h3><p style="color:var(--gray-400);font-size:0.75rem;margin:0;">Expert answers</p></div>
-    </a>
-    <a href="/community" class="action-card" style="background:var(--navy-800);padding:1.2rem 1rem;border-radius:var(--radius-md);box-shadow:var(--shadow-md);border:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;gap:0.8rem;text-decoration:none;transition:var(--transition);">
-      <img src="/images/card_join_discussions.png" alt="Discussions" style="width:44px;height:44px;object-fit:contain;flex-shrink:0;">
-      <div><h3 style="color:var(--white);font-size:0.95rem;margin:0 0 0.2rem 0;font-weight:700;">Discussions</h3><p style="color:var(--gray-400);font-size:0.75rem;margin:0;">Join readers</p></div>
-    </a>
-    <a href="/experts" class="action-card" style="background:var(--navy-800);padding:1.2rem 1rem;border-radius:var(--radius-md);box-shadow:var(--shadow-md);border:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;gap:0.8rem;text-decoration:none;transition:var(--transition);">
-      <img src="/images/card_learn_experts.png" alt="Experts" style="width:44px;height:44px;object-fit:contain;flex-shrink:0;">
-      <div><h3 style="color:var(--white);font-size:0.95rem;margin:0 0 0.2rem 0;font-weight:700;">Experts</h3><p style="color:var(--gray-400);font-size:0.75rem;margin:0;">EAs &amp; CPAs</p></div>
-    </a>
-    <a href="/education" class="action-card" style="background:var(--navy-800);padding:1.2rem 1rem;border-radius:var(--radius-md);box-shadow:var(--shadow-md);border:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;gap:0.8rem;text-decoration:none;transition:var(--transition);">
-      <img src="/images/card_tax_education.png" alt="Tax Education" style="width:44px;height:44px;object-fit:contain;flex-shrink:0;border-radius:8px;">
-      <div><h3 style="color:var(--white);font-size:0.95rem;margin:0 0 0.2rem 0;font-weight:700;">Education</h3><p style="color:var(--gray-400);font-size:0.75rem;margin:0;">Master taxes</p></div>
-    </a>
-  </div>
-</div>
-
+<script src="/js/tax-tools.js?v=4" defer></script>
 <%- include('partials/footer') %>
-<%- include('partials/scripts') %>
-
-<script>
-function initCarousel(trackId, prevBtnId, nextBtnId, dotsId) {
-  const track = document.getElementById(trackId);
-  const prev  = document.getElementById(prevBtnId);
-  const next  = document.getElementById(nextBtnId);
-  const dotsEl = document.getElementById(dotsId);
-  if (!track || !next) return;
-  const dots = dotsEl ? Array.from(dotsEl.querySelectorAll('.scroll-dot')) : [];
-  function getCardWidth() {
-    const card = track.firstElementChild;
-    return card ? card.offsetWidth + 16 : 280;
-  }
-  function updateButtons() {
-    const atStart = track.scrollLeft <= 8;
-    const atEnd   = track.scrollLeft + track.clientWidth >= track.scrollWidth - 8;
-    if (prev) prev.classList.toggle('hidden', atStart);
-    if (next) next.classList.toggle('hidden', atEnd);
-  }
-  function updateDots() {
-    const idx = Math.round(track.scrollLeft / getCardWidth());
-    dots.forEach((d,i) => d.classList.toggle('active', i === idx));
-  }
-  if (prev) prev.addEventListener('click', () => track.scrollBy({left: -getCardWidth(), behavior:'smooth'}));
-  next.addEventListener('click', () => track.scrollBy({left: getCardWidth(), behavior:'smooth'}));
-  track.addEventListener('scroll', () => { updateButtons(); updateDots(); });
-  dots.forEach((dot,i) => dot.addEventListener('click', () => track.scrollTo({left: getCardWidth()*i, behavior:'smooth'})));
-  updateButtons();
-}
-initCarousel('newsTrack','newsPrev','newsNext','newsDots');
-initCarousel('discTrack','discPrev','discNext','discDots');
-</script>

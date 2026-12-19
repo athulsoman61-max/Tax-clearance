@@ -1,54 +1,50 @@
 <%- include('partials/head') %>
 <%- include('partials/navbar') %>
 
-<div class="category-hero" style="background:var(--navy-900); color:var(--white);">
-  <div class="category-hero-bg" style="background: linear-gradient(135deg, var(--indigo-500) 0%, transparent 60%); opacity: 0.1;"></div>
-  <div class="container category-hero-inner">
+<section class="page-hero">
+  <div class="container page-hero-inner">
+    <div class="page-hero-icon">🎓</div>
     <div>
-      <div class="category-hero-label" style="color:var(--indigo-400);">Tax Education</div>
-      <h1 class="category-hero-title">Content Hubs</h1>
-      <p class="category-hero-desc">Master complex tax topics with our curated, step-by-step educational guides.</p>
+      <div class="section-eyebrow">Structured Learning Paths</div>
+      <h1 class="page-hero-title">Tax Education Hubs</h1>
+      <p class="page-hero-desc">Step-by-step guides organized like a simple course so you can master U.S. taxes without getting lost.</p>
     </div>
   </div>
-</div>
+</section>
 
-<!-- Folder Sub-Navigation Buttons -->
-<div style="background:var(--white); border-bottom:1px solid var(--gray-200); position:sticky; top:0; z-index:10; margin-bottom: 2rem;">
-  <div class="container" style="display:flex; gap:1rem; padding:1rem 0; overflow-x:auto; align-items:center;">
-    <span style="font-weight:600; color:var(--gray-700); margin-right:0.5rem;">Topics:</span>
-    <a href="/education" class="btn btn-primary" style="border-radius:20px; padding:0.5rem 1.25rem; white-space:nowrap; font-size:0.9rem;">All Folders</a>
-    <% hubs.forEach(hub => { %>
-      <a href="/education/<%= hub.slug %>" class="btn btn-outline" style="border-radius:20px; padding:0.5rem 1.25rem; white-space:nowrap; font-size:0.9rem; border: 1px solid var(--gray-300); color:var(--gray-800); text-decoration:none;" onmouseover="this.style.background='var(--gray-100)';" onmouseout="this.style.background='transparent';">
-        📁 <%= hub.title %>
-      </a>
-    <% }); %>
-  </div>
-</div>
-
-<div class="container" style="margin-top:2rem; padding-bottom:5rem;">
-  <% if (hubs.length === 0) { %>
+<section class="page-section">
+  <div class="container">
+    <% if (!hubs || hubs.length === 0) { %>
     <div class="empty-state">
-      <h2 style="font-family:var(--font-display);margin-bottom:0.5rem;">No hubs available yet</h2>
-      <p style="color:var(--gray-500);">We are currently building our curriculum. Check back soon!</p>
+      <div style="font-size:2.75rem;margin-bottom:0.75rem;">📚</div>
+      <h2 style="font-size:1.3rem;font-weight:800;color:var(--ink);margin-bottom:0.4rem;">Curated Learning Hubs Coming Soon</h2>
+      <p style="color:var(--ink-muted);margin-bottom:1.25rem;">In the meantime, explore all 100+ guides organized by tax topic or jump into our free 2026 calculators.</p>
+      <div style="display:flex;gap:0.75rem;justify-content:center;flex-wrap:wrap;">
+        <a href="/articles" class="btn btn-primary btn-sm">Browse All Guides →</a>
+        <a href="/tools" class="btn btn-secondary btn-sm">Open Tax Tools</a>
+      </div>
     </div>
-  <% } else { %>
-    <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 2rem;">
+    <% } else { %>
+    <div class="related-grid">
       <% hubs.forEach(hub => { %>
-        <a href="/education/<%= hub.slug %>" style="text-decoration:none; display:block; background:var(--white); border:1px solid var(--gray-200); border-radius:var(--radius-lg); overflow:hidden; transition:transform 0.2s, box-shadow 0.2s;" onmouseover="this.style.transform='translateY(-4px)'; this.style.boxShadow='var(--shadow-md)';" onmouseout="this.style.transform='none'; this.style.boxShadow='none';">
+      <a href="/education/<%= hub.slug %>" class="related-card">
+        <div class="related-card-img">
           <% if (hub.featured_image) { %>
-            <div style="height:160px; background:url('<%= hub.featured_image.startsWith('/') ? hub.featured_image : '/images/' + hub.featured_image %>') center/cover;"></div>
+          <img src="<%= hub.featured_image.startsWith('/') ? hub.featured_image : '/images/' + hub.featured_image %>" alt="<%= hub.title %>" loading="lazy" data-fallback-icon="📚">
           <% } else { %>
-            <div style="height:160px; background:var(--navy-800); display:flex; align-items:center; justify-content:center; color:white; font-size:3rem;">📚</div>
+          <div class="article-card-placeholder" style="height:100%;">📚</div>
           <% } %>
-          <div style="padding:1.5rem;">
-            <div style="color:var(--indigo-600); font-size:0.85rem; font-weight:600; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:0.5rem;"><%= hub.article_count %> Chapters</div>
-            <h2 style="font-family:var(--font-display); font-size:1.25rem; color:var(--gray-900); margin-bottom:0.5rem;"><%= hub.title %></h2>
-            <p style="color:var(--gray-600); font-size:0.95rem; line-height:1.5; margin-bottom:0;"><%= hub.description %></p>
-          </div>
-        </a>
+        </div>
+        <div class="related-card-body">
+          <span class="cat-badge" style="width:fit-content;"><%= hub.article_count %> chapters</span>
+          <h2 class="related-card-title"><%= hub.title %></h2>
+          <p style="font-size:0.86rem;color:var(--ink-muted);line-height:1.5;"><%= hub.description %></p>
+        </div>
+      </a>
       <% }); %>
     </div>
-  <% } %>
-</div>
+    <% } %>
+  </div>
+</section>
 
 <%- include('partials/footer') %>

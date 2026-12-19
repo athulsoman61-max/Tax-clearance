@@ -1,0 +1,246 @@
+<%- include('partials/head') %>
+<%- include('partials/navbar') %>
+
+<script type="application/ld+json">
+<%- JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Tax Clearance Free U.S. Tax Calculators & IRS Notice Decoder",
+  "applicationCategory": "FinanceApplication",
+  "operatingSystem": "All",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "description": "Free 2026 federal income tax bracket calculator, standard vs. itemized deduction checker (with updated $40,400 SALT cap), 1099 self-employment tax estimator, and IRS notice decoder."
+}) %>
+</script>
+
+<section class="page-hero">
+  <div class="container page-hero-inner">
+    <div class="page-hero-icon">🧮</div>
+    <div>
+      <div class="section-eyebrow">100% Free • Updated for 2026 (Rev. Proc. 2025-32 &amp; OBBBA)</div>
+      <h1 class="page-hero-title">Free U.S. Tax Helper Tools</h1>
+      <p class="page-hero-desc">No sign-up, no upsells, no jargon. Instant federal tax math and plain-English IRS letter translations built for everyday taxpayers.</p>
+    </div>
+  </div>
+</section>
+
+<section class="page-section">
+  <div class="container">
+    <div class="tool-tabs" role="tablist" aria-label="Tax Tools">
+      <button type="button" class="tool-tab active" data-tab="bracket" role="tab">📊 Federal Tax Calculator</button>
+      <button type="button" class="tool-tab" data-tab="deduction" role="tab">⚖️ Standard vs. Itemized</button>
+      <button type="button" class="tool-tab" data-tab="se" role="tab">💼 1099 Self-Employment</button>
+      <button type="button" class="tool-tab" data-tab="notices" role="tab">✉️ IRS Notice Decoder</button>
+    </div>
+
+    <!-- TOOL 1: Federal Bracket Calculator -->
+    <div class="tool-panel active" id="panel-bracket">
+      <div class="calc-shell">
+        <div class="card">
+          <h2 style="font-size:1.25rem;font-weight:800;color:var(--ink);margin-bottom:0.25rem;">2026 Federal Income Tax Estimator</h2>
+          <p style="font-size:0.86rem;color:var(--ink-muted);margin-bottom:1.25rem;">See your marginal bracket, effective tax rate, and exact dollars taxed in each bracket.</p>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="field-label" for="fcIncome">Annual Gross Income ($)</label>
+              <input type="number" id="fcIncome" class="field-input tabular" value="85000" min="0" step="1000">
+            </div>
+            <div class="form-group">
+              <label class="field-label" for="fcStatus">Filing Status</label>
+              <select id="fcStatus" class="field-select">
+                <option value="single">Single</option>
+                <option value="mfj">Married Filing Jointly</option>
+                <option value="hoh">Head of Household</option>
+                <option value="mfs">Married Filing Separately</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="field-label" for="fcPreTax">Pre-Tax Deductions (401k, HSA, Health Insurance)</label>
+            <input type="number" id="fcPreTax" class="field-input tabular" value="5000" min="0" step="500">
+          </div>
+
+          <label style="display:flex;align-items:center;gap:0.55rem;font-size:0.88rem;font-weight:600;color:var(--ink-body);cursor:pointer;margin-top:0.5rem;">
+            <input type="checkbox" id="fcSenior" style="width:17px;height:17px;accent-color:var(--brand);">
+            Age 65 or older (adds extra 2026 senior standard deduction)
+          </label>
+
+          <div style="margin-top:1.35rem;padding:0.9rem 1rem;border-radius:var(--radius-md);background:var(--amber-light);border:1px solid var(--amber-border);font-size:0.82rem;color:#78350F;line-height:1.5;">
+            <strong>Quick tip:</strong> Moving up to a higher tax bracket only taxes the dollars <em>above</em> that threshold — never your entire paycheck!
+          </div>
+        </div>
+
+        <div class="result-panel">
+          <div class="result-label">Estimated 2026 Federal Income Tax</div>
+          <div class="result-hero-num" id="fcTaxTotal">$0</div>
+          <div class="result-sub">Take-home estimate: <strong style="color:#fff;" id="fcTakeHome">$0</strong>/yr</div>
+
+          <div class="result-stats">
+            <div class="result-stat-box"><strong id="fcEff">0%</strong><span>Effective Tax Rate</span></div>
+            <div class="result-stat-box"><strong id="fcMarg">10%</strong><span>Top Marginal Bracket</span></div>
+            <div class="result-stat-box"><strong id="fcStd">$16,100</strong><span>Standard Deduction</span></div>
+            <div class="result-stat-box"><strong id="fcTaxable">$0</strong><span>Taxable Income</span></div>
+          </div>
+
+          <div style="margin-top:1.35rem;padding-top:1.15rem;border-top:1px solid rgba(255,255,255,0.14);">
+            <div class="result-label" style="margin-bottom:0.65rem;">Tax Paid Per Bracket</div>
+            <div id="fcBars"></div>
+          </div>
+          <p id="fcFicaNote" style="font-size:0.76rem;color:#99D5CD;margin-top:0.95rem;"></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOOL 2: Standard vs Itemized Deduction Checker -->
+    <div class="tool-panel" id="panel-deduction">
+      <div class="calc-shell">
+        <div class="card">
+          <h2 style="font-size:1.25rem;font-weight:800;color:var(--ink);margin-bottom:0.25rem;">Standard vs. Itemized Deduction Checker</h2>
+          <p style="font-size:0.86rem;color:var(--ink-muted);margin-bottom:1.25rem;">Includes the expanded <strong>2026 $40,400 SALT cap</strong> ($20,200 MFS) and high-income phase-out above $505,000 MAGI.</p>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="field-label" for="dedStatus">Filing Status</label>
+              <select id="dedStatus" class="field-select">
+                <option value="single">Single</option>
+                <option value="mfj">Married Filing Jointly</option>
+                <option value="hoh">Head of Household</option>
+                <option value="mfs">Married Filing Separately</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="field-label" for="dedMagi">Estimated MAGI ($)</label>
+              <input type="number" id="dedMagi" class="field-input tabular" value="140000" min="0" step="5000">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="field-label" for="dedSalt">State/Local &amp; Property Taxes (SALT)</label>
+              <input type="number" id="dedSalt" class="field-input tabular" value="14000" min="0" step="500">
+            </div>
+            <div class="form-group">
+              <label class="field-label" for="dedMortgage">Mortgage Interest Paid</label>
+              <input type="number" id="dedMortgage" class="field-input tabular" value="12000" min="0" step="500">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="field-label" for="dedCharity">Charitable Donations</label>
+              <input type="number" id="dedCharity" class="field-input tabular" value="2500" min="0" step="250">
+            </div>
+            <div class="form-group">
+              <label class="field-label" for="dedMedical">Unreimbursed Medical Expenses</label>
+              <input type="number" id="dedMedical" class="field-input tabular" value="0" min="0" step="500">
+            </div>
+          </div>
+        </div>
+
+        <div class="result-panel">
+          <div class="result-label">Smart Deduction Verdict</div>
+          <div class="result-hero-num" style="font-size:2rem;" id="dedVerdict">Itemize Deductions</div>
+          <div class="result-sub" id="dedDiff">Calculating…</div>
+          <div class="result-stats">
+            <div class="result-stat-box"><strong id="dedStdOut">$16,100</strong><span>2026 Standard Deduction</span></div>
+            <div class="result-stat-box"><strong id="dedItemOut">$0</strong><span>Allowable Itemized Total</span></div>
+            <div class="result-stat-box"><strong id="dedSaltCapOut">$40,400</strong><span>Your 2026 SALT Cap</span></div>
+            <div class="result-stat-box"><strong id="dedMedOut">$0</strong><span>Medical Over 7.5% AGI</span></div>
+          </div>
+          <div style="margin-top:1.25rem;">
+            <a href="/category/tax-deductions" class="btn btn-accent btn-sm">Explore Overlooked Deductions →</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOOL 3: 1099 Self-Employment Tax Estimator -->
+    <div class="tool-panel" id="panel-se">
+      <div class="calc-shell">
+        <div class="card">
+          <h2 style="font-size:1.25rem;font-weight:800;color:var(--ink);margin-bottom:0.25rem;">Side Hustle &amp; 1099 Tax Estimator</h2>
+          <p style="font-size:0.86rem;color:var(--ink-muted);margin-bottom:1.25rem;">Know exactly how much to set aside for self-employment tax, income tax, and quarterly estimated payments.</p>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="field-label" for="seRevenue">1099 / Freelance Revenue ($)</label>
+              <input type="number" id="seRevenue" class="field-input tabular" value="40000" min="0" step="1000">
+            </div>
+            <div class="form-group">
+              <label class="field-label" for="seExpenses">Deductible Business Expenses ($)</label>
+              <input type="number" id="seExpenses" class="field-input tabular" value="8000" min="0" step="500">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="field-label" for="seW2">Other W-2 Income ($)</label>
+              <input type="number" id="seW2" class="field-input tabular" value="50000" min="0" step="1000">
+            </div>
+            <div class="form-group">
+              <label class="field-label" for="seStatus">Filing Status</label>
+              <select id="seStatus" class="field-select">
+                <option value="single">Single</option>
+                <option value="mfj">Married Filing Jointly</option>
+                <option value="hoh">Head of Household</option>
+                <option value="mfs">Married Filing Separately</option>
+              </select>
+            </div>
+          </div>
+          <div style="padding:0.9rem 1rem;border-radius:var(--radius-md);background:var(--surface-tint);font-size:0.82rem;color:var(--brand-dark);line-height:1.5;">
+            Includes the 15.3% SE tax (calculated on 92.35% of net profit), automatic <strong>50% SE tax deduction</strong>, and estimated <strong>20% QBI deduction</strong>.
+          </div>
+        </div>
+
+        <div class="result-panel">
+          <div class="result-label">Estimated Total Tax on 1099 Income</div>
+          <div class="result-hero-num" id="seTotalDue">$0</div>
+          <div class="result-sub">Recommended quarterly set-aside: <strong style="color:#fff;" id="seQuarterly">$0</strong>/qtr</div>
+          <div class="result-stats">
+            <div class="result-stat-box"><strong id="seNet">$0</strong><span>Net Business Profit</span></div>
+            <div class="result-stat-box"><strong id="seSelfTax">$0</strong><span>15.3% SE Tax</span></div>
+            <div class="result-stat-box"><strong id="seHalfDed">$0</strong><span>Half-SE Deduction</span></div>
+            <div class="result-stat-box"><strong id="seQbi">$0</strong><span>Est. 20% QBI Deduction</span></div>
+          </div>
+          <div style="margin-top:1.25rem;">
+            <a href="/deadlines" class="btn btn-accent btn-sm">See Quarterly Due Dates →</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOOL 4: IRS Notice & Letter Decoder -->
+    <div class="tool-panel" id="panel-notices">
+      <div class="card" style="margin-bottom:1.5rem;">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;">
+          <div>
+            <h2 style="font-size:1.25rem;font-weight:800;color:var(--ink);">Got an IRS Letter? Decode It in 5 Seconds.</h2>
+            <p style="font-size:0.86rem;color:var(--ink-muted);">Type the notice number printed in the top-right corner of your envelope (e.g., CP2000, 5071C, CP14, LT11).</p>
+          </div>
+          <input type="text" id="noticeSearch" class="field-input" placeholder="Search code (e.g. CP2000)…" style="max-width:260px;">
+        </div>
+      </div>
+      <div class="notice-grid" id="noticeGrid"></div>
+    </div>
+
+    <div style="margin-top:3rem;">
+      <div class="trust-band">
+        <div>
+          <span class="cat-badge amber" style="margin-bottom:0.85rem;">Need a Second Pair of Eyes?</span>
+          <h2>Have a complex tax situation these calculators don't cover?</h2>
+          <p>Talk directly with a licensed Enrolled Agent (EA) authorized to represent taxpayers before the IRS in all 50 states.</p>
+          <div style="margin-top:1.35rem;display:flex;gap:0.75rem;flex-wrap:wrap;">
+            <a href="/contact" class="btn btn-light">Book Free Consultation →</a>
+            <a href="/community" class="btn btn-outline-light">Ask the Community</a>
+          </div>
+        </div>
+        <div class="trust-checks">
+          <div class="trust-check">✅ <span>2026 IRS Rev. Proc. 2025-32 verified brackets</span></div>
+          <div class="trust-check">✅ <span>Includes expanded $40,400 SALT cap rules</span></div>
+          <div class="trust-check">✅ <span>100% browser-based — your numbers stay private</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script src="/js/tax-tools.js?v=4" defer></script>
+<%- include('partials/footer') %>

@@ -1,18 +1,18 @@
 <%- include('partials/head') %>
 <%- include('partials/navbar') %>
 
-<div style="min-height:80vh;display:flex;align-items:center;justify-content:center;padding-top:var(--nav-height);">
-  <div style="text-align:center;padding:2rem;">
-    <div style="font-size:6rem;margin-bottom:1rem;opacity:0.3;">⚖️</div>
-    <h1 style="font-family:var(--font-display);font-size:5rem;font-weight:900;background:var(--gradient-accent);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1;">404</h1>
-    <h2 style="font-family:var(--font-display);font-size:1.5rem;font-weight:700;margin:1rem 0 0.5rem;">Page Not Found</h2>
-    <p style="color:var(--gray-500);max-width:400px;margin:0 auto 2rem;line-height:1.6;">The page you're looking for doesn't exist or may have been moved. Try searching for what you need.</p>
-    <div style="display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;">
+<section style="min-height:76vh;display:flex;align-items:center;justify-content:center;padding:calc(var(--header-offset) + 2rem) 1.5rem 4rem;">
+  <div style="text-align:center;max-width:520px;">
+    <div style="font-size:3.5rem;margin-bottom:0.5rem;">🧾</div>
+    <h1 style="font-family:var(--font-serif);font-size:4.5rem;font-weight:800;color:var(--brand);line-height:1;">404</h1>
+    <h2 style="font-size:1.45rem;font-weight:800;color:var(--ink);margin:0.75rem 0 0.5rem;">We couldn't find that tax page</h2>
+    <p style="color:var(--ink-muted);margin-bottom:1.75rem;line-height:1.6;">It may have moved or been updated. Try our free 2026 tax calculators, IRS notice decoder, or search for what you need.</p>
+    <div style="display:flex;gap:0.75rem;justify-content:center;flex-wrap:wrap;">
       <a href="/" class="btn btn-primary">← Back to Home</a>
-      <a href="/search" class="btn btn-outline">Search Articles</a>
+      <a href="/tools" class="btn btn-secondary">Free Tax Tools</a>
+      <a href="/search" class="btn btn-ghost">Search Guides</a>
     </div>
   </div>
-</div>
+</section>
 
 <%- include('partials/footer') %>
-<%- include('partials/scripts') %>
