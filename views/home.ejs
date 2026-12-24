@@ -28,8 +28,8 @@
 
       <form action="/search" method="GET" class="hero-search-form" role="search">
         <svg width="19" height="19" fill="none" stroke="var(--brand)" stroke-width="2.2" viewBox="0 0 24 24" style="flex-shrink:0;"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-        <input type="text" name="q" placeholder="Ask a tax question (e.g. overtime deduction, 2026 brackets, CP2000)…" aria-label="Search tax guides and news">
-        <button type="submit" class="btn btn-primary btn-sm">Find Answer</button>
+        <input type="text" name="q" id="heroSearchInput" placeholder="Ask a tax question (e.g. brackets, CP2000)…" aria-label="Search tax guides and news">
+        <button type="submit" class="btn btn-primary btn-sm">Search</button>
       </form>
 
       <div class="hero-popular">
@@ -47,8 +47,8 @@
           <span>Free Plain-English Guides</span>
         </div>
         <div class="hero-stat">
-          <strong>4 Free</strong>
-          <span>2026 Interactive Calculators</span>
+          <strong>5 Free</strong>
+          <span>2026 Interactive Tools</span>
         </div>
         <div class="hero-stat">
           <strong>50 States</strong>
@@ -312,11 +312,13 @@
     </div>
 
     <!-- Category Pills -->
-    <div class="cat-pills" aria-label="Filter by category">
-      <a href="/articles" class="cat-pill active">All Topics</a>
-      <% (categories || []).forEach(cat => { %>
-      <a href="/category/<%= cat.slug %>" class="cat-pill"><%= cat.icon %> <%= cat.name %></a>
-      <% }); %>
+    <div class="cat-pills-wrap">
+      <div class="cat-pills" aria-label="Filter by category">
+        <a href="/articles" class="cat-pill active">All Topics</a>
+        <% (categories || []).forEach(cat => { %>
+        <a href="/category/<%= cat.slug %>" class="cat-pill"><%= cat.icon %> <%= cat.name %></a>
+        <% }); %>
+      </div>
     </div>
 
     <div class="content-layout">
@@ -464,7 +466,7 @@
         <div class="topic-tile-icon" style="background:<%= cat.color || '#0F4C45' %>18;color:<%= cat.color || '#0F4C45' %>;"><%= cat.icon %></div>
         <div>
           <div class="topic-tile-name"><%= cat.name %></div>
-          <div class="topic-tile-count"><%= cat.article_count || 0 %> guides</div>
+          <div class="topic-tile-count"><%= cat.article_count || 0 %> guide<%= (cat.article_count || 0) === 1 ? '' : 's' %></div>
         </div>
       </a>
       <% }); %>
@@ -490,5 +492,5 @@
   </div>
 </section>
 
-<script src="/js/tax-tools.js?v=4" defer></script>
+<script src="/js/tax-tools.js?v=5" defer></script>
 <%- include('partials/footer') %>

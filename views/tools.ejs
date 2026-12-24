@@ -30,6 +30,7 @@
       <button type="button" class="tool-tab active" data-tab="bracket" role="tab">📊 Federal Tax Calculator</button>
       <button type="button" class="tool-tab" data-tab="deduction" role="tab">⚖️ Standard vs. Itemized</button>
       <button type="button" class="tool-tab" data-tab="se" role="tab">💼 1099 Self-Employment</button>
+      <button type="button" class="tool-tab" data-tab="quarterly" role="tab">🗓️ Quarterly Est. Tax</button>
       <button type="button" class="tool-tab" data-tab="notices" role="tab">✉️ IRS Notice Decoder</button>
     </div>
 
@@ -88,6 +89,10 @@
             <div id="fcBars"></div>
           </div>
           <p id="fcFicaNote" style="font-size:0.76rem;color:#99D5CD;margin-top:0.95rem;"></p>
+          <div style="display:flex;gap:0.55rem;flex-wrap:wrap;margin-top:1.1rem;">
+            <button type="button" class="btn btn-accent btn-sm" id="copyBracketBtn">📋 Copy Summary</button>
+            <button type="button" class="btn btn-outline-light btn-sm" onclick="window.print()">🖨 Print</button>
+          </div>
         </div>
       </div>
     </div>
@@ -207,7 +212,56 @@
       </div>
     </div>
 
-    <!-- TOOL 4: IRS Notice & Letter Decoder -->
+    <!-- TOOL 4: Quarterly Estimated Tax Payment Helper -->
+    <div class="tool-panel" id="panel-quarterly">
+      <div class="calc-shell">
+        <div class="card">
+          <h2 style="font-size:1.25rem;font-weight:800;color:var(--ink);margin-bottom:0.25rem;">Quarterly Estimated Tax Helper (Safe Harbor)</h2>
+          <p style="font-size:0.86rem;color:var(--ink-muted);margin-bottom:1.25rem;">Avoid IRS underpayment penalties ahead of <strong>Jan 15, Apr 15, Jun 15, and Sep 15</strong> using the IRS safe-harbor rule.</p>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="field-label" for="qtTotalTax">Expected Total Federal Tax ($)</label>
+              <input type="number" id="qtTotalTax" class="field-input tabular" value="18000" min="0" step="500">
+            </div>
+            <div class="form-group">
+              <label class="field-label" for="qtWithheld">W-2 Tax Already Withheld ($)</label>
+              <input type="number" id="qtWithheld" class="field-input tabular" value="8000" min="0" step="500">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="field-label" for="qtPriorTax">Prior-Year Total Tax (Form 1040 Line 24)</label>
+              <input type="number" id="qtPriorTax" class="field-input tabular" value="16000" min="0" step="500">
+            </div>
+            <div class="form-group">
+              <label class="field-label" for="qtPaid">Est. Payments Already Made ($)</label>
+              <input type="number" id="qtPaid" class="field-input tabular" value="6000" min="0" step="250">
+            </div>
+          </div>
+          <label style="display:flex;align-items:center;gap:0.55rem;font-size:0.86rem;font-weight:600;color:var(--ink-body);cursor:pointer;">
+            <input type="checkbox" id="qtHighIncome" style="width:17px;height:17px;accent-color:var(--brand);">
+            Prior-year AGI was over $150,000 ($75,000 MFS) — applies 110% safe harbor
+          </label>
+        </div>
+        <div class="result-panel">
+          <div class="result-label">Remaining Safe-Harbor Payment Due</div>
+          <div class="result-hero-num" id="qtRemaining">$0</div>
+          <div class="result-sub" id="qtStatusNote">Calculating IRS safe harbor…</div>
+          <div class="result-stats">
+            <div class="result-stat-box"><strong id="qtSafeTarget">$0</strong><span>Annual Safe-Harbor Target</span></div>
+            <div class="result-stat-box"><strong id="qtPerQtr">$0</strong><span>Standard Per-Quarter (÷4)</span></div>
+            <div class="result-stat-box"><strong id="qtCovered">$0</strong><span>Withholding + Paid So Far</span></div>
+            <div class="result-stat-box"><strong id="qtPenaltyRisk">Low</strong><span>Underpayment Risk</span></div>
+          </div>
+          <div style="display:flex;gap:0.55rem;flex-wrap:wrap;margin-top:1.15rem;">
+            <a href="https://www.irs.gov/payments" target="_blank" rel="noopener" class="btn btn-accent btn-sm">Pay on IRS.gov →</a>
+            <button type="button" class="btn btn-outline-light btn-sm" onclick="window.print()">🖨 Print</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOOL 5: IRS Notice & Letter Decoder -->
     <div class="tool-panel" id="panel-notices">
       <div class="card" style="margin-bottom:1.5rem;">
         <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;">
@@ -242,5 +296,5 @@
   </div>
 </section>
 
-<script src="/js/tax-tools.js?v=4" defer></script>
+<script src="/js/tax-tools.js?v=5" defer></script>
 <%- include('partials/footer') %>

@@ -33,9 +33,15 @@
     if (!nextDeadline) return;
     const days = Math.max(0, Math.ceil((nextDeadline.date - todayMidnight) / 86400000));
     const dateStr = nextDeadline.date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    const shortDate = nextDeadline.date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    const shortTitle = nextDeadline.title.length > 26 ? nextDeadline.title.replace(/Estimated Tax Payment Due/i, 'Est. Tax').replace(/Individual Tax Return/i, 'Tax Day') : nextDeadline.title;
     const tickerEl = document.getElementById('topTickerText');
     if (tickerEl) {
       tickerEl.innerHTML = `<strong>${escapeHtml(nextDeadline.title)}</strong> — ${dateStr} (${days === 0 ? 'Today!' : days + ' day' + (days === 1 ? '' : 's') + ' away'})`;
+    }
+    const tickerMob = document.getElementById('topTickerMobile');
+    if (tickerMob) {
+      tickerMob.innerHTML = `<strong>${escapeHtml(shortTitle)}</strong> · ${shortDate} (${days === 0 ? 'Today' : days + 'd'})`;
     }
     const sbDays = document.getElementById('sbDlDays');
     const sbTitle = document.getElementById('sbDlTitle');
@@ -45,6 +51,12 @@
     if (sbDate) sbDate.textContent = `${dateStr} · ${nextDeadline.who}`;
   }
   renderDeadlineWidgets();
+
+  // Shorten hero search placeholder cleanly on narrow viewports
+  const heroSearch = document.getElementById('heroSearchInput');
+  if (heroSearch && window.innerWidth <= 560) {
+    heroSearch.placeholder = 'Search brackets, CP2000…';
+  }
 
   // ─── Navbar Scroll Effect ─────────────────────────────────────────
   const navbar = document.getElementById('navbar');

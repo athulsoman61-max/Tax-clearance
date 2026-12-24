@@ -1,22 +1,43 @@
 const express = require('express');
 const router = express.Router();
-const { db, getCategories } = require('../database/db');
+const { db, getCategories, getAllSettings } = require('../database/db');
 const { userAuthMiddleware, optionalUserAuthMiddleware } = require('../middleware/auth');
+
+function isRealQuestion(q) {
+  const title = (q && q.title ? String(q.title) : '').trim();
+  if (title.length < 12) return false;
+  if (!/[a-zA-Z]{3,}/.test(title)) return false;
+  if (/['"`;]|(\)\()|union\s+select|<script/i.test(title)) return false;
+  return true;
+}
 
 // Community feed
 router.get('/community', optionalUserAuthMiddleware, async (req, res) => {
   try {
-    const questions = await db.all(`
-      SELECT q.*, c.name as category_name, c.color as category_color, u.display_name as author_name, u.avatar,
-             (SELECT COUNT(*) FROM answers WHERE question_id = q.id) as answer_count
-      FROM questions q
-      LEFT JOIN categories c ON q.category_id = c.id
-      LEFT JOIN users u ON q.user_id = u.id
-      ORDER BY q.created_at DESC
-      LIMIT 20
-    `);
-    const categories = await getCategories();
-    res.render('community/index', { questions, categories, user: req.user });
+    const [rawQuestions, rawCategories, settings] = await Promise.all([
+      db.all(`
+        SELECT q.*, c.name as category_name, c.color as category_color, u.display_name as author_name, u.avatar,
+               (SELECT COUNT(*) FROM answers WHERE question_id = q.id) as answer_count
+        FROM questions q
+        LEFT JOIN categories c ON q.category_id = c.id
+        LEFT JOIN users u ON q.user_id = u.id
+        ORDER BY q.created_at DESC
+        LIMIT 80
+      `),
+      getCategories(),
+      getAllSettings()
+    ]);
+    const questions = (rawQuestions || []).filter(isRealQuestion).slice(0, 20);
+    const categories = (rawCategories || []).filter(c => (c.article_count || 0) > 0);
+    res.render('community/index', {
+      questions,
+      categories,
+      settings,
+      page: 'community',
+      title: `Taxpayer Q&A Community | ${settings.site_name || 'Tax Clearance'}`,
+      description: 'Ask plain-English U.S. tax questions and browse real taxpayer discussions reviewed by Enrolled Agents.',
+      user: req.user
+    });
   } catch (err) {
     console.error(err);
     res.status(500).send('Server Error');
@@ -128,6 +149,11 @@ router.post('/questions', optionalUserAuthMiddleware, (req, res, next) => {
 }, async (req, res) => {
   try {
     const { title, description, category_id, is_anonymous } = req.body;
+    const cleanTitle = (title || '').trim();
+    const cleanDesc = (description || '').trim();
+    if (cleanTitle.length < 12 || !/[a-zA-Z]{3,}/.test(cleanTitle) || cleanDesc.length < 15 || /['"`;]|(\)\()|union\s+select|<script/i.test(cleanTitle)) {
+      return res.status(400).send('Please enter a clear tax question (at least 12 characters for the title and 15 characters for details). <a href="/questions/new">Go back</a>');
+    }
     let userId = req.user ? req.user.id : null;
     let imageUrl = req.file ? '/uploads/questions/' + req.file.filename : null;
     
@@ -195,13 +221,23 @@ router.post('/answers', optionalUserAuthMiddleware, async (req, res) => {
 // Experts directory
 router.get('/experts', optionalUserAuthMiddleware, async (req, res) => {
   try {
-    const experts = await db.all(`
-      SELECT e.*, u.display_name, u.avatar, u.bio
-      FROM expert_profiles e
-      LEFT JOIN users u ON e.user_id = u.id
-      ORDER BY e.reputation_score DESC
-    `);
-    res.render('community/experts', { experts, user: req.user });
+    const [experts, settings] = await Promise.all([
+      db.all(`
+        SELECT e.*, u.display_name, u.avatar, u.bio
+        FROM expert_profiles e
+        LEFT JOIN users u ON e.user_id = u.id
+        ORDER BY e.reputation_score DESC
+      `),
+      getAllSettings()
+    ]);
+    res.render('community/experts', {
+      experts,
+      settings,
+      page: 'community',
+      title: `Verified Tax Experts | ${settings.site_name || 'Tax Clearance'}`,
+      description: 'Connect with verified Enrolled Agents, CPAs, and U.S. tax educators.',
+      user: req.user
+    });
   } catch (err) {
     console.error(err);
     res.status(500).send('Server Error');

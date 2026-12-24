@@ -3,8 +3,10 @@
 <div class="deadline-ticker" role="region" aria-label="Upcoming IRS Tax Deadline">
   <div class="ticker-inner">
     <span class="ticker-pill">IRS Alert</span>
-    <span class="ticker-text" id="topTickerText">Loading next federal tax deadline…</span>
-    <a href="/deadlines" class="ticker-link">Full Tax Calendar →</a>
+    <span class="ticker-text ticker-desktop" id="topTickerText">Loading next federal tax deadline…</span>
+    <span class="ticker-text ticker-mobile" id="topTickerMobile">Next IRS deadline…</span>
+    <a href="/tools#quarterly" class="ticker-link ticker-desktop">Calculate Payment →</a>
+    <a href="/deadlines" class="ticker-link">Calendar →</a>
   </div>
 </div>
 
@@ -60,10 +62,14 @@
 <div class="mobile-menu" id="mobileMenu" aria-label="Mobile Navigation">
   <div class="mobile-menu-label">Start Here</div>
   <a href="/" class="mobile-menu-link"><span>🏠 Home</span><span>›</span></a>
-  <a href="/tools" class="mobile-menu-link"><span>🧮 Free Tax Calculators &amp; Notice Decoder</span><span>›</span></a>
-  <a href="/deadlines" class="mobile-menu-link"><span>📅 IRS Tax Deadlines Calendar</span><span>›</span></a>
-  <a href="/articles" class="mobile-menu-link"><span>📚 All Tax Guides &amp; News</span><span>›</span></a>
-  <a href="/education" class="mobile-menu-link"><span>🎓 Tax Learning Hubs</span><span>›</span></a>
+  <a href="/tools" class="mobile-menu-link"><span>🧮 Tax Calculators &amp; Tools</span><span>›</span></a>
+  <a href="/deadlines" class="mobile-menu-link"><span>📅 IRS Tax Deadlines</span><span>›</span></a>
+  <a href="/articles" class="mobile-menu-link"><span>📚 All Guides &amp; News</span><span>›</span></a>
+  <a href="/community" class="mobile-menu-link"><span>💬 Taxpayer Q&amp;A</span><span>›</span></a>
+  <a href="/about" class="mobile-menu-link"><span>🛡️ About Our EA</span><span>›</span></a>
+  <div style="margin:0.45rem 0 0.55rem;">
+    <a href="/contact" class="btn btn-primary" style="width:100%;">Ask an Enrolled Agent →</a>
+  </div>
   <div class="mobile-menu-divider"></div>
   <div class="mobile-menu-label">Popular Topics</div>
   <a href="/category/tax-deductions" class="mobile-menu-link"><span>💰 Tax Deductions</span><span>›</span></a>
@@ -73,18 +79,13 @@
   <a href="/category/small-business-taxes" class="mobile-menu-link"><span>🏢 Small Business</span><span>›</span></a>
   <a href="/category/crypto-tax" class="mobile-menu-link"><span>₿ Crypto Tax</span><span>›</span></a>
   <div class="mobile-menu-divider"></div>
-  <div class="mobile-menu-label">Help &amp; Community</div>
-  <a href="/community" class="mobile-menu-link"><span>💬 Taxpayer Q&amp;A Community</span><span>›</span></a>
+  <a href="/education" class="mobile-menu-link"><span>🎓 Tax Learning Hubs</span><span>›</span></a>
   <a href="/experts" class="mobile-menu-link"><span>⭐ Verified Experts</span><span>›</span></a>
-  <a href="/about" class="mobile-menu-link"><span>🛡️ About Our Enrolled Agent</span><span>›</span></a>
   <% if (locals.user) { %>
     <a href="/logout" class="mobile-menu-link" style="color:var(--coral);"><span>🚪 Log Out</span><span>›</span></a>
   <% } else { %>
     <a href="/login" class="mobile-menu-link"><span>🔑 Log In / Sign Up</span><span>›</span></a>
   <% } %>
-  <div style="margin-top:0.9rem;">
-    <a href="/contact" class="btn btn-primary" style="width:100%;">Book Free EA Consultation →</a>
-  </div>
 </div>
 
 <!-- Instant Search Modal (Cmd+K) -->

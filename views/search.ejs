@@ -76,7 +76,7 @@
         <div class="topic-tile-icon" style="background:<%= cat.color || '#0F4C45' %>18;color:<%= cat.color || '#0F4C45' %>;"><%= cat.icon %></div>
         <div>
           <div class="topic-tile-name"><%= cat.name %></div>
-          <div class="topic-tile-count"><%= cat.article_count || 0 %> guides</div>
+          <div class="topic-tile-count"><%= cat.article_count || 0 %> guide<%= (cat.article_count || 0) === 1 ? '' : 's' %></div>
         </div>
       </a>
       <% }); %>

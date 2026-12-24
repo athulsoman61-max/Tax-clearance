@@ -248,6 +248,67 @@
     update();
   }
 
+  // ─── 4b. Quarterly Estimated Tax Safe-Harbor (/tools#quarterly) ─
+  function initQuarterlyCalc() {
+    const totEl = document.getElementById('qtTotalTax');
+    const whEl = document.getElementById('qtWithheld');
+    const priEl = document.getElementById('qtPriorTax');
+    const paidEl = document.getElementById('qtPaid');
+    const hiEl = document.getElementById('qtHighIncome');
+    if (!totEl || !whEl) return;
+
+    function update() {
+      const estTax = Math.max(0, parseFloat(totEl.value) || 0);
+      const withheld = Math.max(0, parseFloat(whEl.value) || 0);
+      const priorTax = Math.max(0, parseFloat(priEl?.value) || 0);
+      const paid = Math.max(0, parseFloat(paidEl?.value) || 0);
+      const mult = hiEl && hiEl.checked ? 1.10 : 1.00;
+      const safeTarget = Math.min(estTax * 0.90, priorTax > 0 ? priorTax * mult : estTax * 0.90);
+      const covered = withheld + paid;
+      const remaining = Math.max(0, safeTarget - covered);
+      const needTotal = Math.max(0, estTax - withheld);
+
+      document.getElementById('qtRemaining').textContent = money(remaining);
+      document.getElementById('qtSafeTarget').textContent = money(safeTarget);
+      document.getElementById('qtPerQtr').textContent = money(needTotal / 4);
+      document.getElementById('qtCovered').textContent = money(covered);
+      const riskEl = document.getElementById('qtPenaltyRisk');
+      const noteEl = document.getElementById('qtStatusNote');
+      if (remaining === 0 || estTax - withheld < 1000) {
+        riskEl.textContent = 'Protected';
+        noteEl.textContent = 'You already meet the IRS safe-harbor threshold!';
+      } else {
+        riskEl.textContent = 'Pay by Due Date';
+        noteEl.textContent = `Pay ${money(remaining)} by the next due date to avoid underpayment penalties.`;
+      }
+    }
+    [totEl, whEl, priEl, paidEl, hiEl].forEach(el => {
+      el && el.addEventListener('input', update);
+      el && el.addEventListener('change', update);
+    });
+    update();
+  }
+
+  // Copy Summary button for Federal Bracket Calculator
+  function initCopySummary() {
+    document.getElementById('copyBracketBtn')?.addEventListener('click', async () => {
+      const text = [
+        'Tax Clearance — 2026 Federal Tax Estimate',
+        `Est. Federal Income Tax: ${document.getElementById('fcTaxTotal')?.textContent}`,
+        `Effective Rate: ${document.getElementById('fcEff')?.textContent} | Marginal Bracket: ${document.getElementById('fcMarg')?.textContent}`,
+        `Standard Deduction: ${document.getElementById('fcStd')?.textContent} | Taxable Income: ${document.getElementById('fcTaxable')?.textContent}`,
+        `Take-Home Estimate: ${document.getElementById('fcTakeHome')?.textContent}/yr`,
+        'Calculated at https://www.taxclearance.space/tools'
+      ].join('\n');
+      try {
+        await navigator.clipboard.writeText(text);
+        window.showToast && window.showToast('Tax summary copied!', 'success');
+      } catch {
+        window.showToast && window.showToast('Select and copy manually.', 'info');
+      }
+    });
+  }
+
   // ─── 5. IRS Notice & Letter Decoder (/tools#notices) ────────────
   const IRS_NOTICES = [
     { code: 'CP2000', title: 'Proposed Changes to Your Tax Return', urgency: 'high', meaning: 'The IRS computers matched income reported by employers/brokers (W-2, 1099-B, 1099-NEC) and it did not match your return. This is NOT yet an audit or a bill.', action: 'Compare each line against your records. Reply within 30 days—agree, partially agree, or disagree with supporting documents.' },
@@ -413,8 +474,18 @@
   initBracketCalc();
   initDeductionCalc();
   initSeCalc();
+  initQuarterlyCalc();
+  initCopySummary();
   initNoticeDecoder();
   initToolTabs();
   initDeadlinesPage();
   initChecklist();
+  document.getElementById('resetChecklistBtn')?.addEventListener('click', () => {
+    localStorage.removeItem('tc_prep_checks');
+    document.querySelectorAll('.prep-check').forEach(cb => cb.checked = false);
+    const pctEl = document.getElementById('prepPct');
+    const barEl = document.getElementById('prepBar');
+    if (pctEl) pctEl.textContent = `0 of ${document.querySelectorAll('.prep-check').length} ready (0%)`;
+    if (barEl) barEl.style.width = '0%';
+  });
 })();

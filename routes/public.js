@@ -12,13 +12,47 @@ router.use((req, res, next) => {
   }
 });
 
+// Clean helpers for public quality & trust hygiene
+function sanitizeEaName(name) {
+  const n = (name || '').trim();
+  if (!n || /your\s*name|your\s*tax\s*expert|placeholder/i.test(n)) return 'Tax Clearance Enrolled Agent';
+  return n;
+}
+function sanitizeEaBio(bio) {
+  const b = (bio || '').trim();
+  if (!b || /your\s*bio|write\s*your|placeholder/i.test(b) || b.length < 40) {
+    return 'Dedicated to translating U.S. federal tax law, IRS notices, and annual tax-planning changes into simple, accurate, plain-English guides for everyday American taxpayers, freelancers, and small business owners.';
+  }
+  return b;
+}
+function isCleanQuestion(q) {
+  const title = (q && q.title ? String(q.title) : '').trim();
+  if (title.length < 12) return false;
+  if (!/[a-zA-Z]{3,}/.test(title)) return false;
+  if (/['"`;]|(\)\()|union\s+select|<script/i.test(title)) return false;
+  return true;
+}
+function isB2BOutsourcingPost(a) {
+  const txt = `${a.title || ''} ${a.slug || ''}`.toLowerCase();
+  return /outsourced-bookkeeping|outsource-bookkeeping|remote-tax-preparation|remote tax preparation|small cpa firm|cpa firms can/.test(txt);
+}
+function dedupeArticles(list) {
+  const seen = new Set();
+  return list.filter(a => {
+    const key = (a.title || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, ' ');
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 // Homepage
 router.get('/', async (req, res, next) => {
   try {
     const settings = await getAllSettings();
     const perPage = parseInt(settings.articles_per_page) || 10;
 
-    const [articles, trending, irsUpdates, featured, categories, totalArticles, recentQuestions] = await Promise.all([
+    const [rawArticles, trending, irsUpdates, rawFeatured, rawCategories, totalArticles, rawQuestions] = await Promise.all([
       db.all(`
         SELECT a.*, c.name as category_name, c.slug as category_slug, c.color as category_color, c.icon as category_icon,
                u.display_name as author_name
@@ -27,29 +61,29 @@ router.get('/', async (req, res, next) => {
       LEFT JOIN users u ON a.author_id = u.id
       WHERE a.status = 'published' AND (a.publish_date IS NULL OR a.publish_date <= CURRENT_TIMESTAMP)
       ORDER BY a.publish_date DESC, a.created_at DESC
-      LIMIT ?
-    `, [perPage]),
+      LIMIT 40
+    `),
       db.all(`
         SELECT a.id, a.title, a.slug, a.excerpt, a.featured_image, a.views, a.reading_time, a.publish_date,
                c.name as category_name, c.slug as category_slug, c.color as category_color
       FROM articles a
       LEFT JOIN categories c ON a.category_id = c.id
       WHERE a.status = 'published'
-      ORDER BY a.views DESC LIMIT 5
+      ORDER BY a.views DESC LIMIT 12
     `),
       db.all(`
         SELECT a.id, a.title, a.slug, a.excerpt, a.publish_date
       FROM articles a
       LEFT JOIN categories c ON a.category_id = c.id
       WHERE a.status = 'published' AND c.slug = 'irs-updates'
-      ORDER BY a.publish_date DESC LIMIT 4
+      ORDER BY a.publish_date DESC LIMIT 8
     `),
-      db.get(`
-        SELECT a.*, c.name as category_name, c.slug as category_slug, c.color as category_color
+      db.all(`
+        SELECT a.*, c.name as category_name, c.slug as category_slug, c.color as category_color, c.icon as category_icon
       FROM articles a
       LEFT JOIN categories c ON a.category_id = c.id
-      WHERE a.status = 'published' AND a.is_featured = 1
-      ORDER BY a.publish_date DESC LIMIT 1
+      WHERE a.status = 'published' AND a.is_featured = 1 AND (a.publish_date IS NULL OR a.publish_date <= CURRENT_TIMESTAMP)
+      ORDER BY a.publish_date DESC LIMIT 10
     `),
       getCategories(),
       getTotalArticles(),
@@ -62,14 +96,23 @@ router.get('/', async (req, res, next) => {
         LEFT JOIN categories c ON q.category_id = c.id
         LEFT JOIN users u ON q.user_id = u.id
         ORDER BY q.created_at DESC
-        LIMIT 5
+        LIMIT 40
       `)
     ]);
 
+    // Clean, consumer-focused, deduplicated lists for the homepage
+    const cleanAll = dedupeArticles(rawArticles.filter(a => !isB2BOutsourcingPost(a)));
+    const articles = cleanAll.slice(0, perPage);
+    const cleanFeatured = dedupeArticles(rawFeatured.filter(a => !isB2BOutsourcingPost(a)));
+    const featured = cleanFeatured.find(a => a.featured_image) || cleanFeatured[0] || articles[0] || null;
+    const cleanTrending = dedupeArticles(trending.filter(a => !isB2BOutsourcingPost(a))).slice(0, 5);
+    const categories = (rawCategories || []).filter(c => (c.article_count || 0) > 0);
+    const recentQuestions = (rawQuestions || []).filter(isCleanQuestion).slice(0, 3);
+
     res.render('home', {
       articles,
-      trending,
-      irsUpdates,
+      trending: cleanTrending,
+      irsUpdates: dedupeArticles(irsUpdates).slice(0, 4),
       featured,
       categories,
       totalArticles,
@@ -77,7 +120,7 @@ router.get('/', async (req, res, next) => {
       hasMore: totalArticles > perPage,
       settings,
       page: 'home',
-      title: `${settings.site_name} — ${settings.site_tagline}`,
+      title: `${settings.site_name} — Simple U.S. Tax Help, Calculators & IRS News`,
       description: settings.site_description,
     });
   } catch (err) {
@@ -349,9 +392,13 @@ router.get('/about', async (req, res, next) => {
       getAllSettings(),
       getCategories(),
       getTotalArticles(),
-      db.get('SELECT COUNT(*) as cnt FROM categories'),
+      db.get('SELECT COUNT(*) as cnt FROM categories WHERE article_count > 0'),
       db.get('SELECT SUM(views) as total FROM articles')
     ]);
+
+    const eaName = sanitizeEaName(settings.ea_name);
+    const eaBio = sanitizeEaBio(settings.ea_bio);
+    const cleanSettings = { ...settings, ea_name: eaName, ea_bio: eaBio };
 
     const stats = {
       articles: articlesCount,
@@ -360,12 +407,12 @@ router.get('/about', async (req, res, next) => {
     };
 
     res.render('about', {
-      settings,
-      categories,
+      settings: cleanSettings,
+      categories: (categories || []).filter(c => (c.article_count || 0) > 0),
       stats,
       page: 'about',
-      title: `About ${settings.ea_name} | ${settings.site_name}`,
-      description: settings.ea_bio,
+      title: `About ${eaName} | ${settings.site_name}`,
+      description: eaBio,
     });
   } catch (err) {
     next(err);
@@ -379,12 +426,13 @@ router.get('/contact', async (req, res, next) => {
       getAllSettings(),
       getCategories()
     ]);
+    const eaName = sanitizeEaName(settings.ea_name);
     res.render('contact', {
-      settings,
-      categories,
+      settings: { ...settings, ea_name: eaName },
+      categories: (categories || []).filter(c => (c.article_count || 0) > 0),
       page: 'contact',
       title: `Contact & Consultation | ${settings.site_name}`,
-      description: `Schedule a consultation with ${settings.ea_name}, an Enrolled Agent. Get professional tax help today.`,
+      description: `Schedule a consultation with ${eaName}, an IRS-authorized Enrolled Agent. Get plain-English U.S. tax help today.`,
       success: req.query.success,
     });
   } catch (err) {

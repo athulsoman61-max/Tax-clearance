@@ -46,7 +46,11 @@
           <label style="display:flex;gap:0.55rem;align-items:flex-start;cursor:pointer;"><input type="checkbox" class="prep-check" id="chk_crypto" style="margin-top:3px;accent-color:var(--brand);"><span>Crypto exchange tax reports / cost basis</span></label>
           <label style="display:flex;gap:0.55rem;align-items:flex-start;cursor:pointer;"><input type="checkbox" class="prep-check" id="chk_prior" style="margin-top:3px;accent-color:var(--brand);"><span>Prior-year tax return &amp; bank routing info</span></label>
         </div>
-        <p style="font-size:0.72rem;color:var(--ink-subtle);margin-top:0.85rem;">Saved automatically in your browser.</p>
+        <div style="display:flex;gap:0.5rem;margin-top:0.9rem;">
+          <button type="button" class="btn btn-secondary btn-sm" style="flex:1;" onclick="window.print()">🖨 Print</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="resetChecklistBtn">Reset</button>
+        </div>
+        <p style="font-size:0.72rem;color:var(--ink-subtle);margin-top:0.55rem;">Saved automatically in your browser.</p>
       </div>
 
       <div class="sidebar-widget newsletter-widget">
@@ -61,5 +65,5 @@
   </div>
 </section>
 
-<script src="/js/tax-tools.js?v=4" defer></script>
+<script src="/js/tax-tools.js?v=5" defer></script>
 <%- include('partials/footer') %>
