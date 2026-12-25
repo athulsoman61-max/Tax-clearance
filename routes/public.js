@@ -140,6 +140,51 @@ router.get('/', async (req, res, next) => {
   }
 });
 
+// --- DIY U.S. TAX FILING HUB (PRIMARY CONSUMER ACQUISITION FUNNEL) ---
+router.get('/file-your-own-taxes', async (req, res, next) => {
+  try {
+    const diy = require('../config/diy-filing');
+    const [settings, categories] = await Promise.all([getAllSettings(), getCategories()]);
+    res.render('diy-hub', {
+      rules: diy.FILING_SEASON_RULES,
+      software: diy.SOFTWARE_COMPARISON,
+      formExplainers: diy.FORM_EXPLAINERS,
+      form1040Steps: diy.FORM_1040_STEPS,
+      preFilingErrors: diy.PRE_FILING_ERRORS,
+      guides: diy.DIY_GUIDES,
+      categories: (categories || []).filter(c => (c.article_count || 0) > 0),
+      settings,
+      page: 'diy',
+      title: 'Filing Your Own Taxes? Free DIY Filing Hub & Checklist | ' + (settings.site_name || 'Tax Clearance'),
+      description: 'Start here before you file: interactive filing readiness wizard, 2027 IRS Free File eligibility checker ($95k AGI limit), refund estimator, neutral software comparison, and Form 1040 guide.'
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/diy/:slug', async (req, res, next) => {
+  try {
+    const diy = require('../config/diy-filing');
+    const guide = diy.DIY_GUIDES.find(g => g.slug === req.params.slug);
+    const [settings, categories] = await Promise.all([getAllSettings(), getCategories()]);
+    if (!guide) {
+      return res.status(404).render('404', { settings, page: '404', title: 'Guide Not Found', description: '' });
+    }
+    res.render('diy-guide', {
+      guide,
+      allGuides: diy.DIY_GUIDES,
+      categories: (categories || []).filter(c => (c.article_count || 0) > 0),
+      settings,
+      page: 'diy',
+      title: guide.seoTitle + ' | ' + (settings.site_name || 'Tax Clearance'),
+      description: guide.description
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // --- LATEST VERIFIED IRS UPDATES HUB ---
 router.get('/irs-updates', async (req, res, next) => {
   try {
@@ -655,6 +700,7 @@ router.get('/sitemap.xml', async (req, res, next) => {
     let xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>${siteUrl}/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>
+  <url><loc>${siteUrl}/file-your-own-taxes</loc><changefreq>weekly</changefreq><priority>0.98</priority></url>
   <url><loc>${siteUrl}/tools</loc><changefreq>weekly</changefreq><priority>0.95</priority></url>
   <url><loc>${siteUrl}/irs-updates</loc><changefreq>daily</changefreq><priority>0.95</priority></url>
   <url><loc>${siteUrl}/deadlines</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
@@ -669,6 +715,9 @@ router.get('/sitemap.xml', async (req, res, next) => {
   <url><loc>${siteUrl}/terms</loc><changefreq>yearly</changefreq><priority>0.4</priority></url>
   <url><loc>${siteUrl}/affiliate-disclosure</loc><changefreq>yearly</changefreq><priority>0.4</priority></url>`;
 
+    require('../config/diy-filing').DIY_GUIDES.forEach(g => {
+      xml += `\n  <url><loc>${siteUrl}/diy/${g.slug}</loc><changefreq>monthly</changefreq><priority>0.9</priority></url>`;
+    });
     categories.filter(c => (c.article_count || 0) > 0).forEach(c => {
       xml += `\n  <url><loc>${siteUrl}/category/${c.slug}</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>`;
     });

@@ -34,7 +34,16 @@ async function run() {
   }
 
   const checks = [
-    ['/', 200, h => h.includes('7 Free') && h.includes('/irs-updates')],
+    ['/file-your-own-taxes', 200, h => h.includes('Filing your own taxes? Start here before you file.') && h.includes('diyWizardForm') && h.includes('discontinued')],
+    ['/diy/free-tax-filing-eligibility', 200, h => h.includes('$95,000') && h.includes('FAQPage')],
+    ['/diy/how-to-file-w2', 200, h => h.includes('Box 2')],
+    ['/diy/w2-and-1099-together', 200, h => h.includes('Schedule C')],
+    ['/diy/estimate-tax-refund', 200, h => h.includes('Refund Formula')],
+    ['/diy/missing-w2', 200, h => h.includes('Form 4852')],
+    ['/diy/documents-needed-to-file', 200, h => h.includes('1099-NEC')],
+    ['/diy/form-1040-filing-guide', 200, h => h.includes('about-form-1040')],
+    ['/diy/common-e-file-rejection-reasons', 200, h => h.includes('IP PIN')],
+    ['/', 200, h => h.includes('7 Free') && h.includes('/file-your-own-taxes')],
     ['/irs-updates', 200, h => h.includes('Latest Verified IRS Updates')],
     ['/tools', 200, h => h.includes('panel-gains') && h.includes('panel-credits') && h.includes('data-tax-year="2027"')],
     ['/deadlines', 200, h => h.includes('resetChecklistBtn')],
@@ -68,11 +77,17 @@ async function run() {
   console.log(whOk ? '  ✅' : '  ❌', wh.status, 'POST /api/irs/ingest-email (disabled by default)');
   if (!whOk) fails++;
 
+  const feOkRes = await fetch(`${BASE}/api/funnel-event`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ event: 'wizard_complete', context: 'under70' }) });
+  const feBadRes = await fetch(`${BASE}/api/funnel-event`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ event: 'evil_event' }) });
+  const feOk = feOkRes.status === 200 && feBadRes.status === 400;
+  console.log(feOk ? '  ✅' : '  ❌', `POST /api/funnel-event (${feOkRes.status}/${feBadRes.status})`);
+  if (!feOk) fails++;
+
   const hasPassLeak = /TaxClearance2024/.test(out);
   console.log(!hasPassLeak ? '  ✅' : '  ❌', 'No plaintext admin password leaked in stdout');
   if (hasPassLeak) fails++;
 
-  console.log(`\nSmoke Test Summary: ${checks.length + 2 - fails} passed, ${fails} failed`);
+  console.log(`\nSmoke Test Summary: ${checks.length + 3 - fails} passed, ${fails} failed`);
   srv.kill();
   process.exit(fails > 0 ? 1 : 0);
 }

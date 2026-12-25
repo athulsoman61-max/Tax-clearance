@@ -1,0 +1,343 @@
+<%- include('partials/head') %>
+<%- include('partials/navbar') %>
+
+<script type="application/ld+json">
+<%- JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Tax Clearance DIY Tax Filing Readiness Wizard & Refund Estimator",
+  "applicationCategory": "FinanceApplication",
+  "operatingSystem": "All",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "description": "Free interactive U.S. DIY tax filing hub: personalized document checklist, IRS Free File eligibility checker, federal refund estimator, neutral software comparison, and Form 1040 filing guide."
+}) %>
+</script>
+
+<!-- 1. HERO -->
+<section class="page-hero">
+  <div class="container">
+    <div style="max-width:780px;">
+      <div class="section-eyebrow">🧭 Independent DIY Filing Hub · <%= rules.seasonLabel %></div>
+      <h1 class="page-hero-title">Filing your own taxes? Start here before you file.</h1>
+      <p class="page-hero-desc">Get a personalized document checklist, check if you qualify for <strong>$0 federal filing</strong>, estimate your refund, and compare verified software — with zero upsells and zero personal info collected.</p>
+      <div style="display:flex;gap:0.65rem;flex-wrap:wrap;margin-top:1.35rem;">
+        <a href="#wizard" class="btn btn-primary btn-lg">Start Free Readiness Check →</a>
+        <a href="#refund" class="btn btn-secondary btn-lg">Estimate My Refund</a>
+        <a href="#compare" class="btn btn-ghost btn-lg">Compare Software</a>
+      </div>
+      <div style="margin-top:1.1rem;font-size:0.78rem;color:var(--ink-muted);display:flex;gap:0.85rem;flex-wrap:wrap;">
+        <span>🔒 No SSNs or bank numbers</span>
+        <span>🚫 No tax return submission</span>
+        <span>⚖️ Independent — not the IRS or software</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Quick Official Status Alert -->
+<section class="page-section-sm" style="background:var(--amber-light);border-bottom:1px solid var(--amber-border);">
+  <div class="container" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.75rem;font-size:0.86rem;color:#78350F;">
+    <div><strong>2027 Filing Season Snapshot (Tax Year 2026):</strong> IRS Free File Guided covers AGI ≤ <strong>$95,000</strong> · Free File Fillable Forms: <strong>no income cap</strong> · IRS Direct File: <strong>discontinued</strong> · VITA benchmark: <strong>~$70,244</strong> · TCE: <strong>age 60+</strong></div>
+    <a href="https://www.irs.gov/e-file-do-your-taxes-for-free" target="_blank" rel="noopener" style="font-weight:800;color:var(--brand);white-space:nowrap;">Verify at IRS.gov ↗</a>
+  </div>
+</section>
+
+<!-- 2. INTERACTIVE FILING READINESS WIZARD -->
+<section class="page-section" id="wizard">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <div class="section-eyebrow">Step 1 · Interactive Readiness Wizard</div>
+        <h2 class="section-heading">Get Your Personalized Filing Plan in 30 Seconds</h2>
+        <p class="section-sub">Answer 5 non-sensitive questions — everything runs privately inside your browser.</p>
+      </div>
+    </div>
+
+    <form id="diyWizardForm" class="card" style="margin-bottom:1.5rem;">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="field-label" for="wizStatus">Filing Status</label>
+          <select id="wizStatus" class="field-select">
+            <option value="single">Single</option>
+            <option value="mfj">Married Filing Jointly</option>
+            <option value="hoh">Head of Household</option>
+            <option value="mfs">Married Filing Separately</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="field-label" for="wizAgi">Approximate Household AGI</label>
+          <select id="wizAgi" class="field-select">
+            <option value="under70">$70,000 or less (VITA + IRS Free File zone)</option>
+            <option value="70to95">$70,001 – $95,000 (IRS Free File zone)</option>
+            <option value="over95">Over $95,000</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <span class="field-label">Select All Income &amp; Tax Situations That Apply</span>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:0.55rem;margin-top:0.25rem;">
+          <label class="card" style="padding:0.65rem 0.85rem;display:flex;gap:0.5rem;align-items:center;cursor:pointer;font-size:0.86rem;font-weight:600;"><input type="checkbox" name="wizInc" value="w2" checked style="accent-color:var(--brand);"> W-2 Job</label>
+          <label class="card" style="padding:0.65rem 0.85rem;display:flex;gap:0.5rem;align-items:center;cursor:pointer;font-size:0.86rem;font-weight:600;"><input type="checkbox" name="wizInc" value="1099" style="accent-color:var(--brand);"> 1099 / Side Hustle</label>
+          <label class="card" style="padding:0.65rem 0.85rem;display:flex;gap:0.5rem;align-items:center;cursor:pointer;font-size:0.86rem;font-weight:600;"><input type="checkbox" name="wizInc" value="invest" style="accent-color:var(--brand);"> Stocks / Crypto / Int.</label>
+          <label class="card" style="padding:0.65rem 0.85rem;display:flex;gap:0.5rem;align-items:center;cursor:pointer;font-size:0.86rem;font-weight:600;"><input type="checkbox" name="wizInc" value="home" style="accent-color:var(--brand);"> Mortgage / Homeowner</label>
+          <label class="card" style="padding:0.65rem 0.85rem;display:flex;gap:0.5rem;align-items:center;cursor:pointer;font-size:0.86rem;font-weight:600;"><input type="checkbox" name="wizInc" value="retire" style="accent-color:var(--brand);"> Retirement / SS</label>
+          <label class="card" style="padding:0.65rem 0.85rem;display:flex;gap:0.5rem;align-items:center;cursor:pointer;font-size:0.86rem;font-weight:600;"><input type="checkbox" name="wizInc" value="aca" style="accent-color:var(--brand);"> ACA Health (1095-A)</label>
+          <label class="card" style="padding:0.65rem 0.85rem;display:flex;gap:0.5rem;align-items:center;cursor:pointer;font-size:0.86rem;font-weight:600;"><input type="checkbox" name="wizInc" value="rental" style="accent-color:var(--brand);"> Rental Property</label>
+          <label class="card" style="padding:0.65rem 0.85rem;display:flex;gap:0.5rem;align-items:center;cursor:pointer;font-size:0.86rem;font-weight:600;"><input type="checkbox" name="wizInc" value="foreign" style="accent-color:var(--brand);"> Foreign Income/Accts</label>
+        </div>
+      </div>
+
+      <div class="form-row" style="align-items:end;">
+        <div class="form-group">
+          <label class="field-label" for="wizState">State Filing Complexity</label>
+          <select id="wizState" class="field-select">
+            <option value="single">One state (or no-income-tax state)</option>
+            <option value="multi">Multiple states / moved mid-year</option>
+          </select>
+        </div>
+        <div style="display:flex;gap:1.15rem;flex-wrap:wrap;padding-bottom:1.15rem;font-size:0.88rem;font-weight:600;">
+          <label style="display:flex;gap:0.45rem;align-items:center;cursor:pointer;"><input type="checkbox" id="wizDeps" style="accent-color:var(--brand);width:16px;height:16px;"> Have dependents</label>
+          <label style="display:flex;gap:0.45rem;align-items:center;cursor:pointer;"><input type="checkbox" id="wizSenior" style="accent-color:var(--brand);width:16px;height:16px;"> Age 60+</label>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-lg">Build My Personalized Filing Plan →</button>
+    </form>
+
+    <div id="wizardOutput" style="display:none;"></div>
+  </div>
+</section>
+
+<!-- 3. FEDERAL REFUND ESTIMATOR -->
+<section class="page-section page-section-alt" id="refund">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <div class="section-eyebrow amber">Step 2 · Refund Estimator</div>
+        <h2 class="section-heading">Will You Get a Refund — or Owe the IRS?</h2>
+        <p class="section-sub">Compare your verified federal income tax against your W-2 Box 2 withholding and credits.</p>
+      </div>
+    </div>
+
+    <div class="calc-shell">
+      <div class="card">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="field-label" for="refYear">Tax Year</label>
+            <select id="refYear" class="field-select">
+              <option value="2026">2026 (Rev. Proc. 2025-32)</option>
+              <option value="2027">2027 (Rev. Proc. 2026-35)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="refStatus">Filing Status</label>
+            <select id="refStatus" class="field-select">
+              <option value="single">Single</option>
+              <option value="mfj">Married Filing Jointly</option>
+              <option value="hoh">Head of Household</option>
+              <option value="mfs">Married Filing Separately</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="field-label" for="refIncome">Total Annual Gross Income ($)</label>
+            <input type="number" id="refIncome" class="field-input tabular" value="72000" min="0" step="1000">
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="refWithheld">Federal Tax Withheld (W-2 Box 2 + Est.)</label>
+            <input type="number" id="refWithheld" class="field-input tabular" value="8500" min="0" step="250">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="field-label" for="refPreTax">Pre-Tax 401(k) / HSA Contributions</label>
+            <input type="number" id="refPreTax" class="field-input tabular" value="3000" min="0" step="500">
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="refKids">Qualifying Children (&lt;17)</label>
+            <input type="number" id="refKids" class="field-input tabular" value="0" min="0" max="10" step="1">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="field-label" for="refBonusDed">Qualified Overtime / Tips Deduction (OBBBA, optional)</label>
+          <input type="number" id="refBonusDed" class="field-input tabular" value="0" min="0" step="250">
+        </div>
+      </div>
+
+      <div class="result-panel">
+        <div class="result-label" id="refOutcomeLabel">Estimated 2026 Federal Refund</div>
+        <div class="result-hero-num" id="refOutcomeNum">$0</div>
+        <div class="result-sub" id="refOutcomeSub">Calculating…</div>
+        <div class="result-stats">
+          <div class="result-stat-box"><strong id="refTaxBefore">$0</strong><span>Tax Before Credits</span></div>
+          <div class="result-stat-box"><strong id="refCreditsOut">$0</strong><span>Child Tax Credit</span></div>
+          <div class="result-stat-box"><strong id="refNetTax">$0</strong><span>Net Federal Tax</span></div>
+          <div class="result-stat-box"><strong id="refPaidOut">$0</strong><span>Withholding / Paid</span></div>
+        </div>
+        <p style="font-size:0.74rem;color:#99D5CD;margin-top:1rem;">Estimate only — excludes state taxes, FICA, EITC, capital gains, and SE tax. Use our <a href="/tools" style="color:#FCD34D;text-decoration:underline;">7 specialized calculators</a> for deeper scenarios.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4. NEUTRAL TAX SOFTWARE & IRS FREE FILE COMPARISON -->
+<section class="page-section" id="compare">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <div class="section-eyebrow">Step 3 · Neutral Comparison (Zero Paid Rankings)</div>
+        <h2 class="section-heading">IRS Free File &amp; Tax Software Comparison</h2>
+        <p class="section-sub">Independent side-by-side overview — always confirm final promotional pricing directly on the provider’s site before filing.</p>
+      </div>
+    </div>
+
+    <div class="tool-tabs" style="margin-bottom:1rem;">
+      <button type="button" class="tool-tab active" data-sw-filter="all">All Options</button>
+      <button type="button" class="tool-tab" data-sw-filter="complex">Supports 1099 / Stocks</button>
+      <button type="button" class="tool-tab" data-sw-filter="freestate">$0 State Included</button>
+      <button type="button" class="tool-tab" data-sw-filter="multistate">Multi-State</button>
+    </div>
+
+    <div class="card" style="padding:0;overflow:hidden;">
+      <div style="overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;min-width:740px;font-size:0.88rem;">
+          <thead>
+            <tr style="background:var(--brand);color:#fff;text-align:left;">
+              <th style="padding:0.85rem 1rem;">Provider</th>
+              <th style="padding:0.85rem 1rem;">Federal Cost</th>
+              <th style="padding:0.85rem 1rem;">State Cost</th>
+              <th style="padding:0.85rem 1rem;">Eligibility &amp; Supported Forms</th>
+              <th style="padding:0.85rem 1rem;">Official Link</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% software.forEach(s => { %>
+            <tr data-sw-row data-complex="<%= s.supportsComplex ? '1' : '0' %>" data-freestate="<%= s.freeState ? '1' : '0' %>" data-multistate="<%= s.multiState ? '1' : '0' %>" style="border-top:1px solid var(--border-subtle);">
+              <td style="padding:0.9rem 1rem;">
+                <strong style="color:var(--ink);display:block;"><%= s.name %></strong>
+                <span style="font-size:0.74rem;color:var(--ink-subtle);"><%= s.type %></span>
+              </td>
+              <td style="padding:0.9rem 1rem;font-weight:700;color:var(--emerald);"><%= s.federalCost %></td>
+              <td style="padding:0.9rem 1rem;color:var(--ink-body);"><%= s.stateCost %></td>
+              <td style="padding:0.9rem 1rem;color:var(--ink-muted);max-width:300px;">
+                <strong style="color:var(--ink);"><%= s.eligibility %></strong><br>
+                <span style="font-size:0.8rem;"><%= s.forms %></span>
+              </td>
+              <td style="padding:0.9rem 1rem;"><a href="<%= s.url %>" target="_blank" rel="noopener" class="btn btn-secondary btn-sm" data-sw-link="<%= s.id %>">Visit ↗</a></td>
+            </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <p style="font-size:0.78rem;color:var(--ink-subtle);margin-top:0.75rem;">Last verified: <%= rules.lastVerified %>. Links above are direct non-affiliate official links. See our <a href="/affiliate-disclosure" style="color:var(--brand);font-weight:600;text-decoration:underline;">Advertising &amp; Affiliate Disclosure</a>.</p>
+  </div>
+</section>
+
+<!-- 5. W-2 / 1099 / 1098 EXPLAINER -->
+<section class="page-section page-section-alt">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <div class="section-eyebrow">Decode Your Mail &amp; Portals</div>
+        <h2 class="section-heading">W-2, 1099 &amp; 1098 Forms in Plain English</h2>
+      </div>
+    </div>
+    <div class="notice-grid">
+      <% formExplainers.forEach(f => { %>
+      <div class="notice-card">
+        <span class="notice-code"><%= f.code %></span>
+        <div style="font-size:0.72rem;font-weight:700;color:var(--amber);margin:0.25rem 0;"><%= f.who %></div>
+        <h3 style="font-size:0.98rem;font-weight:700;color:var(--ink);margin-bottom:0.35rem;"><%= f.title %></h3>
+        <p style="font-size:0.84rem;color:var(--ink-muted);line-height:1.5;margin-bottom:0.55rem;"><%= f.what %></p>
+        <div style="font-size:0.78rem;background:var(--surface-tint);color:var(--brand-dark);padding:0.5rem 0.7rem;border-radius:var(--radius-sm);"><strong>Tip:</strong> <%= f.tip %></div>
+      </div>
+      <% }); %>
+    </div>
+  </div>
+</section>
+
+<!-- 6. STEP-BY-STEP FORM 1040 & PRE-FILING ERROR CHECKLIST -->
+<section class="page-section" id="form1040">
+  <div class="container content-layout">
+    <div>
+      <div class="section-head">
+        <div>
+          <div class="section-eyebrow">Step-by-Step Walkthrough</div>
+          <h2 class="section-heading">How Form 1040 Works (7 Simple Steps)</h2>
+        </div>
+        <a href="https://www.irs.gov/forms-pubs/about-form-1040" target="_blank" rel="noopener" class="section-link">Official Form 1040 ↗</a>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:0.8rem;">
+        <% form1040Steps.forEach(st => { %>
+        <div class="card" style="display:flex;gap:1rem;align-items:flex-start;padding:1.15rem;">
+          <div style="width:36px;height:36px;border-radius:50%;background:var(--brand);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><%= st.step %></div>
+          <div>
+            <h3 style="font-size:1rem;font-weight:700;color:var(--ink);margin-bottom:0.2rem;"><%= st.title %></h3>
+            <p style="font-size:0.88rem;color:var(--ink-muted);line-height:1.52;"><%= st.detail %></p>
+          </div>
+        </div>
+        <% }); %>
+      </div>
+    </div>
+
+    <aside class="sidebar">
+      <div class="sidebar-widget">
+        <div class="widget-title"><span>🛑 Pre-Filing Error Check</span><span id="errProgress" style="font-size:0.74rem;color:var(--brand);">0 / <%= preFilingErrors.length %></span></div>
+        <div style="display:flex;flex-direction:column;gap:0.65rem;font-size:0.83rem;">
+          <% preFilingErrors.forEach(e => { %>
+          <label style="display:flex;gap:0.5rem;align-items:flex-start;cursor:pointer;"><input type="checkbox" class="err-check" id="<%= e.id %>" style="margin-top:3px;accent-color:var(--brand);"><span><%= e.label %></span></label>
+          <% }); %>
+        </div>
+      </div>
+
+      <div class="sidebar-widget" style="background:var(--surface-tint);border-color:rgba(15,76,69,0.2);">
+        <div class="widget-title"><span>🤝 Need Free Human Help?</span></div>
+        <p style="font-size:0.83rem;color:var(--ink-body);line-height:1.5;margin-bottom:0.75rem;">If you earn roughly ≤ $70,244 (VITA), are 60+ (TCE), or have a complex multi-state/business return:</p>
+        <div style="display:flex;flex-direction:column;gap:0.5rem;">
+          <a href="https://irs.treasury.gov/freetaxprep/" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Find Free VITA/TCE Site ↗</a>
+          <a href="/contact" class="btn btn-secondary btn-sm">Talk to a Licensed Pro →</a>
+        </div>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- 7. ALL 8 DIY GUIDE CLUSTERS + NEWSLETTER FUNNEL -->
+<section class="page-section page-section-alt">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <div class="section-eyebrow">DIY Knowledge Library</div>
+        <h2 class="section-heading">Focused Step-by-Step Filing Guides</h2>
+      </div>
+    </div>
+    <div class="tools-showcase" style="grid-template-columns:repeat(auto-fill,minmax(265px,1fr));margin-bottom:3rem;">
+      <% guides.forEach(g => { %>
+      <a href="/diy/<%= g.slug %>" class="tool-promo-card">
+        <span class="cat-badge" style="width:fit-content;font-size:0.68rem;"><%= g.eyebrow %></span>
+        <h3><%= g.title %></h3>
+        <p><%= g.description %></p>
+        <span class="tool-promo-cta">Read Guide →</span>
+      </a>
+      <% }); %>
+    </div>
+
+    <div class="trust-band">
+      <div>
+        <span class="cat-badge amber" style="margin-bottom:0.75rem;">Optional Weekly Digest</span>
+        <h2>Get calm reminders before deadlines &amp; rule changes.</h2>
+        <p>One short plain-English email per week. Unsubscribe anytime in one click. Never sold, never spam.</p>
+      </div>
+      <form class="newsletter-form" id="sidebarNewsletter" style="position:relative;z-index:1;">
+        <input type="email" name="email" class="newsletter-input" placeholder="you@email.com" required aria-label="Email address">
+        <button type="submit" class="btn btn-accent">Subscribe Free →</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<script src="/js/diy-wizard.js?v=1" defer></script>
+<%- include('partials/footer') %>
