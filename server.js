@@ -49,6 +49,14 @@ app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  next();
+});
+
+// Expose safe feature flags to all templates (never secrets)
+const { getFeatureFlags } = require('./config/feature-flags');
+app.use((req, res, next) => {
+  res.locals.featureFlags = getFeatureFlags();
   next();
 });
 
@@ -190,25 +198,12 @@ async function fixImagePaths() {
 
 async function insertTrumpArticle() {
   try {
+    // Only seed missing historical posts — NEVER overwrite publish_date or views on existing live records!
     const exists = await db.get("SELECT id FROM articles WHERE slug = 'trump-federal-challenge-new-york-luxury-pied-a-terre-tax'");
       if (exists) {
-        await db.run("UPDATE articles SET publish_date = CURRENT_TIMESTAMP, views = 1500 WHERE slug = 'trump-federal-challenge-new-york-luxury-pied-a-terre-tax'");
-        console.log('✅ Updated Trump NYC Tax article to appear in feeds.');
+        // Leave existing article publish_date & views intact to preserve SEO and real metrics
       } else {
-        await db.run(`
-          INSERT INTO articles (title, slug, content, excerpt, author_id, category_id, status, featured_image, seo_title, seo_description, seo_keywords, reading_time, publish_date, views)
-          VALUES (?, ?, ?, ?, 1, 1, 'published', ?, ?, ?, ?, 3, CURRENT_TIMESTAMP, 1500)
-        `, [
-          "Trump Explores Federal Legal Challenge Against New York's Luxury \"Pied-à-Terre\" Tax",
-          "trump-federal-challenge-new-york-luxury-pied-a-terre-tax",
-          content,
-          "President Donald Trump is assessing whether the federal government can intervene to block New York City's controversial new \"pied-à-terre\" tax on luxury second homes, describing the policy as a \"dangerous political experiment.\"",
-          "/images/nyc_luxury_tax_gavel.jpg",
-          "Trump Considers Federal Legal Challenge to NY Luxury Second Home Tax",
-          "President Donald Trump announced he is evaluating federal legal action to block New York City's new pied-à-terre tax on non-primary luxury homes, citing economic concerns.",
-          "Trump New York tax challenge, pied-a-terre tax NYC, luxury second home tax, federal intervention NY taxes, Zohran Mamdani, real estate tax news 2026, non-resident property tax"
-        ]);
-        console.log('✅ Inserted Trump NYC Tax article on startup with current timestamp and 1500 views.');
+        console.log('ℹ️ Skipping legacy Trump NYC article auto-insert (use admin editor or publish script).');
       }
 
       const slug2 = 'trump-legal-challenge-nyc-luxury-second-home-tax-guide';
@@ -846,12 +841,19 @@ async function insertTrumpArticle() {
 async function startServer() {
   try {
     await initializeDatabase();
+    const { runMigrations } = require('./database/migrations');
+    await runMigrations();
     await fixImagePaths();
     await insertTrumpArticle();
+    const flags = getFeatureFlags();
+    if (flags.irsSync.enabled) {
+      const { startIrsScheduler } = require('./services/irs-ingestion');
+      startIrsScheduler(flags.irsSync.intervalHours);
+      console.log(`🏛️ IRS auto-sync scheduler active (every ${flags.irsSync.intervalHours}h, autoPublish=${flags.irsSync.autoPublish})`);
+    }
     app.listen(PORT, () => {
       console.log(`\n🚀 Tax Clearance is running at http://localhost:${PORT}`);
-      console.log(`📊 Admin panel: http://localhost:${PORT}/admin`);
-      console.log(`👤 Login: admin / TaxClearance2024!\n`);
+      console.log(`📊 Admin panel: http://localhost:${PORT}/admin\n`);
     });
   } catch (err) {
     console.error('Fatal database initialization error:', err);

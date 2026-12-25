@@ -1,0 +1,118 @@
+<%- include('partials/head') %>
+<%- include('partials/navbar') %>
+
+<section class="page-hero">
+  <div class="container page-hero-inner">
+    <div class="page-hero-icon">🏛️</div>
+    <div>
+      <div class="section-eyebrow">Official Source Tracking · Plain-English Explainers</div>
+      <h1 class="page-hero-title">Latest Verified IRS Updates</h1>
+      <p class="page-hero-desc">News releases, Tax Tips, proposed rules, draft forms, court rulings, and scam alerts — linked directly to official <strong>IRS.gov</strong> publications.</p>
+    </div>
+  </div>
+</section>
+
+<section class="page-section">
+  <div class="container">
+    <div class="card" style="margin-bottom:1.5rem;">
+      <form method="GET" action="/irs-updates" style="display:flex;gap:0.65rem;flex-wrap:wrap;align-items:center;">
+        <input type="text" name="q" value="<%= filters.q || '' %>" class="field-input" placeholder="Search IRS updates, form numbers, notices…" style="flex:1;min-width:220px;">
+        <select name="type" class="field-select" style="width:auto;min-width:170px;">
+          <option value="">All Document Types</option>
+          <% ['News Release','Tax Tip','Final Guidance','Proposed Rule','Draft Form','Court Decision','IRB Bulletin','Enacted Law'].forEach(t => { %>
+          <option value="<%= t %>" <%= filters.type === t ? 'selected' : '' %>><%= t %></option>
+          <% }); %>
+        </select>
+        <select name="category" class="field-select" style="width:auto;min-width:170px;">
+          <option value="">All Categories</option>
+          <% ['Deductions','Credits','Filing Season','Deadlines','Self-Employed','Small Business','Retirement','Crypto','International Tax','Forms & Instructions','IRS Notices','Scam Alerts','Tax Law'].forEach(c => { %>
+          <option value="<%= c %>" <%= filters.category === c ? 'selected' : '' %>><%= c %></option>
+          <% }); %>
+        </select>
+        <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+        <a href="/irs-updates" class="btn btn-ghost btn-sm">Reset</a>
+      </form>
+    </div>
+
+    <% if ((!updates || updates.length === 0) && (!fallbackArticles || fallbackArticles.length === 0)) { %>
+      <div class="empty-state">
+        <p style="color:var(--ink-muted);">No published IRS updates match your filter right now. Check back soon or explore <a href="/category/irs-updates" style="color:var(--brand);font-weight:700;">all IRS News articles</a>.</p>
+      </div>
+    <% } %>
+
+    <% if (updates && updates.length > 0) { %>
+    <div style="display:flex;flex-direction:column;gap:1rem;margin-bottom:2.5rem;">
+      <% updates.forEach(u => {
+        let cats = [];
+        try { cats = JSON.parse(u.categories_json || '[]'); } catch {}
+      %>
+      <article class="card" style="border-left:4px solid var(--brand);">
+        <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.45rem;">
+          <span class="cat-badge <%= u.doc_type === 'Proposed Rule' || u.doc_type === 'Draft Form' ? 'amber' : (u.doc_type === 'Court Decision' ? 'coral' : '') %>"><%= u.doc_type %></span>
+          <% if (u.doc_number) { %><span class="cat-badge blue"><%= u.doc_number %></span><% } %>
+          <% if (u.tax_year) { %><span style="font-size:0.75rem;font-weight:700;color:var(--ink-muted);">Tax Year <%= u.tax_year %></span><% } %>
+          <span style="font-size:0.75rem;color:var(--ink-subtle);"><%= u.official_date || '' %></span>
+          <% if (u.reviewed_at) { %><span class="ea-badge">✓ Reviewed <%= new Date(u.reviewed_at).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) %></span><% } %>
+        </div>
+        <h2 style="font-family:var(--font-serif);font-size:1.25rem;font-weight:700;color:var(--ink);margin-bottom:0.45rem;"><%= u.title %></h2>
+        <p style="font-size:0.92rem;color:var(--ink-body);line-height:1.58;margin-bottom:0.65rem;"><%= u.draft_summary %></p>
+        <% if (u.action_required) { %>
+        <div style="background:var(--surface-tint);border-radius:var(--radius-sm);padding:0.65rem 0.85rem;font-size:0.84rem;color:var(--brand-dark);margin-bottom:0.65rem;">
+          <strong>What to do:</strong> <%= u.action_required %>
+        </div>
+        <% } %>
+        <% if (u.correction_note) { %>
+        <div style="background:var(--amber-light);border:1px solid var(--amber-border);border-radius:var(--radius-sm);padding:0.5rem 0.8rem;font-size:0.8rem;color:#78350F;margin-bottom:0.65rem;">
+          <strong>Update / Correction Note:</strong> <%= u.correction_note %>
+        </div>
+        <% } %>
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.6rem;font-size:0.78rem;">
+          <div style="display:flex;gap:0.35rem;flex-wrap:wrap;">
+            <% cats.slice(0, 4).forEach(c => { %><span class="search-chip" style="padding:0.15rem 0.55rem;font-size:0.7rem;"><%= c %></span><% }); %>
+          </div>
+          <a href="<%= u.canonical_url %>" target="_blank" rel="noopener" style="font-weight:700;color:var(--brand);">Read Official IRS Source ↗</a>
+        </div>
+      </article>
+      <% }); %>
+    </div>
+    <% } %>
+
+    <% if (fallbackArticles && fallbackArticles.length > 0) { %>
+    <div class="section-head">
+      <div>
+        <div class="section-eyebrow">Editorial Coverage</div>
+        <h2 class="section-heading">Recent IRS News &amp; Explainers</h2>
+      </div>
+    </div>
+    <div class="article-feed">
+      <% fallbackArticles.forEach(a => { %>
+      <article class="article-card">
+        <a href="/article/<%= a.slug %>" class="article-card-img-link">
+          <div class="article-card-img">
+            <% if (a.featured_image) { %>
+            <img src="<%= a.featured_image.startsWith('/') ? a.featured_image : '/images/' + a.featured_image %>" alt="<%= a.title %>" loading="lazy" data-fallback-icon="📢">
+            <% } else { %>
+            <div class="article-card-placeholder">📢</div>
+            <% } %>
+          </div>
+        </a>
+        <div class="article-card-body">
+          <div class="article-card-meta">
+            <span class="article-card-cat"><%= a.category_name || 'IRS Updates' %></span>
+            <span><%= new Date(a.publish_date || a.created_at).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) %></span>
+          </div>
+          <h3 class="article-card-title"><a href="/article/<%= a.slug %>"><%= a.title %></a></h3>
+          <p class="article-card-excerpt"><%= a.excerpt %></p>
+          <div class="article-card-footer">
+            <span>⏱ <%= a.reading_time || 5 %> min read</span>
+            <a href="/article/<%= a.slug %>" class="read-more-btn">Read Explainer →</a>
+          </div>
+        </div>
+      </article>
+      <% }); %>
+    </div>
+    <% } %>
+  </div>
+</section>
+
+<%- include('partials/footer') %>

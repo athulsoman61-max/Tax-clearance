@@ -9,8 +9,11 @@ router.get('/register', (req, res) => {
   res.render('auth/register', { error: null });
 });
 
+const { createRateLimiter } = require('../middleware/rate-limit');
+const authLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 15, message: 'Too many authentication attempts. Please try again in 15 minutes.' });
+
 // Handle registration
-router.post('/register', async (req, res) => {
+router.post('/register', authLimiter, async (req, res) => {
   const { username, email, password, confirmPassword } = req.body;
   if (password !== confirmPassword) {
     return res.render('auth/register', { error: 'Passwords do not match.' });
@@ -41,7 +44,7 @@ router.get('/login', (req, res) => {
 });
 
 // Handle login
-router.post('/login', async (req, res) => {
+router.post('/login', authLimiter, async (req, res) => {
   const { username, password } = req.body;
   try {
     const user = await db.get('SELECT * FROM users WHERE username = ? OR email = ?', [username, username]);
@@ -55,7 +58,12 @@ router.post('/login', async (req, res) => {
       { expiresIn: '30d' }
     );
     
-    res.cookie('user_token', token, { httpOnly: true, secure: process.env.NODE_ENV === 'production' });
+    res.cookie('user_token', token, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+      maxAge: 30 * 24 * 60 * 60 * 1000
+    });
     
     const returnTo = req.session?.returnTo || '/';
     if (req.session) delete req.session.returnTo;

@@ -37,7 +37,8 @@ const websiteSchema = {
   <title><%= pageTitle %></title>
   <meta name="description" content="<%= pageDesc %>">
   <% if (locals.article?.seo_keywords) { %><meta name="keywords" content="<%= locals.article.seo_keywords %>"><% } %>
-  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+  <% const noIndexPage = ['search', 'login', 'register', 'unsubscribe', '404'].includes(locals.page); %>
+  <meta name="robots" content="<%= noIndexPage ? 'noindex, follow' : 'index, follow, max-image-preview:large, max-snippet:-1' %>">
   <link rel="canonical" href="<%= canonicalUrl %>">
   <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
   <link rel="alternate" type="application/rss+xml" title="<%= siteName %> RSS Feed" href="<%= siteUrl %>/rss.xml">

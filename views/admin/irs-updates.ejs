@@ -1,0 +1,135 @@
+<% locals.adminPage = 'irs-updates'; %>
+<%- include('../partials/admin-head') %>
+
+<% if (msg) { %>
+<div class="admin-alert admin-alert-success">ℹ️ <%= msg %></div>
+<% } %>
+
+<div class="admin-stats-grid" style="margin-bottom:1.5rem;">
+  <div class="admin-stat-card"><div class="admin-stat-val"><%= counts.pending || 0 %></div><div class="admin-stat-label">Awaiting Review</div></div>
+  <div class="admin-stat-card"><div class="admin-stat-val"><%= counts.published || 0 %></div><div class="admin-stat-label">Published Updates</div></div>
+  <div class="admin-stat-card"><div class="admin-stat-val"><%= counts.rejected || 0 %></div><div class="admin-stat-label">Rejected</div></div>
+  <div class="admin-stat-card"><div class="admin-stat-val"><%= jobs[0]?.status || 'Never' %></div><div class="admin-stat-label">Last Sync Status</div></div>
+</div>
+
+<!-- Controls & Kill Switch -->
+<div style="display:flex;gap:1rem;flex-wrap:wrap;align-items:center;justify-content:space-between;background:var(--surface,#fff);border:1px solid var(--border,#e5e7eb);border-radius:12px;padding:1.1rem 1.25rem;margin-bottom:1.5rem;">
+  <form method="POST" action="/admin/irs-updates/toggle-sync" style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap;">
+    <label style="display:flex;align-items:center;gap:0.45rem;font-size:0.9rem;font-weight:600;cursor:pointer;">
+      <input type="checkbox" name="irs_sync_enabled" value="1" <%= syncEnabled ? 'checked' : '' %>>
+      Scheduled Auto-Sync (Kill Switch)
+    </label>
+    <label style="display:flex;align-items:center;gap:0.45rem;font-size:0.86rem;cursor:pointer;">
+      <input type="checkbox" name="irs_auto_publish" value="1" <%= autoPublish ? 'checked' : '' %>>
+      Auto-publish simple News Releases / Tax Tips (off by default)
+    </label>
+    <button type="submit" class="btn btn-secondary btn-sm">Save Controls</button>
+  </form>
+  <form method="POST" action="/admin/irs-updates/sync">
+    <button type="submit" class="btn btn-primary btn-sm">🔄 Sync Official IRS Sources Now</button>
+  </form>
+</div>
+
+<!-- Source Status -->
+<h3 style="margin-bottom:0.65rem;">Official IRS Sources</h3>
+<div class="admin-table-wrap" style="margin-bottom:1.5rem;">
+  <table class="admin-table">
+    <thead><tr><th>Source</th><th>Type</th><th>Last Success</th><th>Items</th><th>Error</th></tr></thead>
+    <tbody>
+      <% sources.forEach(s => { %>
+      <tr>
+        <td><a href="<%= s.url %>" target="_blank" rel="noopener"><%= s.name %></a></td>
+        <td><%= s.source_type %></td>
+        <td><%= s.last_success_at || '—' %></td>
+        <td><%= s.items_discovered || 0 %></td>
+        <td style="color:#c81e1e;font-size:0.8rem;"><%= s.last_error || '—' %></td>
+      </tr>
+      <% }); %>
+    </tbody>
+  </table>
+</div>
+
+<!-- Review Queue -->
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem;flex-wrap:wrap;gap:0.5rem;">
+  <h3>IRS Updates Review Queue</h3>
+  <div style="display:flex;gap:0.4rem;">
+    <a href="/admin/irs-updates" class="btn btn-sm <%= !statusFilter ? 'btn-primary' : 'btn-ghost' %>">All (<%= counts.total || 0 %>)</a>
+    <a href="/admin/irs-updates?status=pending_review" class="btn btn-sm <%= statusFilter==='pending_review' ? 'btn-primary' : 'btn-ghost' %>">Pending (<%= counts.pending || 0 %>)</a>
+    <a href="/admin/irs-updates?status=published" class="btn btn-sm <%= statusFilter==='published' ? 'btn-primary' : 'btn-ghost' %>">Published (<%= counts.published || 0 %>)</a>
+    <a href="/admin/irs-updates?status=rejected" class="btn btn-sm <%= statusFilter==='rejected' ? 'btn-primary' : 'btn-ghost' %>">Rejected (<%= counts.rejected || 0 %>)</a>
+  </div>
+</div>
+
+<% if (!updates || updates.length === 0) { %>
+  <div class="admin-alert">No IRS update items yet. Click <strong>Sync Official IRS Sources Now</strong> or configure the authorized email webhook (<code>POST /api/irs/ingest-email</code>).</div>
+<% } else { %>
+  <% updates.forEach(u => { %>
+  <div style="background:var(--surface,#fff);border:1px solid var(--border,#e5e7eb);border-radius:12px;padding:1.15rem;margin-bottom:1rem;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;flex-wrap:wrap;margin-bottom:0.5rem;">
+      <div>
+        <span style="font-size:0.72rem;font-weight:700;text-transform:uppercase;color:#0f4c45;background:#e4f2ef;padding:0.18rem 0.55rem;border-radius:99px;"><%= u.doc_type %></span>
+        <span style="font-size:0.72rem;font-weight:700;padding:0.18rem 0.55rem;border-radius:99px;background:<%= u.status==='published'?'#e6f7f0':(u.status==='rejected'?'#fdecec':'#fef4dc') %>;"><%= u.status %></span>
+        <% if (u.tax_year) { %><span style="font-size:0.72rem;color:#555;margin-left:0.35rem;">TY <%= u.tax_year %></span><% } %>
+        <h4 style="margin:0.4rem 0 0.2rem;"><%= u.title %></h4>
+        <div style="font-size:0.78rem;color:#555;">
+          <a href="<%= u.canonical_url %>" target="_blank" rel="noopener">Official IRS Source ↗</a>
+          · <%= u.official_date || 'Date unspecified' %> · <%= u.affected_groups %>
+        </div>
+      </div>
+    </div>
+    <form method="POST" action="/admin/irs-updates/<%= u.id %>/action">
+      <div style="display:grid;gap:0.5rem;margin:0.75rem 0;">
+        <textarea name="draft_summary" rows="2" class="admin-filter-input" style="width:100%;" placeholder="Plain-English summary"><%= u.draft_summary %></textarea>
+        <textarea name="action_required" rows="2" class="admin-filter-input" style="width:100%;" placeholder="Action required for taxpayers"><%= u.action_required %></textarea>
+        <input type="text" name="correction_note" value="<%= u.correction_note || '' %>" class="admin-filter-input" style="width:100%;" placeholder="Optional correction / retraction / review note">
+      </div>
+      <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+        <button type="submit" name="action" value="publish" class="btn btn-primary btn-sm">✓ Approve &amp; Publish</button>
+        <button type="submit" name="action" value="save" class="btn btn-secondary btn-sm">Save Draft</button>
+        <button type="submit" name="action" value="reject" class="btn btn-ghost btn-sm" style="color:#c81e1e;">Reject</button>
+      </div>
+    </form>
+  </div>
+  <% }); %>
+<% } %>
+
+<h3 style="margin:1.5rem 0 0.65rem;">Recent Sync Jobs</h3>
+<div class="admin-table-wrap" style="margin-bottom:1.5rem;">
+  <table class="admin-table">
+    <thead><tr><th>Started</th><th>Trigger</th><th>Status</th><th>Fetched</th><th>New</th><th>Duplicates</th><th>Failed</th><th>Notes</th></tr></thead>
+    <tbody>
+      <% jobs.forEach(j => { %>
+      <tr>
+        <td><%= j.started_at %></td>
+        <td><%= j.trigger_type %></td>
+        <td><%= j.status %></td>
+        <td><%= j.fetched_count %></td>
+        <td><%= j.new_count %></td>
+        <td><%= j.dup_count %></td>
+        <td><%= j.failed_count %></td>
+        <td style="font-size:0.78rem;"><%= j.error_message || '—' %></td>
+      </tr>
+      <% }); %>
+    </tbody>
+  </table>
+</div>
+
+<h3 style="margin-bottom:0.65rem;">Audit Log</h3>
+<div class="admin-table-wrap">
+  <table class="admin-table">
+    <thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Target</th><th>Details</th></tr></thead>
+    <tbody>
+      <% auditLogs.forEach(a => { %>
+      <tr>
+        <td><%= a.created_at %></td>
+        <td><%= a.actor %></td>
+        <td><%= a.action %></td>
+        <td><%= a.target_type %> <%= a.target_id %></td>
+        <td style="font-size:0.78rem;"><%= a.details %></td>
+      </tr>
+      <% }); %>
+    </tbody>
+  </table>
+</div>
+
+<%- include('../partials/admin-foot') %>
