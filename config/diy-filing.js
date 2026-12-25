@@ -14,20 +14,24 @@
 
 const FILING_SEASON_RULES = {
   seasonLabel: '2027 Filing Season (Tax Year 2026 Returns)',
-  lastVerified: 'December 2026',
+  lastVerified: 'December 26, 2026',
+  lastVerifiedIso: '2026-12-26',
   freeFileAgiLimit: 95000, // Verified 2027 filing season (up from $89,000 prior season)
   fillableFormsIncomeLimit: null, // No income limit
   directFileStatus: 'discontinued', // Discontinued for 2026-2027 filing season
-  vitaBenchmarkIncome: 70244, // General IRS VITA benchmark aligned with EITC limits; local sites vary
+  vitaBenchmarkIncome: 70244, // General IRS VITA benchmark aligned with EITC limits; local sites vary — NOT guaranteed
   tceMinAge: 60, // Primarily age 60+; no strict federal income cutoff
   officialSources: [
     { label: 'IRS Free File & E-File Options', url: 'https://www.irs.gov/e-file-do-your-taxes-for-free' },
     { label: 'IRS Free Tax Return Prep (VITA & TCE)', url: 'https://www.irs.gov/individuals/free-tax-return-preparation-for-qualifying-taxpayers' },
     { label: 'IRS Form 1040 & Official Instructions', url: 'https://www.irs.gov/forms-pubs/about-form-1040' },
+    { label: 'IRS Schedule 1-A (Additional Deductions)', url: 'https://www.irs.gov/newsroom/schedule-1-a-additional-deductions-what-to-know-about-the-new-form' },
+    { label: 'IRS Form 1099-NEC Reporting Rules', url: 'https://www.irs.gov/businesses/small-businesses-self-employed/am-i-required-to-file-a-form-1099-or-other-information-return' },
     { label: 'IRS VITA/TCE Locator Tool', url: 'https://irs.treasury.gov/freetaxprep/' }
   ],
   notes: [
     'IRS Free File guided partners apply their own sub-criteria (age, state, or military status) in addition to the $95,000 AGI limit.',
+    'VITA sites apply local capacity and income guidelines (roughly ~$70,244 benchmark aligned with EITC limits) — eligibility is NOT guaranteed.',
     'IRS Direct File is discontinued / unavailable for the 2026–2027 filing season.',
     'Exact commercial software promotional pricing changes during tax season — always verify current fees on the provider\'s official checkout page.'
   ]
@@ -122,19 +126,19 @@ const SOFTWARE_COMPARISON = [
 
 const FORM_EXPLAINERS = [
   { code: 'W-2', title: 'Wage and Tax Statement', who: 'W-2 Employees', what: 'Shows annual wages (Box 1), federal income tax withheld (Box 2), Social Security/Medicare wages, and state taxes.', tip: 'Check Box 2 before filing — it directly determines whether you get a refund or owe.' },
-  { code: '1099-NEC', title: 'Nonemployee Compensation', who: 'Freelancers & Contractors', what: 'Reports $600+ paid to independent contractors. You generally report this on Schedule C and may owe 15.3% SE tax.', tip: 'Keep receipts for deductible business expenses to lower net profit.' },
+  { code: '1099-NEC', title: 'Nonemployee Compensation', who: 'Freelancers & Contractors', what: 'For 2026 payments, payers generally issue Form 1099-NEC for $2,000+ (raised from $600 under OBBBA). Recipients must STILL report ALL taxable business income even below $2,000.', tip: 'Keep receipts for deductible business expenses to lower Schedule C net profit.' },
   { code: '1099-K', title: 'Payment Card & Third-Party Transactions', who: 'Sellers & Gig Workers', what: 'Reports payments received through apps/marketplaces (Stripe, eBay, PayPal, Uber). Not every dollar is taxable profit!', tip: 'Reconcile gross receipts against cost of goods, fees, and personal reimbursements.' },
   { code: '1099-B / DA', title: 'Brokerage & Digital Asset Proceeds', who: 'Stock & Crypto Investors', what: 'Reports sales of stocks, ETFs, or digital assets. Check whether cost basis was reported to the IRS.', tip: 'Missing cost basis can make the IRS think your entire sale proceeds were pure profit.' },
-  { code: '1099-INT / DIV', title: 'Interest & Dividends', who: 'Savers & Investors', what: 'Reports bank/CD/Treasury interest and stock/ETF dividends.', tip: 'Include even small interest accounts above $10 to avoid a CP2000 matching letter.' },
+  { code: '1099-INT / DIV', title: 'Interest & Dividends', who: 'Savers & Investors', what: 'Reports bank/CD/Treasury interest and stock/ETF dividends. All taxable interest MUST be reported even if below $10 or no 1099-INT arrives.', tip: 'Check every bank and high-yield savings account statement for total annual interest.' },
   { code: '1098', title: 'Mortgage Interest Statement', who: 'Homeowners', what: 'Reports mortgage interest and often real estate taxes paid during the year.', tip: 'Compare against the 2026 $40,400 SALT cap to check if itemizing beats the standard deduction.' }
 ];
 
 const FORM_1040_STEPS = [
   { step: 1, title: 'Gather Every Tax Form & Prior Return', detail: 'Wait until late January / mid-February for all W-2s, 1099s, and 1098s. Keep last year’s Form 1040 handy for your prior-year AGI (needed to sign your e-file).' },
-  { step: 2, title: 'Confirm Filing Status & Dependents', detail: 'Choose Single, Married Filing Jointly, Married Filing Separately, or Head of Household. Verify dependent SSNs/ITINs and legal names match Social Security cards exactly.' },
-  { step: 3, title: 'Report All Income (Lines 1–9)', detail: 'Enter W-2 wages, 1099-INT/DIV/B/NEC, Schedule C business profit, retirement distributions (1099-R), and unemployment (1099-G). Missing a form triggers CP2000 notices.' },
-  { step: 4, title: 'Apply Above-the-Line Adjustments (Schedule 1)', detail: 'Deduct eligible student loan interest, HSA contributions, 50% of self-employment tax, and applicable OBBBA qualified overtime/tips deductions to arrive at AGI.' },
-  { step: 5, title: 'Pick Standard vs. Itemized Deduction', detail: 'Compare the 2026 standard deduction ($16,100 Single / $32,200 MFJ / $24,150 HOH) against Schedule A itemized totals (including the expanded $40,400 SALT cap).' },
+  { step: 2, title: 'Confirm Filing Status & Dependents', detail: 'Choose Single, Married Filing Jointly, Qualifying Surviving Spouse (QSS), Head of Household, or Married Filing Separately. Verify dependent SSNs/ITINs match Social Security cards exactly.' },
+  { step: 3, title: 'Report All Income (Lines 1–9)', detail: 'Enter W-2 Box 1 wages, ALL taxable interest (even under $10), 1099-DIV/B/DA/NEC (report all business income even under the 2026 $2,000 payer threshold), Schedule C profit, and 1099-R/G.' },
+  { step: 4, title: 'Apply Above-the-Line Adjustments (Schedule 1)', detail: 'Deduct eligible student loan interest, HSA contributions, and 50% of self-employment tax to calculate AGI. (Do NOT re-deduct payroll 401(k)/HSA already excluded from W-2 Box 1.)' },
+  { step: 5, title: 'Apply Standard/Itemized + Schedule 1-A Deductions', detail: 'Compare the 2026 standard deduction ($16,100 Single / $32,200 MFJ or QSS / $24,150 HOH) vs. Schedule A ($40,400 SALT cap). Then claim eligible Schedule 1-A below-AGI deductions (tips, FLSA overtime premium, car loan interest, enhanced $6,000 senior deduction) on Form 1040 Line 13a.' },
   { step: 6, title: 'Claim Credits & Enter Withholding', detail: 'Apply eligible credits (Child Tax Credit up to $2,200/child, EITC, AOTC) and enter federal tax withheld from W-2 Box 2 and 1099s plus quarterly estimated payments.' },
   { step: 7, title: 'Review, E-File & Choose Direct Deposit', detail: 'Run the pre-filing error checklist below, verify routing/account numbers twice, sign with prior-year AGI, and save a PDF copy of your accepted return for at least 3–7 years.' }
 ];
@@ -164,7 +168,7 @@ const DIY_GUIDES = [
       { heading: '1. IRS Free File Guided Software (AGI ≤ $95,000)', body: '<p>If your Adjusted Gross Income (AGI) is <strong>$95,000 or less</strong>, you can access trusted partner software at $0 federal cost by starting at <a href="https://www.irs.gov/e-file-do-your-taxes-for-free" target="_blank" rel="noopener">IRS.gov/e-file-do-your-taxes-for-free</a>. Each partner sets additional sub-rules such as age, state residency, or active military status.</p>' },
       { heading: '2. IRS Free File Fillable Forms (No Income Limit)', body: '<p>Earned above $95,000? Free File Fillable Forms are electronic versions of IRS paper forms available at $0 federal cost with no income cap. There is no step-by-step interview guidance and no state return filing.</p>' },
       { heading: '3. Status Update: IRS Direct File Is Discontinued', body: '<p>The IRS Direct File program is <strong>discontinued and unavailable</strong> for the 2026–2027 filing season. Taxpayers who previously considered Direct File should compare IRS Free File, Cash App Taxes, FreeTaxUSA, or VITA/TCE.</p>' },
-      { heading: '4. Free In-Person Help: VITA & TCE', body: '<p><strong>VITA</strong> generally helps taxpayers earning roughly <strong>$70,244 or less</strong> (aligned with EITC thresholds), people with disabilities, and limited English speakers. <strong>TCE</strong> serves taxpayers aged <strong>60+</strong> focusing on pensions and retirement. Find a site at the <a href="https://irs.treasury.gov/freetaxprep/" target="_blank" rel="noopener">IRS VITA/TCE Locator</a>.</p>' }
+      { heading: '4. Free In-Person Help: VITA & TCE', body: '<p><strong>VITA</strong> generally prioritizes taxpayers earning roughly <strong>$70,244 or less</strong> (aligned with EITC thresholds), people with disabilities, and limited English speakers — <em>eligibility and scope vary by local site and are not guaranteed</em>. <strong>TCE</strong> primarily serves taxpayers aged <strong>60+</strong> focusing on pensions and retirement. Find a site at the <a href="https://irs.treasury.gov/freetaxprep/" target="_blank" rel="noopener">IRS VITA/TCE Locator</a>.</p>' }
     ],
     faq: [
       { q: 'Is there any income limit for Free File Fillable Forms?', a: 'No. Any taxpayer comfortable completing IRS forms without guided software can e-file federally for $0.' },
@@ -216,7 +220,7 @@ const DIY_GUIDES = [
     toolLink: '/file-your-own-taxes#refund',
     toolLabel: 'Open Free Refund Estimator →',
     sections: [
-      { heading: 'The 4-Line Refund Formula', body: '<ol><li><strong>Taxable Income</strong> = Gross Income − Pre-Tax Deductions (401k/HSA) − Standard/Itemized Deduction</li><li><strong>Income Tax Owed</strong> = Run taxable income through progressive marginal brackets (10%–37%)</li><li><strong>Subtract Credits</strong> = Child Tax Credit ($2,200/child), EITC, education credits</li><li><strong>Compare Against Payments</strong> = W-2 Box 2 withholding + quarterly estimated taxes paid. Positive surplus = refund; shortfall = balance owed.</li></ol>' },
+      { heading: 'The 4-Line Refund Formula (Corrected)', body: '<ol><li><strong>Taxable Income</strong> = AGI (W-2 Box 1 or Gross minus pre-tax) − Standard/Itemized Deduction − Schedule 1-A Below-AGI Deductions</li><li><strong>Total Tax</strong> = Ordinary progressive tax (10%–37%) + any SE/capital gains taxes − non-refundable credits</li><li><strong>Total Payments + Refundable Credits</strong> = W-2 Box 2 withholding + quarterly estimated payments + refundable credits (e.g., ACTC/EITC)</li><li><strong>Refund or Balance Due</strong> = <strong>(Payments + Refundable Credits) − Total Tax</strong>. Positive = refund; negative = balance due.</li></ol>' },
       { heading: 'Why Refunds Change Year to Year', body: '<p>Even with identical pay, your refund can shift because of updated standard deductions ($16,100 Single / $32,200 MFJ in 2026), W-4 changes, added side-hustle income without withholding, capital gains, or eligibility for credits and OBBBA deductions.</p>' }
     ],
     faq: [
@@ -270,7 +274,7 @@ const DIY_GUIDES = [
     toolLabel: 'See Full Interactive 1040 Steps →',
     sections: [
       { heading: 'Official Primary Reference', body: '<p>Always consult the official <a href="https://www.irs.gov/forms-pubs/about-form-1040" target="_blank" rel="noopener">IRS About Form 1040 page</a> for the current tax year’s final PDF instructions, schedules, and updates.</p>' },
-      { heading: 'How the Schedules Connect to Form 1040', body: '<ul><li><strong>Schedule 1:</strong> Additional income &amp; above-the-line adjustments (student loan interest, HSA, half-SE tax).</li><li><strong>Schedule 2:</strong> Additional taxes (self-employment tax, early withdrawal penalty).</li><li><strong>Schedule 3:</strong> Additional credits &amp; payments.</li><li><strong>Schedule A:</strong> Itemized deductions (SALT up to $40,400 in 2026, mortgage interest, charity).</li><li><strong>Schedule C &amp; SE:</strong> Freelance/self-employment profit and 15.3% SE tax.</li><li><strong>Schedule D &amp; Form 8949:</strong> Stock and crypto capital gains/losses.</li></ul>' }
+      { heading: 'How the Schedules Connect to Form 1040', body: '<ul><li><strong>Schedule 1:</strong> Additional income &amp; above-the-line AGI adjustments (student loan interest, HSA, half-SE tax).</li><li><strong>Schedule 1-A (Below AGI → Line 13a):</strong> Additional deductions for qualified tips, FLSA overtime premium, qualified passenger car loan interest, and the enhanced $6,000 senior deduction (available with standard OR itemized deduction).</li><li><strong>Schedule 2:</strong> Additional taxes (self-employment tax, early withdrawal penalty).</li><li><strong>Schedule 3:</strong> Additional credits &amp; payments.</li><li><strong>Schedule A:</strong> Itemized deductions (SALT up to $40,400 in 2026, mortgage interest, charity).</li><li><strong>Schedule C &amp; SE:</strong> Freelance/self-employment profit and 15.3% SE tax (report all business income even below the 2026 $2,000 1099-NEC payer threshold).</li><li><strong>Schedule D &amp; Form 8949:</strong> Stock and crypto capital gains/losses.</li></ul>' }
     ],
     faq: [
       { q: 'Does an extension give extra time to pay Form 1040 tax?', a: 'No. Form 4868 gives 6 extra months to file the paperwork, not to pay taxes owed after April 15.' }

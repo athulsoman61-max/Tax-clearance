@@ -143,6 +143,75 @@ router.post('/pro-interest', createRateLimiter({ windowMs: 15 * 60 * 1000, max: 
   }
 });
 
+// ─── Ask Tax Clearance (Grounded IRS-Sourced Retrieval Assistant) ───
+router.post('/ask', createRateLimiter({ windowMs: 5 * 60 * 1000, max: 30, message: 'Too many questions. Please wait a few minutes.' }), async (req, res) => {
+  try {
+    const { answerQuestion } = require('../services/tax-assistant');
+    const result = await answerQuestion({
+      question: req.body.question,
+      taxYear: req.body.taxYear || 2026,
+      db
+    });
+    return res.status(result.ok ? 200 : 400).json(result);
+  } catch (err) {
+    console.error('Assistant error:', err.message);
+    return res.status(503).json({
+      ok: false,
+      code: 'assistant_unavailable',
+      mode: 'unavailable',
+      answer: 'The assistant is temporarily unavailable. Please use our verified guides and official IRS.gov resources.',
+      citations: [{ title: 'IRS Interactive Tax Assistant', url: 'https://www.irs.gov/help/ita', date: '2026-12-26', taxYear: 'All' }],
+      relatedLinks: [{ label: 'Free Tax Tools', url: '/tools' }]
+    });
+  }
+});
+
+// Feedback on assistant answers (stores ONLY matchedId & helpful boolean — NO query text/PII)
+router.post('/ask/feedback', createRateLimiter({ windowMs: 5 * 60 * 1000, max: 40 }), async (req, res) => {
+  const matchedId = String(req.body.matchedId || '').replace(/[^a-zA-Z0-9_\-]/g, '').slice(0, 64);
+  const helpful = req.body.helpful ? 'helpful' : 'not_helpful';
+  try {
+    await db.run('INSERT INTO funnel_events (event_name, context) VALUES (?, ?)', ['assistant_feedback', `${matchedId}:${helpful}`.slice(0, 64)]);
+    return res.json({ ok: true });
+  } catch {
+    return res.json({ ok: false });
+  }
+});
+
+// ─── Optional $19/Tax Season Pro Entitlement & Sandbox Checkout Stub ─
+router.get('/pro/entitlement', (req, res) => {
+  const { getFeatureFlags } = require('../config/feature-flags');
+  const flags = getFeatureFlags();
+  // Live entitlement checks will verify authenticated session + payment provider record once enabled.
+  return res.json({
+    enabled: flags.pro.enabled,
+    billingMode: flags.pro.billingMode,
+    priceSeason: flags.pro.priceSeason,
+    billingLabel: flags.pro.billingLabel,
+    entitled: false
+  });
+});
+
+router.post('/pro/checkout-stub', createRateLimiter({ windowMs: 15 * 60 * 1000, max: 15 }), (req, res) => {
+  const { getFeatureFlags } = require('../config/feature-flags');
+  const flags = getFeatureFlags();
+  if (!flags.pro.enabled) {
+    return res.status(503).json({
+      ok: false,
+      mode: 'disabled',
+      priceSeason: flags.pro.priceSeason,
+      message: `The optional $${flags.pro.priceSeason}/season pass is not active yet. All core filing tools, checklists, calculators, and IRS-sourced guidance remain free.`
+    });
+  }
+  return res.json({
+    ok: true,
+    mode: flags.pro.billingMode,
+    priceSeason: flags.pro.priceSeason,
+    billingLabel: flags.pro.billingLabel,
+    message: `Sandbox checkout stub ($${flags.pro.priceSeason} one-time for tax year ${Number(req.body.planYear) || 2026}). No real charge was created — connect a live payment provider after approval.`
+  });
+});
+
 // ─── Privacy-Respecting Anonymous Funnel Event Tracking (Zero PII) ──
 const ALLOWED_FUNNEL_EVENTS = new Set([
   'diy_hub_view',
@@ -152,7 +221,14 @@ const ALLOWED_FUNNEL_EVENTS = new Set([
   'software_link_click',
   'guide_to_tool',
   'checklist_print',
-  'newsletter_cta_click'
+  'newsletter_cta_click',
+  'plan_start',
+  'plan_resume',
+  'task_toggle',
+  'pro_preview',
+  'assistant_ask',
+  'summary_export',
+  'assistant_feedback'
 ]);
 router.post('/funnel-event', createRateLimiter({ windowMs: 5 * 60 * 1000, max: 60 }), async (req, res) => {
   const eventName = String(req.body.event || '').trim();

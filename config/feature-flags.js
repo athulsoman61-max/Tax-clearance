@@ -12,8 +12,10 @@ function boolFlag(val, fallback = false) {
 function getFeatureFlags(settings = {}) {
   const adsEnabled = boolFlag(process.env.ENABLE_ADS, false) && !!process.env.ADSENSE_PUBLISHER_ID;
   const affiliatesEnabled = boolFlag(process.env.ENABLE_AFFILIATES, false);
-  const proEnabled = boolFlag(process.env.ENABLE_PRO_SUBSCRIPTION, false);
-  const proPriceMonthly = Number(process.env.PRO_PRICE_MONTHLY || 10);
+  // One-time $19 per tax season (supersedes old $10/month subscription hypothesis)
+  const proSeasonEnabled = boolFlag(process.env.ENABLE_PRO_SEASON, false);
+  const proPriceSeason = Number(process.env.PRO_PRICE_SEASON || 19);
+  const assistantConfigured = !!(process.env.ASSISTANT_API_KEY && process.env.ASSISTANT_PROVIDER);
 
   return {
     ads: {
@@ -24,9 +26,14 @@ function getFeatureFlags(settings = {}) {
       enabled: affiliatesEnabled
     },
     pro: {
-      enabled: proEnabled,
-      priceMonthly: Number.isFinite(proPriceMonthly) && proPriceMonthly > 0 ? proPriceMonthly : 10,
+      enabled: proSeasonEnabled,
+      priceSeason: Number.isFinite(proPriceSeason) && proPriceSeason > 0 ? proPriceSeason : 19,
+      billingLabel: 'One payment per tax season. No automatic renewal.',
       billingMode: process.env.BILLING_MODE || 'sandbox'
+    },
+    assistant: {
+      llmEnabled: assistantConfigured,
+      mode: assistantConfigured ? 'retrieval_plus_llm' : 'retrieval_only'
     },
     irsSync: {
       enabled: boolFlag(process.env.IRS_SYNC_ENABLED, false),

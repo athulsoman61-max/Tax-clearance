@@ -27,7 +27,7 @@
     </a>
 
     <nav class="nav-links" aria-label="Primary">
-      <a href="/file-your-own-taxes" class="nav-link <%= locals.page === 'diy' ? 'active' : '' %>">
+      <a href="/file-your-own-taxes" class="nav-link <%= ['diy', 'filing-plan'].includes(locals.page) ? 'active' : '' %>">
         File DIY <span class="nav-dot" aria-hidden="true"></span>
       </a>
       <a href="/tools" class="nav-link <%= locals.page === 'tools' ? 'active' : '' %>">Tools</a>

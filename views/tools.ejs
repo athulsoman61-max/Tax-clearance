@@ -59,16 +59,27 @@
               <select id="fcStatus" class="field-select">
                 <option value="single">Single</option>
                 <option value="mfj">Married Filing Jointly</option>
+                <option value="qss">Qualifying Surviving Spouse</option>
                 <option value="hoh">Head of Household</option>
                 <option value="mfs">Married Filing Separately</option>
               </select>
             </div>
           </div>
 
-          <div class="form-group">
-            <label class="field-label" for="fcPreTax">Pre-Tax Deductions (401k, HSA, Health Insurance)</label>
-            <input type="number" id="fcPreTax" class="field-input tabular" value="5000" min="0" step="500">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="field-label" for="fcIncomeBasis">Income Input Basis</label>
+              <select id="fcIncomeBasis" class="field-select">
+                <option value="gross">Gross pay (before pre-tax 401k/HSA)</option>
+                <option value="box1">W-2 Box 1 (pre-tax already removed)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="field-label" for="fcPreTax">Pre-Tax Deductions (401k, HSA, Health)</label>
+              <input type="number" id="fcPreTax" class="field-input tabular" value="5000" min="0" step="500">
+            </div>
           </div>
+          <p id="fcBasisHint" style="font-size:0.78rem;color:var(--ink-muted);margin:-0.4rem 0 0.75rem;">Enter pre-tax payroll deductions (401k, HSA, Section 125 health) to estimate AGI from gross pay.</p>
 
           <label style="display:flex;align-items:center;gap:0.55rem;font-size:0.88rem;font-weight:600;color:var(--ink-body);cursor:pointer;margin-top:0.5rem;">
             <input type="checkbox" id="fcSenior" style="width:17px;height:17px;accent-color:var(--brand);">
@@ -118,6 +129,7 @@
               <select id="dedStatus" class="field-select">
                 <option value="single">Single</option>
                 <option value="mfj">Married Filing Jointly</option>
+                <option value="qss">Qualifying Surviving Spouse</option>
                 <option value="hoh">Head of Household</option>
                 <option value="mfs">Married Filing Separately</option>
               </select>
@@ -193,6 +205,7 @@
               <select id="seStatus" class="field-select">
                 <option value="single">Single</option>
                 <option value="mfj">Married Filing Jointly</option>
+                <option value="qss">Qualifying Surviving Spouse</option>
                 <option value="hoh">Head of Household</option>
                 <option value="mfs">Married Filing Separately</option>
               </select>
@@ -281,6 +294,7 @@
               <select id="cgStatus" class="field-select">
                 <option value="single">Single</option>
                 <option value="mfj">Married Filing Jointly</option>
+                <option value="qss">Qualifying Surviving Spouse</option>
                 <option value="hoh">Head of Household</option>
                 <option value="mfs">Married Filing Separately</option>
               </select>
@@ -316,14 +330,15 @@
     <div class="tool-panel" id="panel-credits">
       <div class="calc-shell">
         <div class="card">
-          <h2 style="font-size:1.25rem;font-weight:800;color:var(--ink);margin-bottom:0.25rem;">Child Tax Credit, Tips &amp; Overtime Checker</h2>
-          <p style="font-size:0.86rem;color:var(--ink-muted);margin-bottom:1.25rem;">Estimates the <strong>$2,200 Child Tax Credit</strong> plus temporary OBBBA (2025–2028) above-the-line deductions for qualified tips &amp; FLSA overtime premium.</p>
+          <h2 style="font-size:1.25rem;font-weight:800;color:var(--ink);margin-bottom:0.25rem;">Child Tax Credit &amp; Schedule 1-A Deductions</h2>
+          <p style="font-size:0.86rem;color:var(--ink-muted);margin-bottom:1.25rem;">Estimates the <strong>$2,200 Child Tax Credit</strong> plus <strong>Schedule 1-A below-AGI deductions</strong> (2025–2028, Form 1040 Line 13a) available with standard OR itemized deductions.</p>
           <div class="form-row">
             <div class="form-group">
               <label class="field-label" for="bcStatus">Filing Status</label>
               <select id="bcStatus" class="field-select">
                 <option value="single">Single</option>
                 <option value="mfj">Married Filing Jointly</option>
+                <option value="qss">Qualifying Surviving Spouse</option>
                 <option value="hoh">Head of Household</option>
                 <option value="mfs">Married Filing Separately</option>
               </select>
@@ -343,9 +358,23 @@
               <input type="number" id="bcTips" class="field-input tabular" value="0" min="0" step="500">
             </div>
           </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="field-label" for="bcOvertime">FLSA Overtime Premium Only ("half" portion) ($)</label>
+              <input type="number" id="bcOvertime" class="field-input tabular" value="4000" min="0" step="250">
+            </div>
+            <div class="form-group">
+              <label class="field-label" for="bcCarLoan">New Qualified Car Loan Interest ($)</label>
+              <input type="number" id="bcCarLoan" class="field-input tabular" value="0" min="0" step="250">
+            </div>
+          </div>
           <div class="form-group">
-            <label class="field-label" for="bcOvertime">FLSA Overtime Premium Only ("half" portion) ($)</label>
-            <input type="number" id="bcOvertime" class="field-input tabular" value="4000" min="0" step="250">
+            <label class="field-label" for="bcSeniors">Eligible Taxpayers Age 65+ (Schedule 1-A Enhanced $6,000 Deduction)</label>
+            <select id="bcSeniors" class="field-select">
+              <option value="0">None</option>
+              <option value="1">1 taxpayer age 65+</option>
+              <option value="2">2 spouses age 65+ (MFJ only)</option>
+            </select>
           </div>
         </div>
         <div class="result-panel">
@@ -353,10 +382,13 @@
           <div class="result-hero-num" id="bcTotalOut">$0</div>
           <div class="result-sub">Max refundable (ACTC): <strong style="color:#fff;" id="bcRefundOut">$0</strong></div>
           <div class="result-stats">
-            <div class="result-stat-box"><strong id="bcTipsOut">$0</strong><span>Qualified Tips Deduction</span></div>
-            <div class="result-stat-box"><strong id="bcOtOut">$0</strong><span>Overtime Premium Deduction</span></div>
+            <div class="result-stat-box"><strong id="bcTipsOut">$0</strong><span>Schedule 1-A Tips Ded.</span></div>
+            <div class="result-stat-box"><strong id="bcOtOut">$0</strong><span>Overtime Premium Ded.</span></div>
+            <div class="result-stat-box"><strong id="bcCarOut">$0</strong><span>Car Loan Interest Ded.</span></div>
+            <div class="result-stat-box"><strong id="bcSeniorOut">$0</strong><span>Enhanced Senior Ded.</span></div>
           </div>
           <p id="bcMfsNote" style="font-size:0.78rem;color:#99D5CD;margin-top:0.95rem;"></p>
+          <p style="font-size:0.72rem;color:#8BCAC2;margin-top:0.5rem;">Source: <a href="https://www.irs.gov/newsroom/schedule-1-a-additional-deductions-what-to-know-about-the-new-form" target="_blank" rel="noopener" style="color:#FCD34D;text-decoration:underline;">IRS Schedule 1-A ↗</a> · Last verified 2026-12-26</p>
         </div>
       </div>
     </div>
@@ -387,8 +419,8 @@
           </div>
         </div>
         <div class="trust-checks">
-          <div class="trust-check">✅ <span>2026 IRS Rev. Proc. 2025-32 verified brackets</span></div>
-          <div class="trust-check">✅ <span>Includes expanded $40,400 SALT cap rules</span></div>
+          <div class="trust-check">✅ <span>2026 IRS Rev. Proc. 2025-32 verified (2026-12-26)</span></div>
+          <div class="trust-check">✅ <span>Includes Schedule 1-A &amp; $40,400 SALT cap rules</span></div>
           <div class="trust-check">✅ <span>100% browser-based — your numbers stay private</span></div>
         </div>
       </div>
@@ -396,5 +428,5 @@
   </div>
 </section>
 
-<script src="/js/tax-tools.js?v=6" defer></script>
+<script src="/js/tax-tools.js?v=7" defer></script>
 <%- include('partials/footer') %>

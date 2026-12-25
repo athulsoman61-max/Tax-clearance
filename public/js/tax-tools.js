@@ -11,26 +11,28 @@
   let RULES_BY_YEAR = {
     2026: {
       year: 2026,
-      standardDeduction: { single: 16100, mfj: 32200, hoh: 24150, mfs: 16100 },
-      seniorBonus: { single: 2050, hoh: 2050, mfj: 1650, mfs: 1650 },
+      standardDeduction: { single: 16100, mfj: 32200, qss: 32200, hoh: 24150, mfs: 16100 },
+      seniorBonus: { single: 2050, hoh: 2050, mfj: 1650, qss: 1650, mfs: 1650 },
       brackets: {
         single: [{ rate: 0.10, max: 12400 }, { rate: 0.12, max: 50400 }, { rate: 0.22, max: 105700 }, { rate: 0.24, max: 201775 }, { rate: 0.32, max: 256225 }, { rate: 0.35, max: 640600 }, { rate: 0.37, max: null }],
         mfj: [{ rate: 0.10, max: 24800 }, { rate: 0.12, max: 100800 }, { rate: 0.22, max: 211400 }, { rate: 0.24, max: 403550 }, { rate: 0.32, max: 512450 }, { rate: 0.35, max: 768700 }, { rate: 0.37, max: null }],
+        qss: [{ rate: 0.10, max: 24800 }, { rate: 0.12, max: 100800 }, { rate: 0.22, max: 211400 }, { rate: 0.24, max: 403550 }, { rate: 0.32, max: 512450 }, { rate: 0.35, max: 768700 }, { rate: 0.37, max: null }],
         hoh: [{ rate: 0.10, max: 17700 }, { rate: 0.12, max: 67450 }, { rate: 0.22, max: 105700 }, { rate: 0.24, max: 201750 }, { rate: 0.32, max: 256200 }, { rate: 0.35, max: 640600 }, { rate: 0.37, max: null }],
         mfs: [{ rate: 0.10, max: 12400 }, { rate: 0.12, max: 50400 }, { rate: 0.22, max: 105700 }, { rate: 0.24, max: 201775 }, { rate: 0.32, max: 256225 }, { rate: 0.35, max: 384350 }, { rate: 0.37, max: null }]
       },
-      saltCap: { single: 40400, mfj: 40400, hoh: 40400, mfs: 20200, phaseoutStart: { single: 505000, mfj: 505000, hoh: 505000, mfs: 252500 }, phaseoutRate: 0.30, floor: { single: 10000, mfj: 10000, hoh: 10000, mfs: 5000 } },
+      saltCap: { single: 40400, mfj: 40400, qss: 40400, hoh: 40400, mfs: 20200, phaseoutStart: { single: 505000, mfj: 505000, qss: 505000, hoh: 505000, mfs: 252500 }, phaseoutRate: 0.30, floor: { single: 10000, mfj: 10000, qss: 10000, hoh: 10000, mfs: 5000 } },
       socialSecurityWageBase: 184500,
       capitalGains: {
         single: [{ rate: 0, max: 49450 }, { rate: 0.15, max: 545500 }, { rate: 0.20, max: null }],
         mfj: [{ rate: 0, max: 98900 }, { rate: 0.15, max: 613700 }, { rate: 0.20, max: null }],
+        qss: [{ rate: 0, max: 98900 }, { rate: 0.15, max: 613700 }, { rate: 0.20, max: null }],
         hoh: [{ rate: 0, max: 66200 }, { rate: 0.15, max: 579600 }, { rate: 0.20, max: null }],
         mfs: [{ rate: 0, max: 49450 }, { rate: 0.15, max: 306850 }, { rate: 0.20, max: null }],
         niitRate: 0.038,
-        niitThreshold: { single: 200000, hoh: 200000, mfj: 250000, mfs: 125000 }
+        niitThreshold: { single: 200000, hoh: 200000, mfj: 250000, qss: 250000, mfs: 125000 }
       },
-      childTaxCredit: { maxPerChild: 2200, refundableMax: 1700, minEarnedIncome: 2500, phaseoutStart: { single: 200000, hoh: 200000, mfj: 400000, mfs: 200000 }, reductionPer1000: 50 },
-      obbbaDeductions: { tipsMax: { single: 25000, hoh: 25000, mfj: 25000, mfs: 0 }, overtimeMax: { single: 12500, hoh: 12500, mfj: 25000, mfs: 0 }, phaseoutStart: { single: 150000, hoh: 150000, mfj: 300000, mfs: 0 } }
+      childTaxCredit: { maxPerChild: 2200, refundableMax: 1700, minEarnedIncome: 2500, phaseoutStart: { single: 200000, hoh: 200000, mfj: 400000, qss: 400000, mfs: 200000 }, reductionPer1000: 50 },
+      obbbaDeductions: { tipsMax: { single: 25000, hoh: 25000, mfj: 25000, qss: 25000, mfs: 0 }, overtimeMax: { single: 12500, hoh: 12500, mfj: 25000, qss: 25000, mfs: 0 }, phaseoutStart: { single: 150000, hoh: 150000, mfj: 300000, qss: 300000, mfs: 0 } }
     }
   };
 
@@ -71,7 +73,19 @@
     return { year: r.year, std, ded, taxable, totalTax, effective, marginal, takeHome: Math.max(0, grossIncome - totalTax), breakdown };
   }
 
-  window.TaxEngine = { calcFederalTax, money, pct, getRules: rules };
+  window.TaxEngine = {
+    calcFederalTax,
+    calcRefundOrOwed: function ({ totalTax = 0, withholding = 0, estimatedPayments = 0, nonRefundableCredits = 0, refundableCredits = 0 }) {
+      const taxAfterNonRef = Math.max(0, Number(totalTax) - Math.max(0, Number(nonRefundableCredits)));
+      const totalPayments = Math.max(0, Number(withholding)) + Math.max(0, Number(estimatedPayments));
+      const totalRef = Math.max(0, Number(refundableCredits));
+      const balance = (totalPayments + totalRef) - taxAfterNonRef;
+      return { taxAfterNonRef, totalPayments, totalRef, netBalance: balance, isRefund: balance >= 0, amount: Math.abs(balance) };
+    },
+    money,
+    pct,
+    getRules: rules
+  };
 
   // Fetch canonical rule tables from server API (2026 & 2027)
   if (typeof fetch === 'function') {
@@ -120,19 +134,34 @@
     const incEl = document.getElementById('fcIncome');
     const stEl = document.getElementById('fcStatus');
     const preEl = document.getElementById('fcPreTax');
+    const basisEl = document.getElementById('fcIncomeBasis');
     const ageEl = document.getElementById('fcSenior');
     if (!incEl || !stEl) return;
     function update() {
       const R = rules();
-      const gross = Math.max(0, parseFloat(incEl.value) || 0);
-      const preTax = Math.max(0, parseFloat(preEl?.value) || 0);
+      const rawIncome = Math.max(0, parseFloat(incEl.value) || 0);
+      const incomeBasis = basisEl ? basisEl.value : 'gross';
+      const preTaxInput = Math.max(0, parseFloat(preEl?.value) || 0);
+      // Prevent double-deducting payroll pre-tax 401(k)/HSA when user enters W-2 Box 1
+      const effectivePreTax = incomeBasis === 'box1' ? 0 : preTaxInput;
+      if (preEl) {
+        preEl.disabled = incomeBasis === 'box1';
+        preEl.style.opacity = incomeBasis === 'box1' ? '0.55' : '1';
+      }
+      const preNote = document.getElementById('fcBasisHint');
+      if (preNote) {
+        preNote.textContent = incomeBasis === 'box1'
+          ? 'W-2 Box 1 already excludes payroll pre-tax 401(k), HSA, and health premiums — we do NOT subtract them again.'
+          : 'Enter pre-tax payroll deductions (401k, HSA, Section 125 health) to estimate AGI from gross pay.';
+      }
       const status = stEl.value;
       const bonus = ageEl && ageEl.checked ? (R.seniorBonus[status] || 0) : 0;
       const stdPlus = (R.standardDeduction[status] || 16100) + bonus;
-      const agi = Math.max(0, gross - preTax);
+      const agi = Math.max(0, rawIncome - effectivePreTax);
       const r = calcFederalTax(agi, status, stdPlus);
       const ssBase = R.socialSecurityWageBase || 184500;
-      const fica = Math.min(gross, ssBase) * 0.062 + gross * 0.0145;
+      const ficaWages = incomeBasis === 'box1' ? rawIncome : rawIncome;
+      const fica = Math.min(ficaWages, ssBase) * 0.062 + ficaWages * 0.0145;
 
       document.getElementById('fcTaxTotal').textContent = money(r.totalTax);
       document.getElementById('fcTaxable').textContent = money(r.taxable);
@@ -140,7 +169,7 @@
       document.getElementById('fcEff').textContent = pct(r.effective);
       document.getElementById('fcMarg').textContent = Math.round(r.marginal * 100) + '%';
       document.getElementById('fcTakeHome').textContent = money(Math.max(0, agi - r.totalTax - fica));
-      document.getElementById('fcFicaNote').textContent = `TY ${r.year} · Est. FICA: ${money(fica)}/yr · Monthly net: ${money(Math.max(0, (agi - r.totalTax - fica) / 12))}`;
+      document.getElementById('fcFicaNote').textContent = `TY ${r.year} · Last verified ${R.lastVerified || '2026-12-26'} · Est. FICA: ${money(fica)}/yr · Monthly net: ${money(Math.max(0, (agi - r.totalTax - fica) / 12))}`;
       const yrBadge = document.getElementById('fcYearBadge');
       if (yrBadge) yrBadge.textContent = `Estimated ${r.year} Federal Income Tax`;
 
@@ -155,7 +184,7 @@
           </div>`).join('');
       }
     }
-    [incEl, stEl, preEl, ageEl].forEach(el => { el && el.addEventListener('input', update); el && el.addEventListener('change', update); });
+    [incEl, stEl, preEl, basisEl, ageEl].forEach(el => { el && el.addEventListener('input', update); el && el.addEventListener('change', update); });
     onRulesUpdate(update);
     update();
   }
@@ -318,6 +347,8 @@
       const kids = Math.max(0, Math.floor(parseFloat(kidsEl.value) || 0));
       const tips = Math.max(0, parseFloat(document.getElementById('bcTips')?.value) || 0);
       const ot = Math.max(0, parseFloat(document.getElementById('bcOvertime')?.value) || 0);
+      const carInt = Math.max(0, parseFloat(document.getElementById('bcCarLoan')?.value) || 0);
+      const senCount = Math.max(0, Math.floor(parseFloat(document.getElementById('bcSeniors')?.value) || 0));
 
       // CTC
       const ctc = R.childTaxCredit;
@@ -326,23 +357,33 @@
       const ctcRed = magi > ctcThr ? Math.ceil((magi - ctcThr) / 1000) * ctc.reductionPer1000 : 0;
       const finalCtc = Math.max(0, baseCtc - ctcRed);
 
-      // OBBBA tips & overtime (2025–2028)
-      const o = R.obbbaDeductions;
-      let tipsDed = 0, otDed = 0;
+      // Schedule 1-A below-AGI deductions (2025–2028) — NOT above-the-line!
+      const s1a = R.schedule1A || R.obbbaDeductions;
+      let tipsDed = 0, otDed = 0, carDed = 0, senDed = 0;
       if (status !== 'mfs') {
-        const red = Math.ceil(Math.max(0, magi - (o.phaseoutStart[status] || 150000)) / 1000) * 100;
-        tipsDed = Math.max(0, Math.min(o.tipsMax[status] || 25000, tips) - red);
-        otDed = Math.max(0, Math.min(o.overtimeMax[status] || 12500, ot) - red);
+        const red = Math.ceil(Math.max(0, magi - (s1a.phaseoutStart[status] || 150000)) / 1000) * 100;
+        tipsDed = Math.max(0, Math.min(s1a.tipsMax[status] || 25000, tips) - red);
+        otDed = Math.max(0, Math.min(s1a.overtimeMax[status] || 12500, ot) - red);
+        const carCap = (s1a.carLoanInterestMax && s1a.carLoanInterestMax[status]) || 10000;
+        carDed = Math.max(0, Math.min(carCap, carInt) - red);
+        const senStart = (s1a.seniorPhaseoutStart && s1a.seniorPhaseoutStart[status]) || (status === 'mfj' || status === 'qss' ? 150000 : 75000);
+        const senCap = ((s1a.seniorEnhancedMax && s1a.seniorEnhancedMax[status]) || 6000) * senCount;
+        const senRed = Math.ceil(Math.max(0, magi - senStart) / 1000) * 60;
+        senDed = senCount > 0 ? Math.max(0, senCap - senRed) : 0;
       }
       document.getElementById('bcTotalOut').textContent = money(finalCtc);
       document.getElementById('bcRefundOut').textContent = money(Math.min(finalCtc, kids * ctc.refundableMax));
       document.getElementById('bcTipsOut').textContent = money(tipsDed);
       document.getElementById('bcOtOut').textContent = money(otDed);
+      const carOut = document.getElementById('bcCarOut');
+      const senOut = document.getElementById('bcSeniorOut');
+      if (carOut) carOut.textContent = money(carDed);
+      if (senOut) senOut.textContent = money(senDed);
       document.getElementById('bcMfsNote').textContent = status === 'mfs'
-        ? 'Note: Married Filing Separately generally does not qualify for OBBBA tips/overtime deductions.'
-        : 'Applies to federal income tax only (FICA payroll taxes still apply).';
+        ? 'Note: Married Filing Separately generally does not qualify for Schedule 1-A deductions.'
+        : 'Claimed BELOW AGI on Schedule 1-A (Form 1040 Line 13a) with either standard or itemized deductions. Does not lower AGI or FICA.';
     }
-    ['bcStatus','bcMagi','bcChildren','bcTips','bcOvertime'].forEach(id => {
+    ['bcStatus','bcMagi','bcChildren','bcTips','bcOvertime','bcCarLoan','bcSeniors'].forEach(id => {
       const el = document.getElementById(id);
       if (el) { el.addEventListener('input', update); el.addEventListener('change', update); }
     });
@@ -372,7 +413,7 @@
 
   // IRS Notice Decoder (with official IRS.gov source links)
   const IRS_NOTICES = [
-    { code: 'CP2000', title: 'Proposed Changes to Your Tax Return', urgency: 'high', deadline: '30 days to reply', url: 'https://www.irs.gov/individuals/understanding-your-cp2000-notice', meaning: 'IRS computers matched third-party forms (W-2, 1099-B, 1099-NEC) and found a mismatch. This is NOT yet a formal audit or final bill.', action: 'Compare every line with your records and respond within 30 days—agree, partially agree, or disagree with proof.' },
+    { code: 'CP2000', title: 'Proposed Changes to Your Tax Return', urgency: 'high', deadline: 'By response date on notice', url: 'https://www.irs.gov/taxtopics/tc652', meaning: 'IRS computers matched third-party forms (W-2, 1099-B, 1099-NEC) and found a mismatch. This is NOT yet a formal audit or final bill.', action: 'Compare every line with your records and respond by the date printed on your notice — agree, partially agree, or disagree with documentation. Outcomes vary; do not assume balance drops to $0.' },
     { code: 'CP14', title: 'Balance Due Notice', urgency: 'high', deadline: '21 days (or due date shown)', url: 'https://www.irs.gov/individuals/understanding-your-cp14-notice', meaning: 'Your first official bill showing unpaid federal tax plus any applicable penalties and interest.', action: 'Pay via IRS.gov/payments, request a payment plan, or verify against your filed return.' },
     { code: '5071C', title: 'Identity & Return Verification', urgency: 'high', deadline: 'Verify promptly to release refund', url: 'https://www.irs.gov/individuals/understanding-your-letter-5071c-or-6331c', meaning: 'The IRS paused processing your return to confirm your identity before issuing a refund.', action: 'Verify online using your ID.me IRS account or call the official number printed on the letter.' },
     { code: 'CP05', title: 'Return Under Review', urgency: 'med', deadline: 'Up to 60 days', url: 'https://www.irs.gov/individuals/understanding-your-cp05-notice', meaning: 'The IRS is verifying income, withholding, or refundable credits. No action is requested yet.', action: 'Review W-2/1099 totals for accuracy and wait up to 60 days unless contacted.' },
