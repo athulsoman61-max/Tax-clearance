@@ -90,4 +90,57 @@ router.get('/trending', async (req, res, next) => {
   }
 });
 
+// ─── Public Verified Tax Rules API (2026 & 2027) ───────────────────
+router.get('/tax-rules', (req, res) => {
+  const { TAX_RULES } = require('../config/tax-rules');
+  res.set('Cache-Control', 'public, max-age=3600');
+  res.json(TAX_RULES);
+});
+
+// ─── Authorized IRS Email Bulletin Webhook ──────────────────────────
+router.post('/irs/ingest-email', async (req, res) => {
+  const crypto = require('crypto');
+  const secret = process.env.IRS_INGEST_SECRET || '';
+  if (!secret) {
+    return res.status(503).json({ error: 'IRS email webhook is disabled until IRS_INGEST_SECRET is configured.' });
+  }
+  const authHeader = String(req.headers.authorization || '');
+  const supplied = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+  const a = Buffer.from(supplied);
+  const b = Buffer.from(secret);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+    return res.status(401).json({ error: 'Unauthorized' });
+  }
+
+  try {
+    const { ingestItems } = require('../services/irs-ingestion');
+    const items = Array.isArray(req.body.items) ? req.body.items : [req.body];
+    // Respect admin kill switch: if irs_auto_publish explicitly set to '0', hold instead of publishing
+    const autoPubRow = await db.get(`SELECT value FROM settings WHERE key = 'irs_auto_publish'`);
+    const autoPublish = !autoPubRow || autoPubRow.value !== '0';
+    const result = await ingestItems(items, { autoPublish, actor: 'email_webhook' });
+    return res.json({ ok: true, ...result });
+  } catch (err) {
+    console.error('IRS email ingest error:', err.message);
+    return res.status(400).json({ error: 'Invalid ingestion payload' });
+  }
+});
+
+// ─── Private Pro Interest / Demand Validation Waitlist ──────────────
+const { createRateLimiter } = require('../middleware/rate-limit');
+router.post('/pro-interest', createRateLimiter({ windowMs: 15 * 60 * 1000, max: 10 }), async (req, res) => {
+  const email = String(req.body.email || '').trim().toLowerCase();
+  const persona = String(req.body.persona || '').trim().slice(0, 80);
+  const note = String(req.body.note || '').trim().slice(0, 300);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return res.status(400).json({ success: false, message: 'Please enter a valid email address.' });
+  }
+  try {
+    await db.run('INSERT OR IGNORE INTO pro_interest (email, persona, note) VALUES (?, ?, ?)', [email, persona, note]);
+    return res.json({ success: true, message: 'Thanks! We\'ll notify you if Tax Clearance Pro launches.' });
+  } catch {
+    return res.status(500).json({ success: false, message: 'Could not save your interest right now.' });
+  }
+});
+
 module.exports = router;

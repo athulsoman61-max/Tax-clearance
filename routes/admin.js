@@ -50,7 +50,7 @@ router.get('/login', (req, res) => {
   res.render('admin/login', { error: null, changed: req.query.changed, title: 'Admin Login | Tax Clearance' });
 });
 
-router.post('/login', async (req, res, next) => {
+router.post('/login', require('../middleware/rate-limit').createRateLimiter({ windowMs: 15 * 60 * 1000, max: 12, message: 'Too many login attempts. Please wait 15 minutes.' }), async (req, res, next) => {
   try {
     const { username, password } = req.body;
     const user = await db.get('SELECT * FROM users WHERE username = ?', [username]);
@@ -58,7 +58,12 @@ router.post('/login', async (req, res, next) => {
       return res.render('admin/login', { error: 'Invalid username or password', title: 'Admin Login' });
     }
     const token = jwt.sign({ id: user.id, username: user.username, role: user.role }, process.env.JWT_SECRET, { expiresIn: '7d' });
-    res.cookie('admin_token', token, { httpOnly: true, maxAge: 7 * 24 * 60 * 60 * 1000 });
+    res.cookie('admin_token', token, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+      maxAge: 7 * 24 * 60 * 60 * 1000
+    });
     res.redirect('/admin');
   } catch (err) {
     next(err);
@@ -806,7 +811,7 @@ router.get('/articles/:id/preview', authMiddleware, async (req, res, next) => {
   }
 });
 
-router.get('/fix-images', async (req, res) => {
+router.get('/fix-images', authMiddleware, async (req, res) => {
   try {
     const fs = require('fs');
     const path = require('path');
@@ -824,6 +829,117 @@ router.get('/fix-images', async (req, res) => {
     res.send('Fixed images successfully!');
   } catch (err) {
     res.status(500).send(err.message);
+  }
+});
+
+// ─── IRS Updates Automation & Review Dashboard ──────────────────────────────
+router.get('/irs-updates', authMiddleware, async (req, res, next) => {
+  try {
+    const settings = await getAllSettings();
+    const statusFilter = req.query.status || '';
+    const where = statusFilter ? 'WHERE status = ?' : '';
+    const params = statusFilter ? [statusFilter] : [];
+
+    const [sources, updates, jobs, auditLogs, countsRow] = await Promise.all([
+      db.all(`SELECT * FROM irs_sources ORDER BY id ASC`),
+      db.all(`SELECT * FROM irs_updates ${where} ORDER BY fetched_at DESC LIMIT 80`, params),
+      db.all(`SELECT * FROM irs_sync_jobs ORDER BY started_at DESC LIMIT 12`),
+      db.all(`SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT 20`),
+      db.get(`SELECT
+        SUM(CASE WHEN status = 'published' THEN 1 ELSE 0 END) as published,
+        SUM(CASE WHEN status = 'validation_failed' THEN 1 ELSE 0 END) as failed,
+        SUM(CASE WHEN status = 'unpublished' OR status = 'rejected' THEN 1 ELSE 0 END) as unpublished,
+        SUM(CASE WHEN auto_published = 1 AND status = 'published' THEN 1 ELSE 0 END) as autoPublished,
+        COUNT(*) as total
+        FROM irs_updates`)
+    ]);
+
+    res.render('admin/irs-updates', {
+      settings,
+      sources,
+      updates,
+      jobs,
+      auditLogs,
+      counts: countsRow || { published: 0, failed: 0, unpublished: 0, autoPublished: 0, total: 0 },
+      statusFilter,
+      syncEnabled: settings.irs_sync_enabled === '1',
+      autoPublish: settings.irs_auto_publish !== '0',
+      msg: req.query.msg || '',
+      title: 'IRS Updates Monitor | Tax Clearance Admin',
+      admin: req.admin
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/irs-updates/sync', authMiddleware, async (req, res, next) => {
+  try {
+    const { runSyncJob } = require('../services/irs-ingestion');
+    const result = await runSyncJob({ triggerType: 'manual', actor: req.admin.username });
+    res.redirect(`/admin/irs-updates?msg=${encodeURIComponent(`Sync ${result.status}: ${result.published} auto-published, ${result.duplicates} duplicates, ${result.failed} validation/fetch failures`)}`);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/irs-updates/toggle-sync', authMiddleware, async (req, res, next) => {
+  try {
+    const { logAudit } = require('../database/migrations');
+    const nextVal = req.body.irs_sync_enabled === '1' ? '1' : '0';
+    const nextAuto = req.body.irs_auto_publish === '1' ? '1' : '0';
+    await db.run(`INSERT OR REPLACE INTO settings (key, value, updated_at) VALUES ('irs_sync_enabled', ?, CURRENT_TIMESTAMP)`, [nextVal]);
+    await db.run(`INSERT OR REPLACE INTO settings (key, value, updated_at) VALUES ('irs_auto_publish', ?, CURRENT_TIMESTAMP)`, [nextAuto]);
+    const { clearSettingsCache } = require('../database/db');
+    clearSettingsCache();
+    await logAudit(req.admin.username, 'irs_settings_toggle', 'settings', 'irs_sync', `sync=${nextVal}, autoPublish=${nextAuto}`);
+    res.redirect('/admin/irs-updates?msg=' + encodeURIComponent(`Controls saved: Scheduled Sync ${nextVal === '1' ? 'ON' : 'PAUSED'}, Validation-Gated Auto-Publish ${nextAuto === '1' ? 'ON' : 'OFF'}`));
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/irs-updates/:id/action', authMiddleware, async (req, res, next) => {
+  try {
+    const { logAudit } = require('../database/migrations');
+    const id = parseInt(req.params.id, 10);
+    const { action, draft_summary, action_required, correction_note } = req.body;
+    const item = await db.get(`SELECT * FROM irs_updates WHERE id = ?`, [id]);
+    if (!item) return res.redirect('/admin/irs-updates?msg=Item+not+found');
+
+    if (action === 'unpublish') {
+      await db.run(
+        `UPDATE irs_updates SET status = 'unpublished', correction_note = ?, reviewed_by = ?, reviewed_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+        [correction_note || item.correction_note || 'Unpublished by admin', req.admin.username, id]
+      );
+      await logAudit(req.admin.username, 'irs_update_unpublished', 'irs_updates', id, item.title);
+    } else if (action === 'republish' || action === 'publish') {
+      await db.run(
+        `UPDATE irs_updates SET status = 'published', draft_summary = COALESCE(?, draft_summary), action_required = COALESCE(?, action_required), correction_note = ?, reviewed_by = ?, reviewed_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+        [draft_summary || null, action_required || null, correction_note || item.correction_note || null, req.admin.username, id]
+      );
+      await logAudit(req.admin.username, 'irs_update_published_manual', 'irs_updates', id, item.title);
+    } else if (action === 'revalidate') {
+      const { ingestItems } = require('../services/irs-ingestion');
+      await ingestItems([{
+        source_key: item.source_key,
+        canonical_url: item.canonical_url,
+        title: item.title,
+        excerpt: item.raw_excerpt,
+        official_date: item.official_date,
+        tax_year: item.tax_year,
+        doc_number: item.doc_number
+      }], { autoPublish: true, actor: req.admin.username });
+    } else if (action === 'save') {
+      await db.run(
+        `UPDATE irs_updates SET draft_summary = ?, action_required = ?, correction_note = ?, reviewed_by = ?, reviewed_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+        [draft_summary || item.draft_summary, action_required || item.action_required, correction_note || '', req.admin.username, id]
+      );
+      await logAudit(req.admin.username, 'irs_update_corrected', 'irs_updates', id, item.title);
+    }
+    res.redirect('/admin/irs-updates?msg=' + encodeURIComponent(`Update #${id}: ${action} completed`));
+  } catch (err) {
+    next(err);
   }
 });
 

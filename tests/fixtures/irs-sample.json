@@ -1,0 +1,23 @@
+[
+  {
+    "source_key": "irs_newswire",
+    "canonical_url": "https://www.irs.gov/newsroom/irs-releases-tax-inflation-adjustments-for-tax-year-2027",
+    "title": "IRS releases tax inflation adjustments for tax year 2027 (Rev. Proc. 2026-35)",
+    "official_date": "October 22, 2026",
+    "excerpt": "IR-2026-112 — The Internal Revenue Service today announced annual inflation adjustments for more than 60 tax provisions for tax year 2027, including standard deductions and marginal tax rate schedules."
+  },
+  {
+    "source_key": "irs_tax_tips",
+    "canonical_url": "https://www.irs.gov/newsroom/irs-warns-taxpayers-about-phishing-scam-emails-claiming-unclaimed-refund",
+    "title": "IRS Tax Tip 2026-44: Watch out for phishing scam emails promising unclaimed refunds",
+    "official_date": "December 10, 2026",
+    "excerpt": "Taxpayers should never click suspicious links impersonating the IRS. Check your official account directly at IRS.gov."
+  },
+  {
+    "source_key": "irs_guidewire",
+    "canonical_url": "https://www.irs.gov/newsroom/proposed-regulation-digital-asset-broker-reporting-update",
+    "title": "Proposed Rule: Updated Guidance for Digital Asset and Crypto Broker Reporting (Form 1099-DA)",
+    "official_date": "November 18, 2026",
+    "excerpt": "Treasury and the IRS issued a proposed regulation inviting public comment on digital asset cost-basis reporting rules affecting crypto investors."
+  }
+]

@@ -2,6 +2,18 @@ const express = require('express');
 const router = express.Router();
 const { db, getAllSettings, getSetting, getCategories, getTotalArticles } = require('../database/db');
 
+// SEO Consolidation: 301 redirects for verified duplicate slugs (preserves backlinks & ranking equity)
+const DUPLICATE_REDIRECTS = {
+  '/article/irs-draft-2026-form-1040-citizenship-work-authorization-question-1': '/article/irs-draft-2026-form-1040-citizenship-work-authorization-question',
+  '/article/appeals-court-ruling-irs-unlawfully-shared-taxpayer-information-ice-2026': '/article/appeals-court-rules-irs-unlawfully-shared-taxpayer-info-ice-2026',
+  '/article/irs-illegally-shared-taxpayer-data-ice-court-ruling-2026': '/article/appeals-court-rules-irs-unlawfully-shared-taxpayer-info-ice-2026'
+};
+router.use((req, res, next) => {
+  const dest = DUPLICATE_REDIRECTS[req.path];
+  if (dest) return res.redirect(301, dest);
+  next();
+});
+
 // SEO Trailing Slash Redirect
 router.use((req, res, next) => {
   if (req.path.endsWith('/') && req.path.length > 1) {
@@ -126,6 +138,117 @@ router.get('/', async (req, res, next) => {
   } catch (err) {
     next(err);
   }
+});
+
+// --- LATEST VERIFIED IRS UPDATES HUB ---
+router.get('/irs-updates', async (req, res, next) => {
+  try {
+    const q = (req.query.q || '').trim();
+    const type = (req.query.type || '').trim();
+    const cat = (req.query.category || '').trim();
+    const [settings, categories] = await Promise.all([getAllSettings(), getCategories()]);
+
+    let where = `status = 'published'`;
+    const params = [];
+    if (type) { where += ' AND doc_type = ?'; params.push(type); }
+    if (cat) { where += ' AND categories_json LIKE ?'; params.push(`%${cat}%`); }
+    if (q) { where += ' AND (title LIKE ? OR draft_summary LIKE ? OR doc_number LIKE ?)'; params.push(`%${q}%`, `%${q}%`, `%${q}%`); }
+
+    const [updates, fallbackArticles] = await Promise.all([
+      db.all(`SELECT * FROM irs_updates WHERE ${where} ORDER BY fetched_at DESC LIMIT 40`, params).catch(() => []),
+      db.all(`
+        SELECT a.*, c.name as category_name, c.slug as category_slug, c.color as category_color
+        FROM articles a
+        LEFT JOIN categories c ON a.category_id = c.id
+        WHERE a.status = 'published' AND c.slug = 'irs-updates'
+          AND (a.publish_date IS NULL OR a.publish_date <= CURRENT_TIMESTAMP)
+        ORDER BY a.publish_date DESC LIMIT 12
+      `)
+    ]);
+
+    res.render('irs-updates', {
+      updates,
+      fallbackArticles: dedupeArticles(fallbackArticles || []).filter(a => !DUPLICATE_REDIRECTS['/article/' + a.slug]),
+      filters: { q, type, category: cat },
+      categories: (categories || []).filter(c => (c.article_count || 0) > 0),
+      settings,
+      page: 'irs-updates',
+      title: 'Latest Verified IRS Updates & Guidance | ' + (settings.site_name || 'Tax Clearance'),
+      description: 'Official IRS news releases, Tax Tips, proposed rules, draft forms, and scam alerts — summarized in plain English with direct IRS.gov source links.'
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// --- TRUST, LEGAL & DISCLOSURE PAGES (Brand-Level, Zero Personal Info) ---
+const POLICY_PAGES = {
+  privacy: {
+    eyebrow: 'Legal & Privacy',
+    heading: 'Privacy Policy',
+    updatedAt: 'December 2026',
+    html: `<p>Tax Clearance ("we", "our") respects your privacy. This policy explains what limited data is collected when you visit <strong>taxclearance.space</strong>.</p>
+    <h2>1. Tax Calculator Privacy</h2><p>All tax calculators and the IRS Notice Decoder run <strong>directly in your browser</strong>. We do not collect, store, or transmit your income figures, filing status, Social Security number, tax returns, or documents.</p>
+    <h2>2. Email &amp; Contact Submissions</h2><p>If you subscribe to the weekly digest or submit a question via our contact form, we store your email address and message solely to deliver the requested communication. Every newsletter includes a one-click unsubscribe link.</p>
+    <h2>3. Analytics &amp; Advertising</h2><p>Privacy-conscious analytics and advertising scripts are loaded only when configured by the site administrator and in accordance with applicable privacy laws. We do not sell personal information.</p>
+    <h2>4. Data Requests</h2><p>To request deletion of a newsletter subscription or inquiry, email <strong>hello@taxclearance.space</strong> using the subject line "Privacy Request".</p>`
+  },
+  terms: {
+    eyebrow: 'Legal & Privacy',
+    heading: 'Terms of Use',
+    updatedAt: 'December 2026',
+    html: `<p>By using <strong>taxclearance.space</strong>, you agree to these Terms of Use.</p>
+    <h2>Educational Purpose Only</h2><p>All guides, tools, calculators, deadlines, and Q&amp;A discussions are provided strictly for <strong>general educational and informational purposes</strong>. Nothing on this site constitutes individualized legal, tax, accounting, or investment advice, and using this site does not create a professional-client relationship.</p>
+    <h2>No IRS Affiliation</h2><p>Tax Clearance is an independent publication. We are <strong>not affiliated with, endorsed by, or operated by</strong> the Internal Revenue Service (IRS) or the U.S. Department of the Treasury.</p>
+    <h2>Accuracy &amp; Verification</h2><p>Tax rules change frequently. Always verify final figures, deadlines, and filing requirements against official IRS.gov publications or a licensed tax professional (Enrolled Agent, CPA, or tax attorney).</p>`
+  },
+  'editorial-policy': {
+    eyebrow: 'Editorial Standards',
+    heading: 'Editorial, Verification & Corrections Policy',
+    updatedAt: 'December 2026',
+    html: `<p>Tax Clearance publishes plain-English U.S. tax education grounded in primary official sources.</p>
+    <h2>Primary Source Standard</h2><p>Guides and calculator rule tables reference official sources such as IRS Revenue Procedures, Internal Revenue Code sections, IRS Newsroom releases, and enacted federal statutes. Every tax tool clearly displays its tax year, assumptions, and official source links.</p>
+    <h2>Automated IRS Ingestion &amp; Strict Verification Gate</h2><p>Updates retrieved from official <strong>IRS.gov</strong> sources are automatically categorized, deduplicated, and checked against deterministic verification rules (official HTTPS source, valid publication date, plausible tax year, verbatim number provenance, unambiguous guidance status, and no unsupported tax advice). Items that pass all checks publish automatically with official source links; ambiguous or incomplete items are held as validation failures and never published automatically. Every item clearly distinguishes proposed rules, draft forms, court decisions, enacted law, and final guidance.</p>
+    <h2>Corrections &amp; Updates</h2><p>When the IRS revises guidance or we discover a factual error, we update the affected article or tool table and record a visible update note. Report corrections to <strong>hello@taxclearance.space</strong>.</p>`
+  },
+  'affiliate-disclosure': {
+    eyebrow: 'Transparency',
+    heading: 'Advertising & Affiliate Disclosure',
+    updatedAt: 'December 2026',
+    html: `<p>Tax Clearance is free to use. To keep core tax guides, deadlines, and calculators free, the site may participate in display advertising or affiliate partnerships once enabled.</p>
+    <h2>Editorial Independence</h2><p>Compensation never determines our editorial conclusions, calculator outputs, or IRS guidance summaries. If an article contains an approved affiliate link, it will be clearly labeled adjacent to the link or comparison.</p>
+    <h2>No Paid Rankings or Unsafe Schemes</h2><p>We do not promote abusive tax shelters, fake credits, or misleading refund claims. Core taxpayer education remains accessible regardless of sponsorship status.</p>`
+  }
+};
+
+['privacy', 'terms', 'editorial-policy', 'affiliate-disclosure'].forEach(slug => {
+  router.get('/' + slug, async (req, res, next) => {
+    try {
+      const [settings, categories] = await Promise.all([getAllSettings(), getCategories()]);
+      const policy = POLICY_PAGES[slug];
+      res.render('policy', {
+        policy,
+        settings,
+        categories: (categories || []).filter(c => (c.article_count || 0) > 0),
+        page: slug,
+        title: `${policy.heading} | ${settings.site_name || 'Tax Clearance'}`,
+        description: `${policy.heading} for Tax Clearance — independent U.S. tax education and tools.`
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+});
+
+// Flag-gated ads.txt
+router.get('/ads.txt', (req, res) => {
+  const { getFeatureFlags } = require('../config/feature-flags');
+  const flags = getFeatureFlags();
+  if (!flags.ads.enabled || !flags.ads.publisherId) {
+    return res.status(404).type('text/plain').send('Not configured');
+  }
+  const pubId = flags.ads.publisherId.replace(/[^a-zA-Z0-9-]/g, '');
+  return res.type('text/plain').send(`google.com, ${pubId}, DIRECT, f08c47fec0942fa0\n`);
 });
 
 // --- INTERACTIVE TAX TOOLS HUB ---
@@ -440,33 +563,74 @@ router.get('/contact', async (req, res, next) => {
   }
 });
 
+const { createRateLimiter } = require('../middleware/rate-limit');
+const publicWriteLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 20, message: 'Too many submissions. Please wait a few minutes.' });
+
 // Post comment
-router.post('/article/:slug/comment', async (req, res, next) => {
+router.post('/article/:slug/comment', publicWriteLimiter, async (req, res, next) => {
   try {
     const { name, email, content } = req.body;
     const article = await db.get('SELECT id FROM articles WHERE slug = ? AND status = ?', [req.params.slug, 'published']);
     if (!article || !name || !email || !content) return res.redirect(`/article/${req.params.slug}#comments`);
-    await db.run('INSERT INTO comments (article_id, author_name, author_email, content) VALUES (?, ?, ?, ?)', [article.id, name, email, content]);
+    await db.run('INSERT INTO comments (article_id, author_name, author_email, content) VALUES (?, ?, ?, ?)', [article.id, String(name).slice(0, 80), String(email).slice(0, 120), String(content).slice(0, 2000)]);
     res.redirect(`/article/${req.params.slug}?commented=1#comments`);
   } catch (err) {
     next(err);
   }
 });
 
-// Newsletter signup
-router.post('/newsletter', async (req, res, next) => {
+// Newsletter signup (with consent timestamp & one-click unsubscribe token)
+router.post('/newsletter', publicWriteLimiter, async (req, res, next) => {
   try {
-    const { email, name } = req.body;
-    if (!email) return res.json({ success: false, message: 'Email required' });
-    await db.run('INSERT OR IGNORE INTO newsletter (email, name) VALUES (?, ?)', [email, name || '']);
-    return res.json({ success: true, message: 'Thank you for subscribing!' });
+    const crypto = require('crypto');
+    const email = String(req.body.email || '').trim().toLowerCase();
+    const name = String(req.body.name || '').trim().slice(0, 80);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.json({ success: false, message: 'Please enter a valid email address.' });
+    const token = crypto.randomBytes(20).toString('hex');
+    await db.run(
+      `INSERT INTO newsletter (email, name, unsubscribe_token, consent_at, source, status)
+       VALUES (?, ?, ?, CURRENT_TIMESTAMP, 'web_form', 'active')
+       ON CONFLICT(email) DO UPDATE SET status = 'active', unsubscribe_token = COALESCE(newsletter.unsubscribe_token, excluded.unsubscribe_token)`,
+      [email, name, token]
+    );
+    return res.json({ success: true, message: 'Subscribed! You can unsubscribe anytime in one click.' });
   } catch (e) {
-    return res.json({ success: false, message: 'Already subscribed.' });
+    return res.json({ success: true, message: 'You are subscribed to the weekly tax brief.' });
+  }
+});
+
+// One-click newsletter unsubscribe
+router.get('/newsletter/unsubscribe', async (req, res, next) => {
+  try {
+    const token = String(req.query.token || '').trim();
+    const settings = await getAllSettings();
+    let unsub = false;
+    if (token.length >= 16) {
+      const r = await db.run(`UPDATE newsletter SET status = 'unsubscribed' WHERE unsubscribe_token = ?`, [token]);
+      unsub = (r.changes || 0) > 0;
+    }
+    res.render('policy', {
+      policy: {
+        eyebrow: 'Newsletter Preferences',
+        heading: unsub ? 'You Are Unsubscribed' : 'Invalid or Expired Link',
+        updatedAt: 'Immediate Effect',
+        html: unsub
+          ? '<p>You have been unsubscribed from the Tax Clearance weekly digest and will receive no further emails.</p><p><a href="/">Return to Tax Clearance →</a></p>'
+          : '<p>We could not find an active subscription matching that link. Email <strong>hello@taxclearance.space</strong> if you still need help unsubscribing.</p>'
+      },
+      settings,
+      categories: [],
+      page: 'unsubscribe',
+      title: 'Newsletter Unsubscribe | Tax Clearance',
+      description: 'Manage your Tax Clearance newsletter preferences.'
+    });
+  } catch (err) {
+    next(err);
   }
 });
 
 // Contact form
-router.post('/contact', async (req, res, next) => {
+router.post('/contact', publicWriteLimiter, async (req, res, next) => {
   try {
     const { name, email, phone, service_type, message, preferred_date } = req.body;
     if (!name || !email || !message) return res.redirect('/contact?error=1');
@@ -492,19 +656,24 @@ router.get('/sitemap.xml', async (req, res, next) => {
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>${siteUrl}/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>
   <url><loc>${siteUrl}/tools</loc><changefreq>weekly</changefreq><priority>0.95</priority></url>
+  <url><loc>${siteUrl}/irs-updates</loc><changefreq>daily</changefreq><priority>0.95</priority></url>
   <url><loc>${siteUrl}/deadlines</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>${siteUrl}/articles</loc><changefreq>daily</changefreq><priority>0.85</priority></url>
   <url><loc>${siteUrl}/education</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>${siteUrl}/community</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
   <url><loc>${siteUrl}/experts</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
   <url><loc>${siteUrl}/about</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>${siteUrl}/contact</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>`;
+  <url><loc>${siteUrl}/contact</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>${siteUrl}/editorial-policy</loc><changefreq>yearly</changefreq><priority>0.5</priority></url>
+  <url><loc>${siteUrl}/privacy</loc><changefreq>yearly</changefreq><priority>0.4</priority></url>
+  <url><loc>${siteUrl}/terms</loc><changefreq>yearly</changefreq><priority>0.4</priority></url>
+  <url><loc>${siteUrl}/affiliate-disclosure</loc><changefreq>yearly</changefreq><priority>0.4</priority></url>`;
 
-    categories.forEach(c => {
+    categories.filter(c => (c.article_count || 0) > 0).forEach(c => {
       xml += `\n  <url><loc>${siteUrl}/category/${c.slug}</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>`;
     });
-    articles.forEach(a => {
-      const lastmod = a.updated_at ? a.updated_at.split('T')[0] : new Date().toISOString().split('T')[0];
+    articles.filter(a => !DUPLICATE_REDIRECTS['/article/' + a.slug]).forEach(a => {
+      const lastmod = a.updated_at ? String(a.updated_at).split(/[T ]/)[0] : new Date().toISOString().split('T')[0];
       xml += `\n  <url><loc>${siteUrl}/article/${a.slug}</loc><lastmod>${lastmod}</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>`;
     });
 
@@ -570,9 +739,9 @@ router.get('/rss.xml', async (req, res, next) => {
 
 // Robots.txt
 router.get('/robots.txt', (req, res) => {
-  const siteUrl = process.env.SITE_URL || (req.protocol + '://' + req.get('host'));
+  const siteUrl = (process.env.SITE_URL || (req.protocol + '://' + req.get('host'))).replace(/\/+$/, '');
   res.set('Content-Type', 'text/plain');
-  res.send(`User-agent: *\nAllow: /\nDisallow: /admin/\nSitemap: ${siteUrl}/sitemap.xml\nSitemap: ${siteUrl}/rss.xml\n`);
+  res.send(`User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /api/\nDisallow: /login\nDisallow: /register\nDisallow: /search\nDisallow: /newsletter/unsubscribe\nSitemap: ${siteUrl}/sitemap.xml\nSitemap: ${siteUrl}/rss.xml\n`);
 });
 
 

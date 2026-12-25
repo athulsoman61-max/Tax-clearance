@@ -1,0 +1,21 @@
+<%- include('partials/head') %>
+<%- include('partials/navbar') %>
+
+<section class="page-hero">
+  <div class="container-narrow">
+    <nav class="breadcrumb"><a href="/">Home</a><span>›</span><span><%= policy.eyebrow %></span></nav>
+    <div class="section-eyebrow"><%= policy.eyebrow %></div>
+    <h1 class="page-hero-title"><%= policy.heading %></h1>
+    <p class="page-hero-desc">Last updated: <%= policy.updatedAt %></p>
+  </div>
+</section>
+
+<section class="page-section">
+  <div class="container-narrow">
+    <div class="card article-prose" style="max-width:100%;">
+      <%- policy.html %>
+    </div>
+  </div>
+</section>
+
+<%- include('partials/footer') %>

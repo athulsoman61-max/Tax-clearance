@@ -14,12 +14,18 @@
 </script>
 
 <section class="page-hero">
-  <div class="container page-hero-inner">
-    <div class="page-hero-icon">🧮</div>
-    <div>
-      <div class="section-eyebrow">100% Free • Updated for 2026 (Rev. Proc. 2025-32 &amp; OBBBA)</div>
-      <h1 class="page-hero-title">Free U.S. Tax Helper Tools</h1>
-      <p class="page-hero-desc">No sign-up, no upsells, no jargon. Instant federal tax math and plain-English IRS letter translations built for everyday taxpayers.</p>
+  <div class="container page-hero-inner" style="justify-content:space-between;">
+    <div style="display:flex;align-items:center;gap:1.25rem;flex-wrap:wrap;">
+      <div class="page-hero-icon">🧮</div>
+      <div>
+        <div class="section-eyebrow">100% Free · Browser-Private · Official IRS Sources</div>
+        <h1 class="page-hero-title">Free U.S. Tax Helper Tools</h1>
+        <p class="page-hero-desc">No sign-up, no upsells, no SSNs collected. Switch between <strong>2026</strong> (Rev. Proc. 2025-32) and <strong>2027</strong> (Rev. Proc. 2026-35) federal brackets.</p>
+      </div>
+    </div>
+    <div style="display:flex;gap:0.4rem;align-items:center;background:var(--surface);border:1px solid var(--border-strong);border-radius:var(--radius-full);padding:0.25rem;">
+      <button type="button" class="btn btn-sm tool-tab active" data-tax-year="2026" style="border:none;">2026</button>
+      <button type="button" class="btn btn-sm tool-tab" data-tax-year="2027" style="border:none;">2027</button>
     </div>
   </div>
 </section>
@@ -27,11 +33,13 @@
 <section class="page-section">
   <div class="container">
     <div class="tool-tabs" role="tablist" aria-label="Tax Tools">
-      <button type="button" class="tool-tab active" data-tab="bracket" role="tab">📊 Federal Tax Calculator</button>
-      <button type="button" class="tool-tab" data-tab="deduction" role="tab">⚖️ Standard vs. Itemized</button>
-      <button type="button" class="tool-tab" data-tab="se" role="tab">💼 1099 Self-Employment</button>
-      <button type="button" class="tool-tab" data-tab="quarterly" role="tab">🗓️ Quarterly Est. Tax</button>
-      <button type="button" class="tool-tab" data-tab="notices" role="tab">✉️ IRS Notice Decoder</button>
+      <button type="button" class="tool-tab active" data-tab="bracket" role="tab">📊 Federal Tax</button>
+      <button type="button" class="tool-tab" data-tab="deduction" role="tab">⚖️ Std vs. Itemized</button>
+      <button type="button" class="tool-tab" data-tab="se" role="tab">💼 1099 / SE Tax</button>
+      <button type="button" class="tool-tab" data-tab="quarterly" role="tab">🗓️ Quarterly Est.</button>
+      <button type="button" class="tool-tab" data-tab="gains" role="tab">📈 Capital Gains</button>
+      <button type="button" class="tool-tab" data-tab="credits" role="tab">👨‍👩‍👧 CTC, Tips &amp; OT</button>
+      <button type="button" class="tool-tab" data-tab="notices" role="tab">✉️ Notice Decoder</button>
     </div>
 
     <!-- TOOL 1: Federal Bracket Calculator -->
@@ -73,7 +81,7 @@
         </div>
 
         <div class="result-panel">
-          <div class="result-label">Estimated 2026 Federal Income Tax</div>
+          <div class="result-label" id="fcYearBadge">Estimated 2026 Federal Income Tax</div>
           <div class="result-hero-num" id="fcTaxTotal">$0</div>
           <div class="result-sub">Take-home estimate: <strong style="color:#fff;" id="fcTakeHome">$0</strong>/yr</div>
 
@@ -261,7 +269,99 @@
       </div>
     </div>
 
-    <!-- TOOL 5: IRS Notice & Letter Decoder -->
+    <!-- TOOL 5: Capital Gains & NIIT Estimator -->
+    <div class="tool-panel" id="panel-gains">
+      <div class="calc-shell">
+        <div class="card">
+          <h2 style="font-size:1.25rem;font-weight:800;color:var(--ink);margin-bottom:0.25rem;">Long-Term Capital Gains &amp; 3.8% NIIT Estimator</h2>
+          <p style="font-size:0.86rem;color:var(--ink-muted);margin-bottom:1.25rem;">Applies to stocks, ETFs, crypto, and real estate held <strong>more than 1 year</strong> (0% / 15% / 20% brackets + Net Investment Income Tax).</p>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="field-label" for="cgStatus">Filing Status</label>
+              <select id="cgStatus" class="field-select">
+                <option value="single">Single</option>
+                <option value="mfj">Married Filing Jointly</option>
+                <option value="hoh">Head of Household</option>
+                <option value="mfs">Married Filing Separately</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="field-label" for="cgOrdinary">Other Taxable Income ($)</label>
+              <input type="number" id="cgOrdinary" class="field-input tabular" value="65000" min="0" step="1000">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="cgGain">Long-Term Capital Gain ($)</label>
+            <input type="number" id="cgGain" class="field-input tabular" value="25000" min="0" step="1000">
+          </div>
+          <div style="font-size:0.8rem;color:var(--ink-muted);line-height:1.5;padding:0.85rem;border-radius:var(--radius-md);background:var(--bg);border:1px solid var(--border);">
+            Assets held 1 year or less are taxed as <strong>short-term</strong> gains at ordinary income tax rates. State taxes are excluded.
+          </div>
+        </div>
+        <div class="result-panel">
+          <div class="result-label">Estimated Federal Capital Gains Tax</div>
+          <div class="result-hero-num" id="cgTaxOut">$0</div>
+          <div class="result-sub">You keep <strong style="color:#fff;" id="cgKeepOut">$0</strong> after federal tax</div>
+          <div class="result-stats">
+            <div class="result-stat-box"><strong id="cgLtcgOnly">$0</strong><span>LTCG Tax (0/15/20%)</span></div>
+            <div class="result-stat-box"><strong id="cgNiitOut">$0</strong><span>3.8% NIIT Surtax</span></div>
+            <div class="result-stat-box"><strong id="cgEffRate">0%</strong><span>Effective Gain Rate</span></div>
+            <div class="result-stat-box"><strong>15% max</strong><span>Typical Middle Bracket</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOOL 6: Child Tax Credit, Tips & Overtime Deductions (OBBBA) -->
+    <div class="tool-panel" id="panel-credits">
+      <div class="calc-shell">
+        <div class="card">
+          <h2 style="font-size:1.25rem;font-weight:800;color:var(--ink);margin-bottom:0.25rem;">Child Tax Credit, Tips &amp; Overtime Checker</h2>
+          <p style="font-size:0.86rem;color:var(--ink-muted);margin-bottom:1.25rem;">Estimates the <strong>$2,200 Child Tax Credit</strong> plus temporary OBBBA (2025–2028) above-the-line deductions for qualified tips &amp; FLSA overtime premium.</p>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="field-label" for="bcStatus">Filing Status</label>
+              <select id="bcStatus" class="field-select">
+                <option value="single">Single</option>
+                <option value="mfj">Married Filing Jointly</option>
+                <option value="hoh">Head of Household</option>
+                <option value="mfs">Married Filing Separately</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="field-label" for="bcMagi">Estimated MAGI ($)</label>
+              <input type="number" id="bcMagi" class="field-input tabular" value="78000" min="0" step="1000">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="field-label" for="bcChildren">Qualifying Children (&lt;17)</label>
+              <input type="number" id="bcChildren" class="field-input tabular" value="1" min="0" max="10" step="1">
+            </div>
+            <div class="form-group">
+              <label class="field-label" for="bcTips">Qualified Tip Income ($)</label>
+              <input type="number" id="bcTips" class="field-input tabular" value="0" min="0" step="500">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="bcOvertime">FLSA Overtime Premium Only ("half" portion) ($)</label>
+            <input type="number" id="bcOvertime" class="field-input tabular" value="4000" min="0" step="250">
+          </div>
+        </div>
+        <div class="result-panel">
+          <div class="result-label">Estimated Child Tax Credit</div>
+          <div class="result-hero-num" id="bcTotalOut">$0</div>
+          <div class="result-sub">Max refundable (ACTC): <strong style="color:#fff;" id="bcRefundOut">$0</strong></div>
+          <div class="result-stats">
+            <div class="result-stat-box"><strong id="bcTipsOut">$0</strong><span>Qualified Tips Deduction</span></div>
+            <div class="result-stat-box"><strong id="bcOtOut">$0</strong><span>Overtime Premium Deduction</span></div>
+          </div>
+          <p id="bcMfsNote" style="font-size:0.78rem;color:#99D5CD;margin-top:0.95rem;"></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOOL 7: IRS Notice & Letter Decoder -->
     <div class="tool-panel" id="panel-notices">
       <div class="card" style="margin-bottom:1.5rem;">
         <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;">
@@ -296,5 +396,5 @@
   </div>
 </section>
 
-<script src="/js/tax-tools.js?v=5" defer></script>
+<script src="/js/tax-tools.js?v=6" defer></script>
 <%- include('partials/footer') %>

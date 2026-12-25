@@ -1,10 +1,18 @@
 const jwt = require('jsonwebtoken');
 
+function isAdminRole(decoded) {
+  return decoded && (decoded.role === 'admin' || decoded.role === 'editor');
+}
+
 function authMiddleware(req, res, next) {
   const token = req.cookies?.admin_token;
   if (!token) return res.redirect('/admin/login');
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    if (!isAdminRole(decoded)) {
+      res.clearCookie('admin_token');
+      return res.redirect('/admin/login');
+    }
     req.admin = decoded;
     next();
   } catch (err) {
@@ -18,6 +26,9 @@ function apiAuthMiddleware(req, res, next) {
   if (!token) return res.status(401).json({ error: 'Unauthorized' });
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    if (!isAdminRole(decoded)) {
+      return res.status(403).json({ error: 'Forbidden: admin access required' });
+    }
     req.admin = decoded;
     next();
   } catch (err) {
