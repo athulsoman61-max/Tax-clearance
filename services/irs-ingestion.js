@@ -1,10 +1,19 @@
 /**
  * services/irs-ingestion.js
- * Compliant IRS newsroom & guidance ingestion service.
- * - Monitors official public irs.gov pages (the IRS does not provide native newsroom RSS).
- * - Also accepts authorized email bulletin payloads via POST /api/irs/ingest-email.
- * - Runs in draft-and-review mode by default. Never fabricates tax advice or citations.
- * - All fetched external content is treated as untrusted data and stripped/escaped safely.
+ * Automated Official IRS Updates Ingestion & Verification Engine.
+ *
+ * Flow (NO mandatory manual approval required):
+ * 1. Fetch official public irs.gov pages (or receive authenticated email bulletin webhook).
+ * 2. Deduplicate by canonical URL, content hash, and normalized title similarity.
+ * 3. Classify into categories & detect exact guidance status (Proposed, Draft, Court Ruling, Final, Law, Tax Tip, etc.).
+ * 4. Generate a strictly factual plain-English summary linked to the official irs.gov source.
+ * 5. Run deterministic validation checks (official HTTPS URL, title quality, valid date,
+ *    plausible tax year, verbatim number provenance, unambiguous status, no unsupported advice).
+ * 6. ALL checks pass  -> auto-publish immediately (status='published', auto_published=1).
+ *    ANY check fails  -> DO NOT publish; log as status='validation_failed' with retry schedule.
+ *
+ * Admin dashboard remains available for monitoring, manual corrections, unpublishing,
+ * audit logs, manual retry, and the kill switch.
  */
 
 const crypto = require('crypto');
@@ -14,6 +23,7 @@ const { logAudit } = require('../database/migrations');
 const FETCH_TIMEOUT_MS = 12000;
 const RATE_LIMIT_MS = 1500;
 const MAX_RETRIES = 2;
+const MAX_VALIDATION_RETRIES = 3;
 
 const CATEGORY_RULES = [
   { name: 'Scam Alerts', re: /\bscam|phishing|fraud|dirty dozen|impersonat|smishing|vishing|identity theft\b/i },
@@ -30,6 +40,9 @@ const CATEGORY_RULES = [
   { name: 'Deductions', re: /\bdeduction|standard deduction|itemize|salt|overtime|tips deduction|hsa|charitable\b/i },
   { name: 'Tax Law', re: /\bproposed regulation|final regulation|statute|congress|court|appeals court|ruling|rev\. proc\.|revenue ruling|treasury decision|t\.d\.\b/i }
 ];
+
+const UNSUPPORTED_ADVICE_RE = /\b(you should sue|guaranteed refund|definitely claim|we recommend claiming|you are entitled to|file an amended return immediately|100% tax-free)\b/i;
+const NAV_JUNK_RE = /^(subscribe|read more|click here|learn more|view all|home|newsroom|contact us|back to top)$/i;
 
 function stripHtml(raw) {
   return String(raw || '')
@@ -49,8 +62,8 @@ function stripHtml(raw) {
 function normalizeUrl(rawUrl) {
   try {
     const u = new URL(rawUrl, 'https://www.irs.gov');
-    if (u.protocol !== 'https:' && u.protocol !== 'http:') return null;
-    if (!/(^|\.)irs\.gov$/i.test(u.hostname)) return null; // Only allow official irs.gov links
+    if (u.protocol !== 'https:') return null; // Strict HTTPS only for verified official sources
+    if (!/(^|\.)irs\.gov$/i.test(u.hostname)) return null;
     u.hash = '';
     u.search = '';
     return u.toString().replace(/\/+$/, '');
@@ -71,9 +84,7 @@ function classifyUpdate(title, excerpt) {
   const combined = `${title || ''} ${excerpt || ''}`;
   const matched = ['IRS Updates'];
   for (const rule of CATEGORY_RULES) {
-    if (rule.re.test(combined) && !matched.includes(rule.name)) {
-      matched.push(rule.name);
-    }
+    if (rule.re.test(combined) && !matched.includes(rule.name)) matched.push(rule.name);
   }
   return matched;
 }
@@ -96,8 +107,24 @@ function extractDocNumber(text) {
 }
 
 function extractTaxYear(text) {
-  const m = String(text || '').match(/\b(202[4-9]|2030)\b/);
+  const m = String(text || '').match(/\btax year\s+(202[4-9]|2030)\b/i) || String(text || '').match(/\b(202[4-9]|2030)\b/);
   return m ? m[1] : '';
+}
+
+function parseOfficialDate(dateStr) {
+  const s = stripHtml(dateStr || '');
+  if (!s) return null;
+  const dt = new Date(s);
+  if (Number.isNaN(dt.getTime())) return null;
+  const yr = dt.getUTCFullYear();
+  const maxYear = new Date().getUTCFullYear() + 1;
+  if (yr < 2020 || yr > maxYear) return null;
+  return dt;
+}
+
+function extractNumericTokens(text) {
+  const matches = String(text || '').match(/\$?\d[\d,]*(?:\.\d+)?%?/g) || [];
+  return [...new Set(matches.map(m => m.replace(/,/g, '')))];
 }
 
 function extractAffectedGroups(text) {
@@ -111,41 +138,94 @@ function extractAffectedGroups(text) {
   return groups.length > 0 ? groups : ['All U.S. Taxpayers'];
 }
 
-function buildStructuredDraft(item, categories, docType, docNumber, taxYear, affectedGroups) {
+function buildStructuredDraft(item, categories, docType, docNumber, taxYear) {
   const cleanTitle = stripHtml(item.title).slice(0, 220);
   const cleanExcerpt = stripHtml(item.excerpt || '').slice(0, 600);
   const statusLabel =
     docType === 'Proposed Rule' ? 'a proposed rule (not yet final law)' :
     docType === 'Draft Form' ? 'a draft IRS form (subject to revision before final release)' :
-    docType === 'Court Decision' ? 'a court decision (monitor IRS response and appeals)' :
+    docType === 'Court Decision' ? 'a court decision (subject to appeal or IRS response)' :
     docType === 'Final Guidance' ? 'official final IRS guidance' :
     docType === 'Enacted Law' ? 'enacted federal tax law' :
-    'an official IRS announcement';
+    docType === 'Tax Tip' ? 'an official IRS Tax Tip reminder' :
+    docType === 'IRB Bulletin' ? 'an Internal Revenue Bulletin publication' :
+    'an official IRS news release';
 
-  const summary = `${cleanTitle}. This update represents ${statusLabel}${taxYear ? ` relevant to tax year ${taxYear}` : ''}${docNumber ? ` (${docNumber})` : ''}. ${cleanExcerpt}`.trim();
+  const summary = `${cleanTitle}. Status: ${statusLabel}${taxYear ? ` (tax year ${taxYear})` : ''}${docNumber ? ` [${docNumber}]` : ''}. ${cleanExcerpt}`.trim();
   const whatChanged = cleanExcerpt
-    ? `Source excerpt: ${cleanExcerpt} Review the full official IRS release before updating any filing or withholding position.`
-    : 'Review the linked official IRS document for exact figures, thresholds, and effective dates.';
+    ? `From the official IRS source: ${cleanExcerpt}`
+    : 'See the linked official IRS.gov source for full text and exact details.';
   const actionRequired =
     docType === 'Proposed Rule' || docType === 'Draft Form'
-      ? 'No immediate filing change required yet. Monitor official final guidance before relying on draft rules.'
-      : docType === 'Tax Tip'
-        ? 'Check whether this reminder applies to your upcoming return or recordkeeping.'
-        : 'Confirm whether your filing status, business structure, or estimated payments are affected by checking the official IRS source link.';
+      ? 'Informational only — no immediate filing change required. Monitor IRS.gov for final guidance before acting.'
+      : docType === 'Court Decision'
+        ? 'Informational update — monitor official IRS statements and consult a qualified professional before changing a filing position.'
+        : 'Review the official IRS.gov link to confirm whether this update applies to your tax situation.';
   const uncertainties =
     docType === 'Proposed Rule'
-      ? 'Proposed rules may change following public comment and before final regulations are issued.'
+      ? 'Proposed rules may change after public comment before final regulations take effect.'
       : docType === 'Draft Form'
-        ? 'Draft forms are informational until the IRS publishes final instructions.'
-        : 'Verify state-tax conformity separately; federal IRS updates do not automatically apply to all states.';
+        ? 'Draft forms are not final and may be revised before filing season.'
+        : 'Federal guidance does not automatically conform to state tax rules.';
 
   return { summary, whatChanged, actionRequired, uncertainties };
 }
 
 /**
- * Parse anchored links to official IRS newsroom items from an HTML listing page.
- * Conservative parser: only accepts clean irs.gov article paths and non-empty titles.
+ * Deterministic verification gate.
+ * Every check must pass for automatic publishing; otherwise item is held as validation_failed.
  */
+function validateIrsCandidate({ canonicalUrl, title, excerpt, officialDate, taxYear, docNumber, docType, draft }) {
+  const checks = [];
+  const failures = [];
+  const record = (name, ok, reason = '') => {
+    checks.push({ name, ok, reason });
+    if (!ok) failures.push(`${name}: ${reason}`);
+  };
+
+  // 1. Official HTTPS irs.gov URL
+  const safeUrl = normalizeUrl(canonicalUrl);
+  record('official_source', !!safeUrl, safeUrl ? 'Verified https://*.irs.gov URL' : 'Missing or non-IRS/non-HTTPS URL');
+
+  // 2. Title quality & non-junk check
+  const cleanTitle = stripHtml(title);
+  const titleOk = cleanTitle.length >= 18 && cleanTitle.length <= 240 && /[a-zA-Z]{4,}/.test(cleanTitle) && !NAV_JUNK_RE.test(cleanTitle);
+  record('title_quality', titleOk, titleOk ? 'Valid descriptive title' : 'Title too short, generic, or invalid');
+
+  // 3. Source content / excerpt sufficiency
+  const cleanExcerpt = stripHtml(excerpt);
+  const excerptOk = cleanExcerpt.length >= 30;
+  record('excerpt_sufficient', excerptOk, excerptOk ? 'Source excerpt present' : 'Missing or too-short source excerpt');
+
+  // 4. Valid, plausible official publication date
+  const parsedDate = parseOfficialDate(officialDate);
+  record('official_date', !!parsedDate, parsedDate ? `Valid date (${parsedDate.toISOString().slice(0, 10)})` : 'Missing, ambiguous, or out-of-range publication date');
+
+  // 5. Tax year sanity check
+  const taxYearOk = !taxYear || /^(202[4-9]|2030)$/.test(String(taxYear));
+  record('tax_year', taxYearOk, taxYearOk ? (taxYear ? `Valid tax year ${taxYear}` : 'No specific tax year required') : `Implausible tax year: ${taxYear}`);
+
+  // 6. Ambiguous finality check (must not conflate Proposed/Draft with Final Regulation in same headline)
+  const combined = `${cleanTitle} ${cleanExcerpt}`;
+  const isAmbiguousStatus =
+    (/\bproposed\s+(rule|regulation)\b/i.test(combined) && /\bfinal\s+(rule|regulation)\b/i.test(combined)) ||
+    (/\bdraft\s+form\b/i.test(combined) && /\bfinal\s+version\b/i.test(combined));
+  record('unambiguous_status', !isAmbiguousStatus, isAmbiguousStatus ? 'Conflicting draft/proposed and final status wording detected' : `Clear status: ${docType}`);
+
+  // 7. Number provenance check — every number in generated summary must exist in the verified source text
+  const sourcePool = new Set(extractNumericTokens(`${cleanTitle} ${cleanExcerpt} ${docNumber || ''} ${taxYear || ''}`));
+  const summaryNums = extractNumericTokens(`${draft.summary} ${draft.whatChanged}`);
+  const unverifiedNums = summaryNums.filter(n => !sourcePool.has(n));
+  record('numbers_verified', unverifiedNums.length === 0, unverifiedNums.length === 0 ? 'All figures match source verbatim' : `Unverified figures detected: ${unverifiedNums.join(', ')}`);
+
+  // 8. No unsupported personal tax advice
+  const draftText = `${draft.summary} ${draft.whatChanged} ${draft.actionRequired}`;
+  const hasBadAdvice = UNSUPPORTED_ADVICE_RE.test(draftText);
+  record('no_unsupported_advice', !hasBadAdvice, hasBadAdvice ? 'Unsupported prescriptive tax-advice language detected' : 'Factual informational tone verified');
+
+  return { passed: failures.length === 0, checks, failures };
+}
+
 function parseIrsListingHtml(html, sourceKey) {
   const found = [];
   const seen = new Set();
@@ -163,7 +243,6 @@ function parseIrsListingHtml(html, sourceKey) {
     if (!canonical || seen.has(canonical)) continue;
     seen.add(canonical);
 
-    // Grab brief surrounding text window for date / excerpt clue (still strictly stripped)
     const startIdx = Math.max(0, m.index - 80);
     const endIdx = Math.min(html.length, m.index + m[0].length + 260);
     const contextText = stripHtml(html.slice(startIdx, endIdx));
@@ -201,48 +280,99 @@ async function fetchWithRetry(url, retries = MAX_RETRIES) {
       clearTimeout(timer);
       lastErr = err;
       if (attempt < retries) {
-        const backoff = 700 * Math.pow(2, attempt);
-        await new Promise(r => setTimeout(r, backoff));
+        await new Promise(r => setTimeout(r, 700 * Math.pow(2, attempt)));
       }
     }
   }
   throw lastErr;
 }
 
-async function isTitleTooSimilar(title) {
+async function isTitleTooSimilar(title, excludeId = null) {
   const key = normalizeTitleKey(title);
   if (!key) return false;
   const recent = await db.all(`SELECT id, title FROM irs_updates ORDER BY fetched_at DESC LIMIT 120`);
   for (const r of recent) {
+    if (excludeId && r.id === excludeId) continue;
     if (normalizeTitleKey(r.title) === key) return true;
   }
   return false;
 }
 
 /**
- * Ingest an array of structured candidate IRS items (idempotent, deduplicated, safe).
- * Returns { fetched, inserted, duplicates, updated, skipped }.
+ * Ingest candidate IRS items with automatic validation and auto-publishing.
+ * Items passing all checks publish automatically (when autoPublish !== false).
+ * Failed / ambiguous items are NEVER published and are logged as validation_failed.
  */
-async function ingestItems(items, { autoPublish = false, actor = 'irs_sync' } = {}) {
-  let fetched = 0, inserted = 0, duplicates = 0, updated = 0, skipped = 0;
+async function ingestItems(items, { autoPublish = true, actor = 'irs_sync' } = {}) {
+  let fetched = 0, published = 0, validationFailed = 0, duplicates = 0, updated = 0, skipped = 0;
 
   for (const raw of (items || [])) {
     fetched++;
-    const canonical = normalizeUrl(raw.canonical_url || raw.url || '');
     const title = stripHtml(raw.title || '');
-    if (!canonical || title.length < 10) {
+    const excerpt = stripHtml(raw.excerpt || '');
+    const rawUrl = raw.canonical_url || raw.url || '';
+    const canonical = normalizeUrl(rawUrl);
+
+    // Reject completely invalid/non-IRS URLs immediately without publishing
+    if (!canonical) {
+      validationFailed++;
+      await logAudit(actor, 'irs_validation_rejected', 'irs_updates', '', `Rejected non-IRS/invalid URL: ${String(rawUrl).slice(0, 140)}`);
+      continue;
+    }
+
+    if (title.length < 10) {
       skipped++;
       continue;
     }
 
-    const excerpt = stripHtml(raw.excerpt || '');
+    const docType = detectDocType(title, excerpt, raw.source_key);
+    const docNumber = raw.doc_number || extractDocNumber(`${title} ${excerpt}`);
+    const taxYear = raw.tax_year || extractTaxYear(`${title} ${excerpt}`);
+    const categories = classifyUpdate(title, excerpt);
+    const affectedGroups = extractAffectedGroups(`${title} ${excerpt}`);
+    const draft = buildStructuredDraft({ title, excerpt }, categories, docType, docNumber, taxYear);
     const hash = computeHash(`${title}|${excerpt}|${raw.official_date || ''}`);
-    const existing = await db.get(`SELECT * FROM irs_updates WHERE canonical_url = ?`, [canonical]);
 
+    const validation = validateIrsCandidate({
+      canonicalUrl: canonical,
+      title,
+      excerpt,
+      officialDate: raw.official_date || '',
+      taxYear,
+      docNumber,
+      docType,
+      draft
+    });
+
+    const existing = await db.get(`SELECT * FROM irs_updates WHERE canonical_url = ?`, [canonical]);
     if (existing) {
-      if (existing.content_hash !== hash && excerpt.length > 20) {
+      // Retry previously validation_failed item if content changed or retry window arrived
+      if (existing.status === 'validation_failed' && (existing.retry_count || 0) < MAX_VALIDATION_RETRIES) {
+        if (validation.passed && autoPublish) {
+          await db.run(
+            `UPDATE irs_updates SET title=?, doc_type=?, doc_number=?, tax_year=?, official_date=?, affected_groups=?, categories_json=?, raw_excerpt=?, draft_summary=?, what_changed=?, action_required=?, uncertainties=?, content_hash=?, status='published', validation_status='passed', validation_notes=?, auto_published=1, next_retry_at=NULL, updated_at=CURRENT_TIMESTAMP WHERE id=?`,
+            [title.slice(0, 240), docType, docNumber, taxYear, raw.official_date || '', affectedGroups.join(', '), JSON.stringify(categories), excerpt.slice(0, 800), draft.summary, draft.whatChanged, draft.actionRequired, draft.uncertainties, hash, JSON.stringify(validation.checks), existing.id]
+          );
+          published++;
+          await logAudit(actor, 'irs_auto_published_retry', 'irs_updates', existing.id, `Passed validation on retry: ${title}`);
+        } else {
+          const nextCount = (existing.retry_count || 0) + 1;
+          const delayHours = 6 * nextCount;
+          const nextRetry = nextCount < MAX_VALIDATION_RETRIES
+            ? new Date(Date.now() + delayHours * 3600000).toISOString()
+            : null;
+          await db.run(
+            `UPDATE irs_updates SET raw_excerpt=?, content_hash=?, validation_status='failed', validation_notes=?, retry_count=?, next_retry_at=?, updated_at=CURRENT_TIMESTAMP WHERE id=?`,
+            [excerpt.slice(0, 800), hash, JSON.stringify(validation.failures), nextCount, nextRetry, existing.id]
+          );
+          validationFailed++;
+        }
+        continue;
+      }
+
+      if (existing.content_hash !== hash && excerpt.length >= 30) {
         await db.run(
-          `UPDATE irs_updates SET raw_excerpt = ?, content_hash = ?, updated_at = CURRENT_TIMESTAMP, correction_note = COALESCE(correction_note, 'Source page changed since initial fetch — review diff.') WHERE id = ?`,
+          `UPDATE irs_updates SET raw_excerpt=?, content_hash=?, updated_at=CURRENT_TIMESTAMP, correction_note='Source page updated — verify details against IRS.gov link.' WHERE id=?`,
           [excerpt.slice(0, 800), hash, existing.id]
         );
         updated++;
@@ -252,29 +382,25 @@ async function ingestItems(items, { autoPublish = false, actor = 'irs_sync' } = 
       continue;
     }
 
-    // Check title similarity against recent updates to avoid near-duplicate clutter
     if (await isTitleTooSimilar(title)) {
       duplicates++;
       continue;
     }
 
-    const docType = detectDocType(title, excerpt, raw.source_key);
-    const docNumber = raw.doc_number || extractDocNumber(`${title} ${excerpt}`);
-    const taxYear = raw.tax_year || extractTaxYear(`${title} ${excerpt}`);
-    const categories = classifyUpdate(title, excerpt);
-    const affectedGroups = extractAffectedGroups(`${title} ${excerpt}`);
-    const draft = buildStructuredDraft({ title, excerpt }, categories, docType, docNumber, taxYear, affectedGroups);
-
-    // Narrow auto-publish only if explicitly enabled AND simple factual official announcement
-    const canAutoPublish = autoPublish && ['News Release', 'Tax Tip', 'IRB Bulletin'].includes(docType);
-    const status = canAutoPublish ? 'published' : 'pending_review';
+    // Strict gate: publish automatically ONLY when every verification check passes
+    const shouldPublish = validation.passed && autoPublish;
+    const status = shouldPublish ? 'published' : (validation.passed ? 'pending_review' : 'validation_failed');
+    const valStatus = validation.passed ? 'passed' : 'failed';
+    const valNotes = JSON.stringify(validation.passed ? validation.checks : validation.failures);
+    const nextRetry = !validation.passed ? new Date(Date.now() + 6 * 3600000).toISOString() : null;
 
     await db.run(
       `INSERT INTO irs_updates (
         source_key, source_identifier, canonical_url, title, doc_type, doc_number,
         tax_year, official_date, affected_groups, categories_json, raw_excerpt,
-        draft_summary, what_changed, action_required, uncertainties, content_hash, status
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        draft_summary, what_changed, action_required, uncertainties, content_hash,
+        status, validation_status, validation_notes, retry_count, next_retry_at, auto_published
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         raw.source_key || 'irs_newswire',
         raw.source_identifier || docNumber || canonical.split('/').pop(),
@@ -292,20 +418,30 @@ async function ingestItems(items, { autoPublish = false, actor = 'irs_sync' } = 
         draft.actionRequired,
         draft.uncertainties,
         hash,
-        status
+        status,
+        valStatus,
+        valNotes,
+        validation.passed ? 0 : 1,
+        nextRetry,
+        shouldPublish ? 1 : 0
       ]
     );
-    inserted++;
+
+    if (shouldPublish) {
+      published++;
+    } else if (!validation.passed) {
+      validationFailed++;
+      await logAudit(actor, 'irs_validation_failed', 'irs_updates', canonical, validation.failures.join('; ').slice(0, 400));
+    }
   }
 
-  if (inserted > 0 || updated > 0) {
-    await logAudit(actor, 'irs_ingest', 'irs_updates', '', `inserted=${inserted}, updated=${updated}, dup=${duplicates}, skipped=${skipped}`);
+  if (published > 0 || updated > 0 || validationFailed > 0) {
+    await logAudit(actor, 'irs_ingest_summary', 'irs_updates', '', `published=${published}, failed=${validationFailed}, updated=${updated}, dup=${duplicates}, skipped=${skipped}`);
   }
-  return { fetched, inserted, duplicates, updated, skipped };
+  return { fetched, inserted: published, published, validationFailed, duplicates, updated, skipped };
 }
 
 async function runSyncJob({ triggerType = 'manual', actor = 'system' } = {}) {
-  // Respect database kill switch for scheduled runs
   if (triggerType === 'scheduled') {
     const sw = await db.get(`SELECT value FROM settings WHERE key = 'irs_sync_enabled'`);
     if (!sw || sw.value !== '1') {
@@ -314,7 +450,8 @@ async function runSyncJob({ triggerType = 'manual', actor = 'system' } = {}) {
   }
 
   const autoPubRow = await db.get(`SELECT value FROM settings WHERE key = 'irs_auto_publish'`);
-  const autoPublish = autoPubRow && autoPubRow.value === '1';
+  // Auto-publish ON by default when all validation checks pass; kill switch can turn it off
+  const autoPublish = !autoPubRow || autoPubRow.value !== '0';
 
   const jobRes = await db.run(
     `INSERT INTO irs_sync_jobs (trigger_type, status) VALUES (?, 'running')`,
@@ -322,7 +459,7 @@ async function runSyncJob({ triggerType = 'manual', actor = 'system' } = {}) {
   );
   const jobId = jobRes.lastInsertRowid;
 
-  let totalFetched = 0, totalNew = 0, totalDup = 0, totalFailed = 0;
+  let totalFetched = 0, totalPublished = 0, totalDup = 0, totalFailed = 0;
   const errors = [];
 
   const sources = await db.all(`SELECT * FROM irs_sources WHERE source_type = 'public_page' AND enabled = 1`);
@@ -335,28 +472,28 @@ async function runSyncJob({ triggerType = 'manual', actor = 'system' } = {}) {
       const parsed = parseIrsListingHtml(html, s.source_key);
       const res = await ingestItems(parsed, { autoPublish, actor });
       totalFetched += res.fetched;
-      totalNew += res.inserted;
+      totalPublished += res.published;
       totalDup += res.duplicates;
+      totalFailed += res.validationFailed;
       await db.run(
         `UPDATE irs_sources SET last_success_at = CURRENT_TIMESTAMP, last_error = NULL, items_discovered = items_discovered + ? WHERE id = ?`,
-        [res.inserted, s.id]
+        [res.published, s.id]
       );
     } catch (err) {
       totalFailed++;
-      const msg = `${s.source_key}: ${err.message}`;
-      errors.push(msg);
+      errors.push(`${s.source_key}: ${err.message}`);
       await db.run(`UPDATE irs_sources SET last_error = ? WHERE id = ?`, [String(err.message).slice(0, 400), s.id]);
     }
   }
 
-  const finalStatus = totalFailed > 0 && totalNew === 0 && totalDup === 0 ? 'failed' : (totalFailed > 0 ? 'partial' : 'success');
+  const finalStatus = errors.length > 0 && totalPublished === 0 && totalDup === 0 ? 'failed' : (errors.length > 0 || totalFailed > 0 ? 'partial' : 'success');
   await db.run(
     `UPDATE irs_sync_jobs SET status = ?, fetched_count = ?, new_count = ?, dup_count = ?, failed_count = ?, error_message = ?, finished_at = CURRENT_TIMESTAMP WHERE id = ?`,
-    [finalStatus, totalFetched, totalNew, totalDup, totalFailed, errors.join(' | ').slice(0, 600), jobId]
+    [finalStatus, totalFetched, totalPublished, totalDup, totalFailed, errors.join(' | ').slice(0, 600), jobId]
   );
-  await logAudit(actor, 'irs_sync_run', 'irs_sync_jobs', jobId, `${finalStatus}: fetched=${totalFetched}, new=${totalNew}, dup=${totalDup}, failed=${totalFailed}`);
+  await logAudit(actor, 'irs_sync_run', 'irs_sync_jobs', jobId, `${finalStatus}: fetched=${totalFetched}, published=${totalPublished}, dup=${totalDup}, failed=${totalFailed}`);
 
-  return { jobId, status: finalStatus, fetched: totalFetched, newCount: totalNew, duplicates: totalDup, failed: totalFailed, errors };
+  return { jobId, status: finalStatus, fetched: totalFetched, newCount: totalPublished, published: totalPublished, duplicates: totalDup, failed: totalFailed, errors };
 }
 
 let schedulerHandle = null;
@@ -374,11 +511,14 @@ function startIrsScheduler(intervalHours = 6) {
 module.exports = {
   runSyncJob,
   ingestItems,
+  validateIrsCandidate,
   parseIrsListingHtml,
   classifyUpdate,
   detectDocType,
   extractDocNumber,
   extractTaxYear,
+  parseOfficialDate,
+  extractNumericTokens,
   normalizeUrl,
   stripHtml,
   startIrsScheduler

@@ -52,7 +52,7 @@
           <% if (u.doc_number) { %><span class="cat-badge blue"><%= u.doc_number %></span><% } %>
           <% if (u.tax_year) { %><span style="font-size:0.75rem;font-weight:700;color:var(--ink-muted);">Tax Year <%= u.tax_year %></span><% } %>
           <span style="font-size:0.75rem;color:var(--ink-subtle);"><%= u.official_date || '' %></span>
-          <% if (u.reviewed_at) { %><span class="ea-badge">✓ Reviewed <%= new Date(u.reviewed_at).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) %></span><% } %>
+          <% if (u.auto_published) { %><span class="ea-badge">⚡ Auto-Verified &amp; Published</span><% } else if (u.reviewed_at) { %><span class="ea-badge">✓ Reviewed <%= new Date(u.reviewed_at).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) %></span><% } %>
         </div>
         <h2 style="font-family:var(--font-serif);font-size:1.25rem;font-weight:700;color:var(--ink);margin-bottom:0.45rem;"><%= u.title %></h2>
         <p style="font-size:0.92rem;color:var(--ink-body);line-height:1.58;margin-bottom:0.65rem;"><%= u.draft_summary %></p>

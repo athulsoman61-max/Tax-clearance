@@ -115,7 +115,10 @@ router.post('/irs/ingest-email', async (req, res) => {
   try {
     const { ingestItems } = require('../services/irs-ingestion');
     const items = Array.isArray(req.body.items) ? req.body.items : [req.body];
-    const result = await ingestItems(items, { autoPublish: false, actor: 'email_webhook' });
+    // Respect admin kill switch: if irs_auto_publish explicitly set to '0', hold instead of publishing
+    const autoPubRow = await db.get(`SELECT value FROM settings WHERE key = 'irs_auto_publish'`);
+    const autoPublish = !autoPubRow || autoPubRow.value !== '0';
+    const result = await ingestItems(items, { autoPublish, actor: 'email_webhook' });
     return res.json({ ok: true, ...result });
   } catch (err) {
     console.error('IRS email ingest error:', err.message);

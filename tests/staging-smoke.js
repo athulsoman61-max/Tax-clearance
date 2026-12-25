@@ -40,7 +40,7 @@ async function run() {
     ['/deadlines', 200, h => h.includes('resetChecklistBtn')],
     ['/privacy', 200, h => h.includes('Privacy Policy') && h.includes('browser')],
     ['/terms', 200, h => h.includes('not affiliated with')],
-    ['/editorial-policy', 200, h => h.includes('draft-and-review')],
+    ['/editorial-policy', 200, h => h.includes('verification rules') && h.includes('validation failures')],
     ['/affiliate-disclosure', 200, h => h.includes('Editorial Independence')],
     ['/api/tax-rules', 200, h => h.includes('2026') && h.includes('2027') && h.includes('40400')],
     ['/ads.txt', 404, () => true],

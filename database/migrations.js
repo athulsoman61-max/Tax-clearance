@@ -143,6 +143,13 @@ async function runMigrations() {
   await safeAlter(`ALTER TABLE newsletter ADD COLUMN consent_at DATETIME`);
   await safeAlter(`ALTER TABLE newsletter ADD COLUMN source TEXT`);
 
+  // Safely add validation & auto-publish tracking columns to irs_updates
+  await safeAlter(`ALTER TABLE irs_updates ADD COLUMN validation_status TEXT DEFAULT 'pending'`);
+  await safeAlter(`ALTER TABLE irs_updates ADD COLUMN validation_notes TEXT`);
+  await safeAlter(`ALTER TABLE irs_updates ADD COLUMN retry_count INTEGER DEFAULT 0`);
+  await safeAlter(`ALTER TABLE irs_updates ADD COLUMN next_retry_at DATETIME`);
+  await safeAlter(`ALTER TABLE irs_updates ADD COLUMN auto_published INTEGER DEFAULT 0`);
+
   // Ensure default IRS source rows exist without overwriting admin toggles
   for (const s of OFFICIAL_IRS_SOURCES) {
     await db.run(
@@ -151,12 +158,12 @@ async function runMigrations() {
     );
   }
 
-  // Ensure default kill-switch setting exists (disabled auto-sync until admin turns it on)
+  // Ensure default kill-switch setting exists; auto-publish ON for strictly validated items
   await db.run(
     `INSERT OR IGNORE INTO settings (key, value) VALUES ('irs_sync_enabled', '0')`
   );
   await db.run(
-    `INSERT OR IGNORE INTO settings (key, value) VALUES ('irs_auto_publish', '0')`
+    `INSERT OR IGNORE INTO settings (key, value) VALUES ('irs_auto_publish', '1')`
   );
 }
 

@@ -846,9 +846,10 @@ router.get('/irs-updates', authMiddleware, async (req, res, next) => {
       db.all(`SELECT * FROM irs_sync_jobs ORDER BY started_at DESC LIMIT 12`),
       db.all(`SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT 20`),
       db.get(`SELECT
-        SUM(CASE WHEN status = 'pending_review' THEN 1 ELSE 0 END) as pending,
         SUM(CASE WHEN status = 'published' THEN 1 ELSE 0 END) as published,
-        SUM(CASE WHEN status = 'rejected' THEN 1 ELSE 0 END) as rejected,
+        SUM(CASE WHEN status = 'validation_failed' THEN 1 ELSE 0 END) as failed,
+        SUM(CASE WHEN status = 'unpublished' OR status = 'rejected' THEN 1 ELSE 0 END) as unpublished,
+        SUM(CASE WHEN auto_published = 1 AND status = 'published' THEN 1 ELSE 0 END) as autoPublished,
         COUNT(*) as total
         FROM irs_updates`)
     ]);
@@ -859,12 +860,12 @@ router.get('/irs-updates', authMiddleware, async (req, res, next) => {
       updates,
       jobs,
       auditLogs,
-      counts: countsRow || { pending: 0, published: 0, rejected: 0, total: 0 },
+      counts: countsRow || { published: 0, failed: 0, unpublished: 0, autoPublished: 0, total: 0 },
       statusFilter,
       syncEnabled: settings.irs_sync_enabled === '1',
-      autoPublish: settings.irs_auto_publish === '1',
+      autoPublish: settings.irs_auto_publish !== '0',
       msg: req.query.msg || '',
-      title: 'IRS Updates Automation | Tax Clearance Admin',
+      title: 'IRS Updates Monitor | Tax Clearance Admin',
       admin: req.admin
     });
   } catch (err) {
@@ -876,7 +877,7 @@ router.post('/irs-updates/sync', authMiddleware, async (req, res, next) => {
   try {
     const { runSyncJob } = require('../services/irs-ingestion');
     const result = await runSyncJob({ triggerType: 'manual', actor: req.admin.username });
-    res.redirect(`/admin/irs-updates?msg=${encodeURIComponent(`Sync ${result.status}: ${result.newCount} new, ${result.duplicates} duplicates, ${result.failed} failed`)}`);
+    res.redirect(`/admin/irs-updates?msg=${encodeURIComponent(`Sync ${result.status}: ${result.published} auto-published, ${result.duplicates} duplicates, ${result.failed} validation/fetch failures`)}`);
   } catch (err) {
     next(err);
   }
@@ -892,7 +893,7 @@ router.post('/irs-updates/toggle-sync', authMiddleware, async (req, res, next) =
     const { clearSettingsCache } = require('../database/db');
     clearSettingsCache();
     await logAudit(req.admin.username, 'irs_settings_toggle', 'settings', 'irs_sync', `sync=${nextVal}, autoPublish=${nextAuto}`);
-    res.redirect('/admin/irs-updates?msg=' + encodeURIComponent(`Updated: Auto-sync ${nextVal === '1' ? 'ENABLED' : 'PAUSED'}, Auto-publish ${nextAuto === '1' ? 'ON' : 'OFF (draft & review)'}`));
+    res.redirect('/admin/irs-updates?msg=' + encodeURIComponent(`Controls saved: Scheduled Sync ${nextVal === '1' ? 'ON' : 'PAUSED'}, Validation-Gated Auto-Publish ${nextAuto === '1' ? 'ON' : 'OFF'}`));
   } catch (err) {
     next(err);
   }
@@ -902,28 +903,39 @@ router.post('/irs-updates/:id/action', authMiddleware, async (req, res, next) =>
   try {
     const { logAudit } = require('../database/migrations');
     const id = parseInt(req.params.id, 10);
-    const { action, draft_summary, what_changed, action_required, correction_note } = req.body;
+    const { action, draft_summary, action_required, correction_note } = req.body;
     const item = await db.get(`SELECT * FROM irs_updates WHERE id = ?`, [id]);
     if (!item) return res.redirect('/admin/irs-updates?msg=Item+not+found');
 
-    if (action === 'publish' || action === 'approve') {
+    if (action === 'unpublish') {
       await db.run(
-        `UPDATE irs_updates SET status = 'published', draft_summary = COALESCE(?, draft_summary), what_changed = COALESCE(?, what_changed), action_required = COALESCE(?, action_required), correction_note = ?, reviewed_by = ?, reviewed_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
-        [draft_summary || null, what_changed || null, action_required || null, correction_note || item.correction_note || null, req.admin.username, id]
+        `UPDATE irs_updates SET status = 'unpublished', correction_note = ?, reviewed_by = ?, reviewed_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+        [correction_note || item.correction_note || 'Unpublished by admin', req.admin.username, id]
       );
-      await logAudit(req.admin.username, 'irs_update_published', 'irs_updates', id, item.title);
-    } else if (action === 'reject') {
+      await logAudit(req.admin.username, 'irs_update_unpublished', 'irs_updates', id, item.title);
+    } else if (action === 'republish' || action === 'publish') {
       await db.run(
-        `UPDATE irs_updates SET status = 'rejected', correction_note = ?, reviewed_by = ?, reviewed_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
-        [correction_note || item.correction_note || null, req.admin.username, id]
+        `UPDATE irs_updates SET status = 'published', draft_summary = COALESCE(?, draft_summary), action_required = COALESCE(?, action_required), correction_note = ?, reviewed_by = ?, reviewed_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+        [draft_summary || null, action_required || null, correction_note || item.correction_note || null, req.admin.username, id]
       );
-      await logAudit(req.admin.username, 'irs_update_rejected', 'irs_updates', id, item.title);
+      await logAudit(req.admin.username, 'irs_update_published_manual', 'irs_updates', id, item.title);
+    } else if (action === 'revalidate') {
+      const { ingestItems } = require('../services/irs-ingestion');
+      await ingestItems([{
+        source_key: item.source_key,
+        canonical_url: item.canonical_url,
+        title: item.title,
+        excerpt: item.raw_excerpt,
+        official_date: item.official_date,
+        tax_year: item.tax_year,
+        doc_number: item.doc_number
+      }], { autoPublish: true, actor: req.admin.username });
     } else if (action === 'save') {
       await db.run(
-        `UPDATE irs_updates SET draft_summary = ?, what_changed = ?, action_required = ?, correction_note = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
-        [draft_summary || item.draft_summary, what_changed || item.what_changed, action_required || item.action_required, correction_note || '', id]
+        `UPDATE irs_updates SET draft_summary = ?, action_required = ?, correction_note = ?, reviewed_by = ?, reviewed_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+        [draft_summary || item.draft_summary, action_required || item.action_required, correction_note || '', req.admin.username, id]
       );
-      await logAudit(req.admin.username, 'irs_update_edited', 'irs_updates', id, item.title);
+      await logAudit(req.admin.username, 'irs_update_corrected', 'irs_updates', id, item.title);
     }
     res.redirect('/admin/irs-updates?msg=' + encodeURIComponent(`Update #${id}: ${action} completed`));
   } catch (err) {

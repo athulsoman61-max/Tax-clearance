@@ -23,11 +23,13 @@ const {
   normalizeUrl,
   stripHtml,
   parseIrsListingHtml,
+  validateIrsCandidate,
   ingestItems
 } = require('../services/irs-ingestion');
 
 const { initializeDatabase } = require('../database/db');
 const { runMigrations } = require('../database/migrations');
+const { db } = require('../database/db-turso');
 
 let passed = 0;
 let failed = 0;
@@ -126,19 +128,148 @@ async function test(name, fn) {
     assert.strictEqual(items[0].canonical_url, 'https://www.irs.gov/newsroom/irs-announces-2027-filing-season-opening-dates');
   });
 
-  console.log('\n── 3. Database Migration & Idempotent Fixture Ingestion Tests ──');
+  console.log('\n── 3. Database Migration, Validation Gate, Auto-Publish & Retry Tests ──');
   await initializeDatabase();
   await runMigrations();
-  const fixturePath = path.join(__dirname, 'fixtures/irs-sample.json');
-  const fixture = JSON.parse(fs.readFileSync(fixturePath, 'utf8'));
 
-  await test('ingestItems inserts fixture into pending_review and deduplicates repeat runs', async () => {
-    const first = await ingestItems(fixture, { autoPublish: false, actor: 'test_suite' });
-    const second = await ingestItems(fixture, { autoPublish: false, actor: 'test_suite' });
-    assert.ok(first.inserted >= 0);
-    assert.strictEqual(second.inserted, 0);
-    assert.ok(second.duplicates >= fixture.length);
+  // Clean synthetic test URLs so test run is deterministic every time
+  const testUrls = [
+    'https://www.irs.gov/newsroom/test-auto-publish-valid-2026',
+    'https://www.irs.gov/newsroom/test-missing-date-retry-2026',
+    'https://www.irs.gov/newsroom/test-ambiguous-status-2026',
+    'https://www.irs.gov/newsroom/test-proposed-distinction-2026'
+  ];
+  for (const u of testUrls) {
+    await db.run(`DELETE FROM irs_updates WHERE canonical_url = ?`, [u]);
+  }
+
+  await test('valid IRS update passes ALL checks and auto-publishes without manual approval', async () => {
+    const res = await ingestItems([{
+      source_key: 'irs_newswire',
+      canonical_url: testUrls[0],
+      title: 'IRS announces tax year 2026 standard deduction update (IR-2026-200)',
+      official_date: 'November 10, 2026',
+      excerpt: 'IR-2026-200 — Official inflation adjustment notice covering tax year 2026 standard deduction thresholds for individuals and families.'
+    }], { autoPublish: true, actor: 'test_suite' });
+    assert.strictEqual(res.published, 1);
+    const row = await db.get(`SELECT * FROM irs_updates WHERE canonical_url = ?`, [testUrls[0]]);
+    assert.strictEqual(row.status, 'published');
+    assert.strictEqual(row.auto_published, 1);
+    assert.strictEqual(row.validation_status, 'passed');
   });
+
+  await test('duplicate auto-published URL is skipped on repeat sync', async () => {
+    const res = await ingestItems([{
+      source_key: 'irs_newswire',
+      canonical_url: testUrls[0],
+      title: 'IRS announces tax year 2026 standard deduction update (IR-2026-200)',
+      official_date: 'November 10, 2026',
+      excerpt: 'IR-2026-200 — Official inflation adjustment notice covering tax year 2026 standard deduction thresholds for individuals and families.'
+    }], { autoPublish: true, actor: 'test_suite' });
+    assert.strictEqual(res.published, 0);
+    assert.strictEqual(res.duplicates, 1);
+  });
+
+  await test('missing official date fails validation, is NOT published, and auto-publishes on valid retry', async () => {
+    const bad = await ingestItems([{
+      source_key: 'irs_tax_tips',
+      canonical_url: testUrls[1],
+      title: 'IRS Tax Tip 2026-99: Keep receipts for business mileage deductions',
+      official_date: '',
+      excerpt: 'IRS Tax Tip 2026-99 reminds self-employed taxpayers to keep contemporaneous mileage logs for tax year 2026.'
+    }], { autoPublish: true, actor: 'test_suite' });
+    assert.strictEqual(bad.published, 0);
+    assert.strictEqual(bad.validationFailed, 1);
+    const held = await db.get(`SELECT * FROM irs_updates WHERE canonical_url = ?`, [testUrls[1]]);
+    assert.strictEqual(held.status, 'validation_failed');
+    assert.strictEqual(held.auto_published, 0);
+    assert.ok(held.validation_notes.includes('official_date'));
+
+    // Retry with verified date -> auto-publishes automatically!
+    const retry = await ingestItems([{
+      source_key: 'irs_tax_tips',
+      canonical_url: testUrls[1],
+      title: 'IRS Tax Tip 2026-99: Keep receipts for business mileage deductions',
+      official_date: 'December 15, 2026',
+      excerpt: 'IRS Tax Tip 2026-99 reminds self-employed taxpayers to keep contemporaneous mileage logs for tax year 2026.'
+    }], { autoPublish: true, actor: 'test_suite' });
+    assert.strictEqual(retry.published, 1);
+    const fixed = await db.get(`SELECT * FROM irs_updates WHERE canonical_url = ?`, [testUrls[1]]);
+    assert.strictEqual(fixed.status, 'published');
+    assert.strictEqual(fixed.auto_published, 1);
+  });
+
+  await test('ambiguous conflicting status (proposed + final regulation) is blocked from publishing', async () => {
+    const res = await ingestItems([{
+      source_key: 'irs_guidewire',
+      canonical_url: testUrls[2],
+      title: 'Proposed regulation and final regulation update on Form 1099-DA',
+      official_date: 'November 20, 2026',
+      excerpt: 'Treasury issued a proposed regulation alongside a final regulation for broker reporting in tax year 2026.'
+    }], { autoPublish: true, actor: 'test_suite' });
+    assert.strictEqual(res.published, 0);
+    assert.strictEqual(res.validationFailed, 1);
+    const row = await db.get(`SELECT * FROM irs_updates WHERE canonical_url = ?`, [testUrls[2]]);
+    assert.strictEqual(row.status, 'validation_failed');
+    assert.ok(row.validation_notes.includes('unambiguous_status'));
+  });
+
+  await test('validateIrsCandidate rejects hallucinated numbers and unsupported tax advice', () => {
+    const badNum = validateIrsCandidate({
+      canonicalUrl: testUrls[3],
+      title: 'IRS issues notice on 2026 retirement contributions',
+      excerpt: 'Official IRS update reminding taxpayers of 2026 plan rules.',
+      officialDate: 'December 1, 2026',
+      taxYear: '2026',
+      docNumber: '',
+      docType: 'News Release',
+      draft: { summary: 'Contribution limit increased to $99,999 in 2026.', whatChanged: '', actionRequired: '' }
+    });
+    assert.strictEqual(badNum.passed, false);
+    assert.ok(badNum.failures.some(f => f.startsWith('numbers_verified')));
+
+    const badAdvice = validateIrsCandidate({
+      canonicalUrl: testUrls[3],
+      title: 'IRS issues notice on 2026 retirement contributions',
+      excerpt: 'Official IRS update reminding taxpayers of 2026 plan rules.',
+      officialDate: 'December 1, 2026',
+      taxYear: '2026',
+      docNumber: '',
+      docType: 'News Release',
+      draft: { summary: 'Official 2026 update.', whatChanged: '', actionRequired: 'You are entitled to a guaranteed refund.' }
+    });
+    assert.strictEqual(badAdvice.passed, false);
+    assert.ok(badAdvice.failures.some(f => f.startsWith('no_unsupported_advice')));
+  });
+
+  await test('Proposed Rule auto-publishes clearly distinguished from final law', async () => {
+    const res = await ingestItems([{
+      source_key: 'irs_guidewire',
+      canonical_url: testUrls[3],
+      title: 'Proposed Rule: Digital Asset Cost Basis Reporting for Tax Year 2027',
+      official_date: 'November 18, 2026',
+      excerpt: 'The IRS issued a proposed regulation inviting public comment on digital asset reporting rules for tax year 2027.'
+    }], { autoPublish: true, actor: 'test_suite' });
+    assert.strictEqual(res.published, 1);
+    const row = await db.get(`SELECT * FROM irs_updates WHERE canonical_url = ?`, [testUrls[3]]);
+    assert.strictEqual(row.doc_type, 'Proposed Rule');
+    assert.ok(row.draft_summary.includes('not yet final law'));
+    assert.ok(row.action_required.includes('no immediate filing change required'));
+  });
+
+  await test('non-IRS and insecure HTTP URLs are rejected without publishing', async () => {
+    const res = await ingestItems([
+      { source_key: 'irs_newswire', canonical_url: 'http://www.irs.gov/newsroom/insecure', title: 'Insecure HTTP link test article', official_date: 'December 1, 2026', excerpt: 'Should reject plain HTTP URL.' },
+      { source_key: 'irs_newswire', canonical_url: 'https://fake-irs.example.com/newsroom/spoof', title: 'Spoofed domain test article', official_date: 'December 1, 2026', excerpt: 'Should reject non-irs.gov domain.' }
+    ], { autoPublish: true, actor: 'test_suite' });
+    assert.strictEqual(res.published, 0);
+    assert.strictEqual(res.validationFailed, 2);
+  });
+
+  // Clean synthetic test rows from local dev DB
+  for (const u of testUrls) {
+    await db.run(`DELETE FROM irs_updates WHERE canonical_url = ?`, [u]);
+  }
 
   console.log(`\n── Summary: ${passed} passed, ${failed} failed ──\n`);
   process.exit(failed > 0 ? 1 : 0);

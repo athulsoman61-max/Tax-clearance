@@ -208,7 +208,7 @@ const POLICY_PAGES = {
     updatedAt: 'December 2026',
     html: `<p>Tax Clearance publishes plain-English U.S. tax education grounded in primary official sources.</p>
     <h2>Primary Source Standard</h2><p>Guides and calculator rule tables reference official sources such as IRS Revenue Procedures, Internal Revenue Code sections, IRS Newsroom releases, and enacted federal statutes. Every tax tool clearly displays its tax year, assumptions, and official source links.</p>
-    <h2>Automated IRS Ingestion &amp; Human Review</h2><p>Candidate updates discovered from official public IRS pages enter a <strong>draft-and-review queue</strong> by default. We distinguish clearly between proposed rules, draft forms, court rulings, enacted law, and final guidance.</p>
+    <h2>Automated IRS Ingestion &amp; Strict Verification Gate</h2><p>Updates retrieved from official <strong>IRS.gov</strong> sources are automatically categorized, deduplicated, and checked against deterministic verification rules (official HTTPS source, valid publication date, plausible tax year, verbatim number provenance, unambiguous guidance status, and no unsupported tax advice). Items that pass all checks publish automatically with official source links; ambiguous or incomplete items are held as validation failures and never published automatically. Every item clearly distinguishes proposed rules, draft forms, court decisions, enacted law, and final guidance.</p>
     <h2>Corrections &amp; Updates</h2><p>When the IRS revises guidance or we discover a factual error, we update the affected article or tool table and record a visible update note. Report corrections to <strong>hello@taxclearance.space</strong>.</p>`
   },
   'affiliate-disclosure': {

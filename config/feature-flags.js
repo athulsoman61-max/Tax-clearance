@@ -30,7 +30,9 @@ function getFeatureFlags(settings = {}) {
     },
     irsSync: {
       enabled: boolFlag(process.env.IRS_SYNC_ENABLED, false),
-      autoPublish: boolFlag(process.env.IRS_AUTO_PUBLISH, false), // Default ALWAYS false (draft-and-review)
+      // Auto-publish validated official IRS updates when all verification checks pass.
+      // Ambiguous or failed items are NEVER published and are logged as validation_failed.
+      autoPublish: boolFlag(process.env.IRS_AUTO_PUBLISH, true),
       intervalHours: Math.max(1, Math.min(24, Number(process.env.IRS_SYNC_INTERVAL_HOURS || 6)))
     },
     analytics: {
