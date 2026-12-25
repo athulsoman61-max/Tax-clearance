@@ -34,27 +34,29 @@ async function run() {
   }
 
   const checks = [
-    ['/file-your-own-taxes', 200, h => h.includes('Filing your own taxes? Start here before you file.') && h.includes('diyWizardForm') && h.includes('discontinued')],
-    ['/diy/free-tax-filing-eligibility', 200, h => h.includes('$95,000') && h.includes('FAQPage')],
+    ['/file-your-own-taxes', 200, h => h.includes('Filing your own taxes? Start here before you file.') && h.includes('companionWizard') && h.includes('Build My Free Filing Plan')],
+    ['/my-filing-plan', 200, h => h.includes('noindex, nofollow') && h.includes('fpStageRail') && h.includes('Ask Tax Clearance')],
+    ['/diy/free-tax-filing-eligibility', 200, h => h.includes('$95,000') && h.includes('FAQPage') && h.includes('not guaranteed')],
     ['/diy/how-to-file-w2', 200, h => h.includes('Box 2')],
     ['/diy/w2-and-1099-together', 200, h => h.includes('Schedule C')],
-    ['/diy/estimate-tax-refund', 200, h => h.includes('Refund Formula')],
+    ['/diy/estimate-tax-refund', 200, h => h.includes('Refund Formula') && h.includes('Schedule 1-A')],
     ['/diy/missing-w2', 200, h => h.includes('Form 4852')],
     ['/diy/documents-needed-to-file', 200, h => h.includes('1099-NEC')],
-    ['/diy/form-1040-filing-guide', 200, h => h.includes('about-form-1040')],
+    ['/diy/form-1040-filing-guide', 200, h => h.includes('about-form-1040') && h.includes('Schedule 1-A')],
     ['/diy/common-e-file-rejection-reasons', 200, h => h.includes('IP PIN')],
-    ['/', 200, h => h.includes('7 Free') && h.includes('/file-your-own-taxes')],
+    ['/', 200, h => h.includes('7 Free') && h.includes('/file-your-own-taxes') && h.includes('value="qss"')],
     ['/irs-updates', 200, h => h.includes('Latest Verified IRS Updates')],
-    ['/tools', 200, h => h.includes('panel-gains') && h.includes('panel-credits') && h.includes('data-tax-year="2027"')],
+    ['/tools', 200, h => h.includes('panel-gains') && h.includes('fcIncomeBasis') && h.includes('bcCarLoan') && h.includes('value="qss"')],
     ['/deadlines', 200, h => h.includes('resetChecklistBtn')],
-    ['/privacy', 200, h => h.includes('Privacy Policy') && h.includes('browser')],
-    ['/terms', 200, h => h.includes('not affiliated with')],
+    ['/privacy', 200, h => h.includes('Privacy Policy') && h.includes('Ask Tax Clearance')],
+    ['/terms', 200, h => h.includes('not affiliated with') && h.includes('$19/tax season')],
     ['/editorial-policy', 200, h => h.includes('verification rules') && h.includes('validation failures')],
     ['/affiliate-disclosure', 200, h => h.includes('Editorial Independence')],
-    ['/api/tax-rules', 200, h => h.includes('2026') && h.includes('2027') && h.includes('40400')],
+    ['/api/tax-rules', 200, h => h.includes('2026') && h.includes('2027') && h.includes('form1099NecThreshold') && h.includes('schedule1A') && h.includes('"qss"')],
+    ['/api/pro/entitlement', 200, h => h.includes('"priceSeason":19') && h.includes('"enabled":false')],
     ['/ads.txt', 404, () => true],
-    ['/robots.txt', 200, h => h.includes('Disallow: /admin/') && h.includes('Disallow: /search')],
-    ['/sitemap.xml', 200, h => h.includes('/irs-updates') && h.includes('/tools') && !h.includes('citizenship-work-authorization-question-1')],
+    ['/robots.txt', 200, h => h.includes('Disallow: /admin/') && h.includes('Disallow: /my-filing-plan')],
+    ['/sitemap.xml', 200, h => h.includes('/file-your-own-taxes') && !h.includes('/my-filing-plan') && !h.includes('citizenship-work-authorization-question-1')],
     ['/admin/irs-updates', 302, () => true],
     ['/admin/fix-images', 302, () => true],
     ['/article/irs-draft-2026-form-1040-citizenship-work-authorization-question-1', 301, () => true],
@@ -83,11 +85,28 @@ async function run() {
   console.log(feOk ? '  ✅' : '  ❌', `POST /api/funnel-event (${feOkRes.status}/${feBadRes.status})`);
   if (!feOk) fails++;
 
+  const askRes = await fetch(`${BASE}/api/ask`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: 'I have a W-2 and 1099-NEC', taxYear: 2026 }) });
+  const askJson = await askRes.json();
+  const askOk = askRes.status === 200 && askJson.ok && askJson.mode === 'retrieval_only' && askJson.citations.length > 0;
+  console.log(askOk ? '  ✅' : '  ❌', askRes.status, 'POST /api/ask (grounded retrieval_only)');
+  if (!askOk) fails++;
+
+  const askPiiRes = await fetch(`${BASE}/api/ask`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: 'SSN 123-45-6789 refund?', taxYear: 2026 }) });
+  const askPiiJson = await askPiiRes.json();
+  const askPiiOk = askPiiRes.status === 200 && askPiiJson.code === 'pii_refused' && !JSON.stringify(askPiiJson).includes('123-45-6789');
+  console.log(askPiiOk ? '  ✅' : '  ❌', askPiiRes.status, 'POST /api/ask (PII refused without echo)');
+  if (!askPiiOk) fails++;
+
+  const proRes = await fetch(`${BASE}/api/pro/checkout-stub`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ planYear: 2026 }) });
+  const proOk = proRes.status === 503;
+  console.log(proOk ? '  ✅' : '  ❌', proRes.status, 'POST /api/pro/checkout-stub (disabled by default)');
+  if (!proOk) fails++;
+
   const hasPassLeak = /TaxClearance2024/.test(out);
   console.log(!hasPassLeak ? '  ✅' : '  ❌', 'No plaintext admin password leaked in stdout');
   if (hasPassLeak) fails++;
 
-  console.log(`\nSmoke Test Summary: ${checks.length + 3 - fails} passed, ${fails} failed`);
+  console.log(`\nSmoke Test Summary: ${checks.length + 6 - fails} passed, ${fails} failed`);
   srv.kill();
   process.exit(fails > 0 ? 1 : 0);
 }

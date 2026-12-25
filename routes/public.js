@@ -226,26 +226,53 @@ router.get('/irs-updates', async (req, res, next) => {
   }
 });
 
+// --- PERSISTENT 6-STAGE FILING DASHBOARD (LOCAL-FIRST, NOINDEX) ---
+router.get('/my-filing-plan', async (req, res, next) => {
+  try {
+    const diy = require('../config/diy-filing');
+    const { TAX_RULES } = require('../config/tax-rules');
+    const { getFeatureFlags } = require('../config/feature-flags');
+    const [settings, categories] = await Promise.all([getAllSettings(), getCategories()]);
+    const flags = getFeatureFlags(settings);
+    res.render('filing-plan', {
+      rules: diy.FILING_SEASON_RULES,
+      software: diy.SOFTWARE_COMPARISON,
+      taxRules: TAX_RULES,
+      proFlag: flags.pro,
+      assistantMode: flags.assistant.mode,
+      categories: (categories || []).filter(c => (c.article_count || 0) > 0),
+      settings,
+      page: 'filing-plan',
+      title: 'My Filing Plan — Tax Clearance Companion',
+      description: 'Personal browser-saved U.S. tax filing preparation checklist, estimator, software chooser, and IRS-sourced assistant.'
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // --- TRUST, LEGAL & DISCLOSURE PAGES (Brand-Level, Zero Personal Info) ---
 const POLICY_PAGES = {
   privacy: {
     eyebrow: 'Legal & Privacy',
     heading: 'Privacy Policy',
-    updatedAt: 'December 2026',
+    updatedAt: 'December 26, 2026',
     html: `<p>Tax Clearance ("we", "our") respects your privacy. This policy explains what limited data is collected when you visit <strong>taxclearance.space</strong>.</p>
-    <h2>1. Tax Calculator Privacy</h2><p>All tax calculators and the IRS Notice Decoder run <strong>directly in your browser</strong>. We do not collect, store, or transmit your income figures, filing status, Social Security number, tax returns, or documents.</p>
-    <h2>2. Email &amp; Contact Submissions</h2><p>If you subscribe to the weekly digest or submit a question via our contact form, we store your email address and message solely to deliver the requested communication. Every newsletter includes a one-click unsubscribe link.</p>
-    <h2>3. Analytics &amp; Advertising</h2><p>Privacy-conscious analytics and advertising scripts are loaded only when configured by the site administrator and in accordance with applicable privacy laws. We do not sell personal information.</p>
-    <h2>4. Data Requests</h2><p>To request deletion of a newsletter subscription or inquiry, email <strong>hello@taxclearance.space</strong> using the subject line "Privacy Request".</p>`
+    <h2>1. Tax Calculator &amp; Filing Plan Privacy</h2><p>All tax calculators, the 6-stage Filing Plan checklist, and the IRS Notice Decoder run <strong>directly in your browser</strong> using local storage. We do not collect, store, or transmit your income figures, filing status, Social Security number, EIN, IP PIN, bank account numbers, tax returns, or uploaded documents.</p>
+    <h2>2. Ask Tax Clearance Assistant</h2><p>Questions sent to Ask Tax Clearance are screened for sensitive identifiers (such as SSNs, EINs, IP PINs, and bank/routing numbers). If detected, the question is refused without echoing or logging it. We never store raw tax queries.</p>
+    <h2>3. Email &amp; Contact Submissions</h2><p>If you subscribe to the weekly digest or submit a question via our contact form, we store your email address and message solely to deliver the requested communication. Every newsletter includes a one-click unsubscribe link.</p>
+    <h2>4. Analytics &amp; Advertising</h2><p>Aggregate, cookie-free funnel events (e.g., anonymous button counts without tax inputs or IP addresses) help us improve usability. Advertising and third-party analytics load only when explicitly configured. We do not sell personal information.</p>
+    <h2>5. Data Requests</h2><p>To request deletion of a newsletter subscription or inquiry, email <strong>hello@taxclearance.space</strong> using the subject line "Privacy Request".</p>`
   },
   terms: {
     eyebrow: 'Legal & Privacy',
     heading: 'Terms of Use',
-    updatedAt: 'December 2026',
+    updatedAt: 'December 26, 2026',
     html: `<p>By using <strong>taxclearance.space</strong>, you agree to these Terms of Use.</p>
-    <h2>Educational Purpose Only</h2><p>All guides, tools, calculators, deadlines, and Q&amp;A discussions are provided strictly for <strong>general educational and informational purposes</strong>. Nothing on this site constitutes individualized legal, tax, accounting, or investment advice, and using this site does not create a professional-client relationship.</p>
-    <h2>No IRS Affiliation</h2><p>Tax Clearance is an independent publication. We are <strong>not affiliated with, endorsed by, or operated by</strong> the Internal Revenue Service (IRS) or the U.S. Department of the Treasury.</p>
-    <h2>Accuracy &amp; Verification</h2><p>Tax rules change frequently. Always verify final figures, deadlines, and filing requirements against official IRS.gov publications or a licensed tax professional (Enrolled Agent, CPA, or tax attorney).</p>`
+    <h2>Educational Purpose Only</h2><p>All guides, tools, calculators, checklists, deadlines, Ask Tax Clearance responses, and Q&amp;A discussions are provided strictly for <strong>general educational and informational purposes</strong>. Nothing on this site constitutes individualized legal, tax, accounting, or investment advice, and using this site does not create a professional-client relationship.</p>
+    <h2>No IRS Affiliation &amp; No Return Filing</h2><p>Tax Clearance is an independent publication. We are <strong>not affiliated with, endorsed by, or operated by</strong> the Internal Revenue Service (IRS) or the U.S. Department of the Treasury. We do not prepare, transmit, or verify IRS tax returns. “Preparation checklist complete” indicates only that your personal checklist items were marked complete.</p>
+    <h2>Assistant &amp; AI Limitations</h2><p>Ask Tax Clearance retrieves information from verified local IRS-sourced references (operating in retrieval-only mode unless an optional external synthesis provider is explicitly enabled). Always confirm dates, dollar limits, and filing requirements against official IRS.gov publications or a licensed tax professional (Enrolled Agent, CPA, or tax attorney).</p>
+    <h2>Optional Season Pass ($19/tax season)</h2><p>All core calculators, guides, checklists, and IRS-sourced guidance remain free. If the optional Season Pass upgrade is enabled in the future, it is billed as a <strong>one-time $19 payment per tax season with no automatic renewal</strong>. No live billing is active in sandbox preview mode.</p>`
   },
   'editorial-policy': {
     eyebrow: 'Editorial Standards',
@@ -790,7 +817,7 @@ router.get('/rss.xml', async (req, res, next) => {
 router.get('/robots.txt', (req, res) => {
   const siteUrl = (process.env.SITE_URL || (req.protocol + '://' + req.get('host'))).replace(/\/+$/, '');
   res.set('Content-Type', 'text/plain');
-  res.send(`User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /api/\nDisallow: /login\nDisallow: /register\nDisallow: /search\nDisallow: /newsletter/unsubscribe\nSitemap: ${siteUrl}/sitemap.xml\nSitemap: ${siteUrl}/rss.xml\n`);
+  res.send(`User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /api/\nDisallow: /login\nDisallow: /register\nDisallow: /search\nDisallow: /my-filing-plan\nDisallow: /newsletter/unsubscribe\nSitemap: ${siteUrl}/sitemap.xml\nSitemap: ${siteUrl}/rss.xml\n`);
 });
 
 
