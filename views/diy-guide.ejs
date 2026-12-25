@@ -1,0 +1,73 @@
+<%- include('partials/head') %>
+<%- include('partials/navbar') %>
+
+<%
+  const rawSiteUrl = (locals.siteUrl || process.env.SITE_URL || 'https://www.taxclearance.space').replace(/\/+$/, '');
+  const siteUrl = rawSiteUrl.replace('://taxclearance.space', '://www.taxclearance.space');
+  const faqSchema = (guide.faq && guide.faq.length) ? {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": guide.faq.map(f => ({ "@type": "Question", "name": f.q, "acceptedAnswer": { "@type": "Answer", "text": f.a } }))
+  } : null;
+  const bcSchema = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Home", "item": siteUrl },
+      { "@type": "ListItem", "position": 2, "name": "File Your Own Taxes", "item": siteUrl + "/file-your-own-taxes" },
+      { "@type": "ListItem", "position": 3, "name": guide.title }
+    ]
+  };
+%>
+<script type="application/ld+json"><%- JSON.stringify(bcSchema) %></script>
+<% if (faqSchema) { %><script type="application/ld+json"><%- JSON.stringify(faqSchema) %></script><% } %>
+
+<section class="page-hero">
+  <div class="container-narrow">
+    <nav class="breadcrumb">
+      <a href="/">Home</a><span>›</span>
+      <a href="/file-your-own-taxes">File Your Own Taxes</a><span>›</span>
+      <span><%= guide.eyebrow %></span>
+    </nav>
+    <span class="cat-badge amber" style="margin-bottom:0.65rem;"><%= guide.eyebrow %></span>
+    <h1 class="page-hero-title"><%= guide.title %></h1>
+    <p class="page-hero-desc"><%= guide.summary %></p>
+    <div style="margin-top:1.25rem;display:flex;gap:0.65rem;flex-wrap:wrap;">
+      <a href="<%= guide.toolLink %>" class="btn btn-primary"><%= guide.toolLabel %></a>
+      <a href="/file-your-own-taxes#wizard" class="btn btn-secondary">Filing Readiness Wizard</a>
+    </div>
+  </div>
+</section>
+
+<section class="page-section">
+  <div class="container-narrow">
+    <div class="card article-prose" style="max-width:100%;">
+      <% guide.sections.forEach(s => { %>
+        <h2><%= s.heading %></h2>
+        <%- s.body %>
+      <% }); %>
+
+      <% if (guide.faq && guide.faq.length > 0) { %>
+        <h2>Quick FAQ</h2>
+        <% guide.faq.forEach(f => { %>
+          <h3><%= f.q %></h3>
+          <p><%= f.a %></p>
+        <% }); %>
+      <% } %>
+
+      <hr>
+      <p class="small text-muted"><em>Educational guidance only — Tax Clearance is an independent platform, not the IRS or a tax filing software provider. Always confirm current-year filing rules at <a href="https://www.irs.gov/e-file-do-your-taxes-for-free" target="_blank" rel="noopener">IRS.gov</a>.</em></p>
+    </div>
+
+    <div class="card" style="margin-top:2rem;background:var(--surface-tint);border-color:rgba(15,76,69,0.2);">
+      <h2 style="font-size:1.15rem;font-weight:800;color:var(--ink);margin-bottom:0.75rem;">Continue Your DIY Tax Filing Plan</h2>
+      <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+        <% allGuides.filter(g => g.slug !== guide.slug).slice(0, 5).forEach(g => { %>
+        <a href="/diy/<%= g.slug %>" class="search-chip"><%= g.eyebrow %>: <%= g.title.split(':')[0].slice(0, 36) %> →</a>
+        <% }); %>
+      </div>
+    </div>
+  </div>
+</section>
+
+<%- include('partials/footer') %>

@@ -143,4 +143,30 @@ router.post('/pro-interest', createRateLimiter({ windowMs: 15 * 60 * 1000, max: 
   }
 });
 
+// ─── Privacy-Respecting Anonymous Funnel Event Tracking (Zero PII) ──
+const ALLOWED_FUNNEL_EVENTS = new Set([
+  'diy_hub_view',
+  'wizard_complete',
+  'refund_est_used',
+  'software_filter',
+  'software_link_click',
+  'guide_to_tool',
+  'checklist_print',
+  'newsletter_cta_click'
+]);
+router.post('/funnel-event', createRateLimiter({ windowMs: 5 * 60 * 1000, max: 60 }), async (req, res) => {
+  const eventName = String(req.body.event || '').trim();
+  const context = String(req.body.context || '').trim().replace(/[^a-zA-Z0-9_\-:\/]/g, '').slice(0, 64);
+  if (!ALLOWED_FUNNEL_EVENTS.has(eventName)) {
+    return res.status(400).json({ ok: false });
+  }
+  try {
+    // Stores ONLY event name & short context tag — NO IP, NO cookies, NO SSNs, NO income values
+    await db.run('INSERT INTO funnel_events (event_name, context) VALUES (?, ?)', [eventName, context]);
+    return res.json({ ok: true });
+  } catch {
+    return res.json({ ok: false });
+  }
+});
+
 module.exports = router;
