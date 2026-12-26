@@ -1,6 +1,37 @@
 <%- include('partials/head') %>
 <%- include('partials/navbar') %>
 
+<%
+  const rawSiteUrl = (locals.siteUrl || process.env.SITE_URL || 'https://www.taxclearance.space').replace(/\/+$/, '');
+  const siteUrl = rawSiteUrl.replace('://taxclearance.space', '://www.taxclearance.space');
+  const newsSchema = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    "name": "Today in U.S. Taxes & Finance",
+    "url": siteUrl + "/news",
+    "description": "Verified official U.S. tax and economic releases from IRS, U.S. Treasury, Federal Reserve, BLS, and BEA.",
+    "mainEntity": {
+      "@type": "ItemList",
+      "itemListElement": (items || []).slice(0, 10).map((u, idx) => ({
+        "@type": "ListItem",
+        "position": idx + 1,
+        "name": u.title,
+        "url": u.canonical_url
+      }))
+    }
+  };
+  const bcSchema = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Home", "item": siteUrl },
+      { "@type": "ListItem", "position": 2, "name": "Taxes & Finance News", "item": siteUrl + "/news" }
+    ]
+  };
+%>
+<script type="application/ld+json"><%- JSON.stringify(newsSchema) %></script>
+<script type="application/ld+json"><%- JSON.stringify(bcSchema) %></script>
+
 <section class="page-hero">
   <div class="container">
     <div class="section-eyebrow">Official Primary Sources · IRS · U.S. Treasury · Fed · BLS · BEA</div>
@@ -117,6 +148,15 @@
         <p style="font-size:0.84rem;color:var(--ink-body);margin-top:0.15rem;">Build a free 6-stage checklist with IRS-sourced guidance — no SSNs or bank numbers required.</p>
       </div>
       <a href="/file-your-own-taxes" class="btn btn-primary btn-sm">Start My Free Filing Plan →</a>
+    </div>
+
+    <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:1.25rem;align-items:center;font-size:0.82rem;">
+      <strong style="color:var(--ink-muted);">Explore Free Tax Helpers:</strong>
+      <a href="/tools#bracket" class="search-chip">2026 Bracket Calculator</a>
+      <a href="/tools#se" class="search-chip">1099 / SE Tax</a>
+      <a href="/diy/free-tax-filing-eligibility" class="search-chip">Free File Eligibility</a>
+      <a href="/deadlines" class="search-chip">IRS Deadlines</a>
+      <a href="/irs-updates" class="search-chip">IRS-Only Guidance</a>
     </div>
   </div>
 </section>

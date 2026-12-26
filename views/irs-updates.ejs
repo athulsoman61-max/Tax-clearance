@@ -1,13 +1,24 @@
 <%- include('partials/head') %>
 <%- include('partials/navbar') %>
 
+<script type="application/ld+json">
+<%- JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://www.taxclearance.space/" },
+    { "@type": "ListItem", "position": 2, "name": "IRS Updates", "item": "https://www.taxclearance.space/irs-updates" }
+  ]
+}) %>
+</script>
+
 <section class="page-hero">
   <div class="container page-hero-inner">
     <div class="page-hero-icon">🏛️</div>
     <div>
       <div class="section-eyebrow">Official Source Tracking · Plain-English Explainers</div>
       <h1 class="page-hero-title">Latest Verified IRS Updates</h1>
-      <p class="page-hero-desc">News releases, Tax Tips, proposed rules, draft forms, court rulings, and scam alerts — linked directly to official <strong>IRS.gov</strong> publications.</p>
+      <p class="page-hero-desc">News releases, Tax Tips, proposed rules, draft forms, court rulings, and scam alerts — linked directly to official <strong>IRS.gov</strong> publications. <a href="/news" style="color:var(--brand);font-weight:700;text-decoration:underline;">All U.S. Tax &amp; Finance News →</a></p>
     </div>
   </div>
 </section>

@@ -34,7 +34,10 @@ async function run() {
   }
 
   const checks = [
-    ['/file-your-own-taxes', 200, h => h.includes('Filing your own taxes? Start here before you file.') && h.includes('companionWizard') && h.includes('Build My Free Filing Plan')],
+    ['/file-your-own-taxes', 200, h => h.includes('companionWizard') && h.includes('FAQPage') && h.includes('BreadcrumbList')],
+    ['/news', 200, h => h.includes('Today in U.S. Taxes &amp; Finance') && h.includes('CollectionPage') && h.includes('BreadcrumbList')],
+    ['/tools', 200, h => h.includes('fcIncomeBasis') && h.includes('BreadcrumbList')],
+    ['/irs-updates', 200, h => h.includes('Latest Verified IRS Updates') && h.includes('BreadcrumbList')],
     ['/my-filing-plan', 200, h => h.includes('noindex, nofollow') && h.includes('fpStageRail') && h.includes('Ask Tax Clearance')],
     ['/diy/free-tax-filing-eligibility', 200, h => h.includes('$95,000') && h.includes('FAQPage') && h.includes('not guaranteed')],
     ['/diy/how-to-file-w2', 200, h => h.includes('Box 2')],

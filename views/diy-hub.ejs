@@ -12,6 +12,29 @@
   "description": "Independent U.S. tax filing preparation companion: personalized filing checklist, IRS-sourced guidance, federal refund estimator, and neutral software comparison."
 }) %>
 </script>
+<script type="application/ld+json">
+<%- JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://www.taxclearance.space/" },
+    { "@type": "ListItem", "position": 2, "name": "File Your Own Taxes", "item": "https://www.taxclearance.space/file-your-own-taxes" }
+  ]
+}) %>
+</script>
+<script type="application/ld+json">
+<%- JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    { "@type": "Question", "name": "Who qualifies for IRS Free File in the 2027 filing season?", "acceptedAnswer": { "@type": "Answer", "text": "For the 2027 filing season (Tax Year 2026 returns), IRS Free File Guided Software generally covers taxpayers with AGI of $95,000 or less (individual partners may apply age, state, or military sub-rules). Free File Fillable Forms has no income cap. IRS Direct File is discontinued." } },
+    { "@type": "Question", "name": "What is the 2026 Form 1099-NEC reporting threshold?", "acceptedAnswer": { "@type": "Answer", "text": "For 2026 payments, payers generally issue Form 1099-NEC at $2,000 or more (raised from $600). Recipients must still report all taxable business income even below $2,000." } },
+    { "@type": "Question", "name": "Should I subtract payroll 401(k) or HSA contributions from W-2 Box 1?", "acceptedAnswer": { "@type": "Answer", "text": "No. W-2 Box 1 already excludes pre-tax payroll 401(k), HSA, and health insurance deductions. Subtracting them again double-counts the deduction." } },
+    { "@type": "Question", "name": "Where are Schedule 1-A deductions claimed on Form 1040?", "acceptedAnswer": { "@type": "Answer", "text": "Qualified tips, FLSA overtime premium, qualified car loan interest, and the enhanced $6,000 senior deduction are claimed below AGI on Schedule 1-A (Form 1040 Line 13a), available with either the standard or itemized deduction (Married Filing Separately generally ineligible)." } },
+    { "@type": "Question", "name": "Is Tax Clearance affiliated with the IRS or does it file tax returns?", "acceptedAnswer": { "@type": "Answer", "text": "No. Tax Clearance is an independent educational resource that helps taxpayers organize documents, estimate federal taxes, and compare filing options. It does not prepare, transmit, or verify IRS returns." } }
+  ]
+}) %>
+</script>
 
 <!-- 1. CONCISE, CALM HERO -->
 <section class="page-hero companion-hero">

@@ -299,7 +299,7 @@ ul, ol { list-style: none; }
   .ticker-desktop { display: none !important; }
   .ticker-mobile { display: inline; font-size: 0.74rem; }
   .ticker-inner { gap: 0.45rem; justify-content: space-between; }
-  .ticker-link { display: inline !important; font-size: 0.74rem; }
+  .ticker-link:not(.ticker-desktop) { display: inline !important; font-size: 0.74rem; }
 }
 
 /* ─── Main Navigation Bar ────────────────────────────────────────── */
@@ -2612,16 +2612,20 @@ ul, ol { list-style: none; }
   .fp-asst-close { display: inline-block; }
 }
 @media (max-width: 860px) {
-  .companion-hero-grid { grid-template-columns: 1fr; gap: 1.5rem; }
-  .companion-steps-row { grid-template-columns: 1fr; gap: 0.9rem; }
-  .fp-grid { grid-template-columns: 1fr; }
-  .fp-rail { position: static; }
+  .companion-hero-grid { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+  .companion-steps-row { grid-template-columns: minmax(0, 1fr); gap: 0.9rem; }
+  .fp-grid { grid-template-columns: minmax(0, 1fr); }
+  .fp-rail, .fp-main, .fp-task-card, .fp-sw-card, .fp-stage-header, .fp-callout { min-width: 0; max-width: 100%; }
+  .fp-task-title, .fp-task-desc, .fp-stage-header h2, .fp-stage-header p { overflow-wrap: anywhere; }
+  .fp-rail { position: static; overflow: hidden; }
   .fp-stage-list {
-    flex-direction: row; overflow-x: auto; gap: 0.35rem; padding-bottom: 0.25rem;
+    flex-direction: row; overflow-x: auto; gap: 0.35rem; padding-bottom: 0.25rem; max-width: 100%;
   }
   .fp-stage-btn { flex: 0 0 auto; white-space: nowrap; }
   .fp-rail-note { display: none; }
-  .fp-pro-compare { grid-template-columns: 1fr; }
+  .fp-pro-compare { grid-template-columns: minmax(0, 1fr); }
+  .calc-shell { grid-template-columns: minmax(0, 1fr); }
+  .calc-shell > * { min-width: 0; max-width: 100%; }
   .wiz-card { padding: 1.15rem; }
   .wiz-nav-bar {
     position: sticky; bottom: 0; background: var(--surface);
