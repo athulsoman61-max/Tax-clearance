@@ -1,5 +1,5 @@
 <%
-const gaId = settings?.google_analytics_id || '';
+const gaId = process.env.GA_MEASUREMENT_ID || settings?.google_analytics_id || 'G-HF06TS3SS4';
 const siteName = settings?.site_name || 'Tax Clearance';
 const rawSiteUrl = (locals.siteUrl || process.env.SITE_URL || 'https://www.taxclearance.space').replace(/\/+$/, '');
 const siteUrl = rawSiteUrl.replace('://taxclearance.space', '://www.taxclearance.space');
