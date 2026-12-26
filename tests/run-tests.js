@@ -20,13 +20,19 @@ const {
 const { answerQuestion, detectPII, detectPromptInjection } = require('../services/tax-assistant');
 
 const {
+  NEWS_CATEGORIES,
   classifyUpdate,
+  pickPrimaryCategory,
+  buildImpactSummary,
   detectDocType,
   extractDocNumber,
   extractTaxYear,
   normalizeUrl,
+  normalizeOfficialUrl,
   stripHtml,
   parseIrsListingHtml,
+  parseXmlFeed,
+  parseTreasuryHtml,
   validateIrsCandidate,
   ingestItems
 } = require('../services/irs-ingestion');
@@ -350,6 +356,35 @@ async function test(name, fn) {
     ], { autoPublish: true, actor: 'test_suite' });
     assert.strictEqual(res.published, 0);
     assert.strictEqual(res.validationFailed, 2);
+  });
+
+  console.log('\n── 4. Multi-Agency Tax & Finance Feed Parser Tests ──');
+  await test('normalizeOfficialUrl accepts IRS, Treasury, Fed, BLS, BEA and blocks spoofs/HTTP', () => {
+    assert.ok(normalizeOfficialUrl('https://home.treasury.gov/news/press-releases/sb0721'));
+    assert.ok(normalizeOfficialUrl('https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a.htm'));
+    assert.ok(normalizeOfficialUrl('https://www.bls.gov/news.release/archives/cpi_12102026.htm'));
+    assert.ok(normalizeOfficialUrl('https://www.bea.gov/news/2026/personal-income-and-outlays-november-2026'));
+    assert.strictEqual(normalizeOfficialUrl('https://evil-fed.example/press'), null);
+    assert.strictEqual(normalizeOfficialUrl('http://www.bls.gov/feed/cpi.rss'), null);
+  });
+  await test('parseXmlFeed parses RSS 2.0 (Fed) and Atom XML (BLS CPI) accurately', () => {
+    const fedXml = `<rss><channel><item><title><![CDATA[Federal Reserve issues FOMC statement]]></title><link><![CDATA[https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a.htm]]></link><description><![CDATA[FOMC monetary policy decision update.]]></description><pubDate><![CDATA[Wed, 9 Dec 2026 19:00:00 GMT]]></pubDate></item></channel></rss>`;
+    const fedItems = parseXmlFeed(fedXml, 'fed_monetary');
+    assert.strictEqual(fedItems.length, 1);
+    assert.strictEqual(pickPrimaryCategory(classifyUpdate(fedItems[0].title, fedItems[0].excerpt, 'fed_monetary'), 'fed_monetary'), 'Interest Rates');
+
+    const blsXml = `<feed><entry><title>CPI for all items decreases 0.1% in November; gasoline falls</title><link href="https://www.bls.gov/news.release/archives/cpi_12102026.htm"/><content>In November, CPI fell 0.1 percent and rose 3.7 percent over 12 months.</content><published>2026-12-10T08:00:44.161-05:00</published></entry></feed>`;
+    const blsItems = parseXmlFeed(blsXml, 'bls_cpi');
+    assert.strictEqual(blsItems.length, 1);
+    assert.strictEqual(pickPrimaryCategory(classifyUpdate(blsItems[0].title, blsItems[0].excerpt, 'bls_cpi'), 'bls_cpi'), 'Inflation');
+    assert.ok(buildImpactSummary('Inflation', 'Economic Release', blsItems[0].title).length > 20);
+  });
+  await test('parseTreasuryHtml handles unquoted Drupal attributes from home.treasury.gov', () => {
+    const html = `<div><time datetime=2026-12-23T18:30:00Z class=datetime>December 23, 2026</time><h3 class=featured-stories__headline><a href=/news/press-releases/sb0721/ hreflang=en>Treasury Issues Final Rule Providing Regulatory Clarity</a></h3></div>`;
+    const items = parseTreasuryHtml(html, 'treasury_press');
+    assert.strictEqual(items.length, 1);
+    assert.strictEqual(items[0].canonical_url, 'https://home.treasury.gov/news/press-releases/sb0721');
+    assert.strictEqual(NEWS_CATEGORIES.length, 7);
   });
 
   // Clean synthetic test rows from local dev DB

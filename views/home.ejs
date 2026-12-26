@@ -15,55 +15,142 @@
   }
 %>
 
-<!-- 1. HERO BAND -->
-<section class="hero-band">
+<!-- 1. HERO BAND (Mobile-First: DIY Tax Filing Companion Above the Fold) -->
+<section class="hero-band hero-compact">
   <div class="container hero-grid">
-    <div>
+    <div class="hero-copy-col">
       <div class="hero-trust-pill">
-        <span>⚖️</span>
-        <span>Reviewed by an IRS-Authorized Enrolled Agent (EA)</span>
+        <span>Independent U.S. Tax Companion · Not the IRS</span>
       </div>
       <h1 class="hero-title">U.S. taxes, finally made <em>simple</em>.</h1>
-      <p class="hero-lead">Your everyday companion for plain-English IRS news, smart tax planning, free 2026 calculators, and overlooked deductions — without the confusing jargon.</p>
+      <p class="hero-lead">Build your free filing checklist, estimate your federal taxes, and follow official IRS, Treasury, Fed &amp; BLS updates in plain English.</p>
 
-      <div style="display:flex;gap:0.6rem;flex-wrap:wrap;margin-bottom:1.15rem;">
-        <a href="/file-your-own-taxes" class="btn btn-primary btn-lg">Filing your own taxes? Start here →</a>
-        <a href="/tools" class="btn btn-secondary btn-lg">7 Free Calculators</a>
+      <div class="hero-cta-stack">
+        <a href="/file-your-own-taxes#wizard" class="btn btn-primary btn-lg hero-primary-cta" id="homeCompanionCta">Start My Free Filing Plan →</a>
+        <a href="/tools" class="btn btn-secondary btn-lg">7 Free Tools</a>
       </div>
 
       <form action="/search" method="GET" class="hero-search-form" role="search">
-        <svg width="19" height="19" fill="none" stroke="var(--brand)" stroke-width="2.2" viewBox="0 0 24 24" style="flex-shrink:0;"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-        <input type="text" name="q" id="heroSearchInput" placeholder="Ask a tax question (e.g. brackets, CP2000)…" aria-label="Search tax guides and news">
+        <svg width="18" height="18" fill="none" stroke="var(--brand)" stroke-width="2.2" viewBox="0 0 24 24" style="flex-shrink:0;"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input type="text" name="q" id="heroSearchInput" placeholder="Search brackets, CP2000, CPI…" aria-label="Search tax guides and news">
         <button type="submit" class="btn btn-primary btn-sm">Search</button>
       </form>
 
       <div class="hero-popular">
-        <span class="hero-popular-label">Trending:</span>
-        <a href="/tools#bracket">2026 Tax Brackets</a>
-        <a href="/tools#notices">IRS Letter Decoder</a>
-        <a href="/search?q=overtime">Overtime Deduction</a>
-        <a href="/search?q=audit">IRS Audits</a>
-        <a href="/deadlines">Next Deadline</a>
-      </div>
-
-      <div class="hero-stats-row">
-        <div class="hero-stat">
-          <strong><%= totalArticles || 100 %>+</strong>
-          <span>Free Plain-English Guides</span>
-        </div>
-        <div class="hero-stat">
-          <strong>7 Free</strong>
-          <span>2026/27 Tax Tools</span>
-        </div>
-        <div class="hero-stat">
-          <strong>50 States</strong>
-          <span>Federal IRS Guidance</span>
-        </div>
+        <span class="hero-popular-label">Quick:</span>
+        <a href="/news?category=Interest+Rates">Fed Rates</a>
+        <a href="/news?category=Inflation">Inflation</a>
+        <a href="/tools#bracket">2026 Brackets</a>
+        <a href="/tools#notices">IRS Notices</a>
+        <a href="/deadlines">Deadlines</a>
       </div>
     </div>
 
-    <!-- Right: Instant Interactive 2026 Mini Tax Estimator -->
-    <div class="mini-calc-card" aria-label="Quick 2026 Federal Tax Estimator">
+    <!-- Above-the-Fold DIY Filing Companion Mini Dashboard Preview -->
+    <div class="home-companion-card" aria-label="DIY Tax Filing Companion preview">
+      <div class="hcc-head">
+        <div>
+          <span class="hcc-eyebrow" id="hccEyebrow">DIY Tax Filing Companion · Free</span>
+          <div class="hcc-title" id="hccTitle">Your 2026 Filing Plan</div>
+        </div>
+        <span class="cat-badge amber" id="hccBadge">6 Stages</span>
+      </div>
+
+      <div class="hcc-progress-wrap">
+        <div class="hcc-progress-meta">
+          <span id="hccProgLabel">Step 1 of 6 · Gather Documents</span>
+          <strong id="hccProgPct">0%</strong>
+        </div>
+        <div class="cp-bar"><div class="cp-bar-fill" id="hccProgBar" style="width:12%;"></div></div>
+      </div>
+
+      <div class="hcc-steps">
+        <div class="hcc-step"><span class="hcc-dot is-done">✓</span><span>Confirm filing status (Single, MFJ, QSS, HOH)</span></div>
+        <div class="hcc-step"><span class="hcc-dot is-next">2</span><span>Gather W-2, 1099-NEC ($2k) &amp; 1099-INT</span></div>
+        <div class="hcc-step"><span class="hcc-dot">3</span><span>Estimate refund + compare $0 filing options</span></div>
+      </div>
+
+      <div class="hcc-actions">
+        <a href="/file-your-own-taxes#wizard" class="btn btn-primary" id="hccPrimaryBtn" style="width:100%;">Start My Free Filing Plan →</a>
+        <div class="hcc-trust-micro">No account · No SSNs or bank details · Free forever</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 2. COMPACT "TODAY IN U.S. TAXES & FINANCE" SECTION (3 Most Recent Verified Updates) -->
+<%
+  const financeCards = (latestFinanceNews && latestFinanceNews.length > 0)
+    ? latestFinanceNews.slice(0, 3).map(u => ({
+        title: u.title,
+        agency: u.source_agency || 'IRS',
+        category: u.primary_category || 'IRS News',
+        date: u.official_date || '',
+        ts: u.published_ts || u.fetched_at || '',
+        url: u.canonical_url,
+        external: true,
+        summary: u.draft_summary
+      }))
+    : safeArticles.slice(0, 3).map(a => ({
+        title: a.title,
+        agency: 'Tax Clearance',
+        category: a.category_name || 'Tax Guide',
+        date: fmtDate(a.publish_date || a.created_at),
+        ts: a.publish_date || a.created_at,
+        url: '/article/' + a.slug,
+        external: false,
+        summary: a.excerpt
+      }));
+  const realUpdatedLabel = (newsMeta && newsMeta.latestOfficialDate)
+    ? `Latest official release: ${newsMeta.latestOfficialDate}`
+    : (financeCards[0] && financeCards[0].date ? `Latest update: ${financeCards[0].date}` : 'Check back for updates');
+%>
+<section class="page-section-sm home-news-strip" id="today-news">
+  <div class="container">
+    <div class="home-news-head">
+      <div>
+        <div class="section-eyebrow amber" style="margin-bottom:0.2rem;">Today in U.S. Taxes &amp; Finance</div>
+        <div class="home-news-updated"><%= realUpdatedLabel %> · Official IRS, Treasury, Fed, BLS &amp; BEA</div>
+      </div>
+      <a href="/news" class="section-link">View All Updates →</a>
+    </div>
+
+    <div class="home-news-grid">
+      <% financeCards.forEach(item => {
+        const badgeCls =
+          item.agency === 'Federal Reserve' ? 'blue' :
+          item.agency === 'BLS' || item.agency === 'BEA' ? 'amber' : '';
+      %>
+      <a href="<%= item.url %>" <% if (item.external) { %>target="_blank" rel="noopener"<% } %> class="home-news-card">
+        <div class="home-news-meta">
+          <span class="cat-badge <%= badgeCls %>" style="font-size:0.64rem;padding:0.15rem 0.5rem;"><%= item.agency %></span>
+          <span class="home-news-cat"><%= item.category %></span>
+        </div>
+        <h3 class="home-news-title"><%= item.title %></h3>
+        <div class="home-news-foot">
+          <span><%= item.date || 'Date on source' %></span>
+          <span class="home-news-go"><%= item.external ? 'Source ↗' : 'Read →' %></span>
+        </div>
+      </a>
+      <% }); %>
+    </div>
+
+    <div class="home-news-pills" aria-label="Browse finance news categories">
+      <a href="/news?category=IRS+News">IRS News</a>
+      <a href="/news?category=Tax+Law">Tax Law</a>
+      <a href="/news?category=Interest+Rates">Interest Rates</a>
+      <a href="/news?category=Inflation">Inflation</a>
+      <a href="/news?category=Jobs">Jobs</a>
+      <a href="/news?category=Economy">Economy</a>
+      <a href="/news?category=Personal+Finance">Personal Finance</a>
+    </div>
+  </div>
+</section>
+
+<!-- 3. QUICK 2026 TAX SNAPSHOT + SITUATION SELECTOR -->
+<section class="page-section-sm">
+  <div class="container">
+    <div class="mini-calc-card" aria-label="Quick 2026 Federal Tax Estimator" style="margin-bottom:1.75rem;">
       <div class="mini-calc-head">
         <div>
           <div class="mini-calc-title">Quick 2026 Tax Snapshot</div>
@@ -71,7 +158,6 @@
         </div>
         <span class="cat-badge amber">Live</span>
       </div>
-
       <div class="mini-calc-grid">
         <div>
           <label class="field-label" for="miniIncome">Annual Income ($)</label>
@@ -88,7 +174,6 @@
           </select>
         </div>
       </div>
-
       <div class="mini-calc-output">
         <div class="mini-calc-out-row">
           <span style="font-size:0.78rem;font-weight:700;color:var(--ink-muted);text-transform:uppercase;letter-spacing:0.04em;">Est. Federal Tax</span>
@@ -101,25 +186,12 @@
           <div class="mini-calc-stat"><strong id="miniStdOut">$16,100</strong><span>Std. Deduction</span></div>
         </div>
       </div>
-
       <div style="display:flex;gap:0.6rem;flex-wrap:wrap;">
         <a href="/tools#bracket" class="btn btn-primary btn-sm" style="flex:1;">Full Bracket Breakdown →</a>
         <a href="/tools#deduction" class="btn btn-secondary btn-sm">Itemize?</a>
       </div>
     </div>
-  </div>
-</section>
 
-<!-- 2. "I AM A..." PERSONA HELPER STRIP -->
-<section class="page-section-sm">
-  <div class="container">
-    <div style="background:linear-gradient(135deg,var(--brand-dark),var(--brand));color:#fff;border-radius:var(--radius-lg);padding:1.15rem 1.4rem;margin-bottom:1.5rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.85rem;box-shadow:var(--shadow-sm);">
-      <div>
-        <strong style="font-size:1.05rem;display:block;">Filing your own taxes? Start here before you file.</strong>
-        <span style="font-size:0.84rem;color:#CCFBF1;">Interactive readiness wizard, $0 federal filing check (IRS Free File ≤ $95k), refund estimator &amp; neutral software comparison.</span>
-      </div>
-      <a href="/file-your-own-taxes" class="btn btn-accent btn-sm">Open DIY Filing Hub →</a>
-    </div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;flex-wrap:wrap;gap:0.5rem;">
       <div class="section-eyebrow" style="margin-bottom:0;">🧭 Personalize Your Tax Helper — Choose Your Situation</div>
     </div>
@@ -505,5 +577,30 @@
   </div>
 </section>
 
-<script src="/js/tax-tools.js?v=5" defer></script>
+<script src="/js/companion-core.js?v=1" defer></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  if (!window.TaxCompanion) return;
+  var plan = window.TaxCompanion.loadPlan();
+  if (!plan || !plan.onboardingDone) return;
+  var p = window.TaxCompanion.getProgress(plan);
+  var eyebrow = document.getElementById('hccEyebrow');
+  var title = document.getElementById('hccTitle');
+  var badge = document.getElementById('hccBadge');
+  var label = document.getElementById('hccProgLabel');
+  var pct = document.getElementById('hccProgPct');
+  var bar = document.getElementById('hccProgBar');
+  var btn1 = document.getElementById('homeCompanionCta');
+  var btn2 = document.getElementById('hccPrimaryBtn');
+  if (eyebrow) eyebrow.textContent = 'Saved in this browser';
+  if (title) title.textContent = 'Your ' + plan.taxYear + ' Filing Plan';
+  if (badge) { badge.textContent = p.isComplete ? 'Checklist ready' : 'In progress'; badge.className = 'cat-badge' + (p.isComplete ? '' : ' amber'); }
+  if (label) label.textContent = p.done + ' of ' + p.totalApplicable + ' applicable tasks done';
+  if (pct) pct.textContent = p.pct + '%';
+  if (bar) bar.style.width = Math.max(4, p.pct) + '%';
+  if (btn1) { btn1.href = '/my-filing-plan'; btn1.textContent = 'Continue My Filing Plan →'; }
+  if (btn2) { btn2.href = '/my-filing-plan'; btn2.textContent = 'Continue My Filing Plan →'; }
+});
+</script>
+<script src="/js/tax-tools.js?v=7" defer></script>
 <%- include('partials/footer') %>

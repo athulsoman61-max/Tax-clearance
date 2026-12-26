@@ -64,7 +64,8 @@ router.get('/', async (req, res, next) => {
     const settings = await getAllSettings();
     const perPage = parseInt(settings.articles_per_page) || 10;
 
-    const [rawArticles, trending, irsUpdates, rawFeatured, rawCategories, totalArticles, rawQuestions] = await Promise.all([
+    const { getPublishedNews, getLastNewsMeta } = require('../services/irs-ingestion');
+    const [rawArticles, trending, irsUpdates, rawFeatured, rawCategories, totalArticles, rawQuestions, latestFinanceNews, newsMeta] = await Promise.all([
       db.all(`
         SELECT a.*, c.name as category_name, c.slug as category_slug, c.color as category_color, c.icon as category_icon,
                u.display_name as author_name
@@ -109,7 +110,9 @@ router.get('/', async (req, res, next) => {
         LEFT JOIN users u ON q.user_id = u.id
         ORDER BY q.created_at DESC
         LIMIT 40
-      `)
+      `),
+      getPublishedNews({ limit: 3 }),
+      getLastNewsMeta()
     ]);
 
     // Clean, consumer-focused, deduplicated lists for the homepage
@@ -125,6 +128,8 @@ router.get('/', async (req, res, next) => {
       articles,
       trending: cleanTrending,
       irsUpdates: dedupeArticles(irsUpdates).slice(0, 4),
+      latestFinanceNews: latestFinanceNews || [],
+      newsMeta: newsMeta || {},
       featured,
       categories,
       totalArticles,
@@ -179,6 +184,35 @@ router.get('/diy/:slug', async (req, res, next) => {
       page: 'diy',
       title: guide.seoTitle + ' | ' + (settings.site_name || 'Tax Clearance'),
       description: guide.description
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// --- DEDICATED SEARCHABLE, FILTERABLE U.S. TAXES & FINANCE NEWS FEED ---
+router.get('/news', async (req, res, next) => {
+  try {
+    const { NEWS_CATEGORIES, getPublishedNews, getLastNewsMeta } = require('../services/irs-ingestion');
+    const q = (req.query.q || '').trim().slice(0, 100);
+    const category = (req.query.category || '').trim();
+    const agency = (req.query.agency || '').trim();
+    const [settings, categories, items, newsMeta] = await Promise.all([
+      getAllSettings(),
+      getCategories(),
+      getPublishedNews({ limit: 50, category, agency, q }),
+      getLastNewsMeta()
+    ]);
+    res.render('news', {
+      items,
+      newsMeta,
+      newsCategories: NEWS_CATEGORIES,
+      filters: { q, category, agency },
+      categories: (categories || []).filter(c => (c.article_count || 0) > 0),
+      settings,
+      page: 'news',
+      title: 'Today in U.S. Taxes & Finance — Official IRS, Treasury, Fed, BLS & BEA News | ' + (settings.site_name || 'Tax Clearance'),
+      description: 'Searchable official U.S. tax and finance updates from IRS, U.S. Treasury, Federal Reserve, BLS, and BEA — covering IRS News, Tax Law, Economy, Interest Rates, Inflation, Jobs, and Personal Finance.'
     });
   } catch (err) {
     next(err);
@@ -728,6 +762,7 @@ router.get('/sitemap.xml', async (req, res, next) => {
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>${siteUrl}/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>
   <url><loc>${siteUrl}/file-your-own-taxes</loc><changefreq>weekly</changefreq><priority>0.98</priority></url>
+  <url><loc>${siteUrl}/news</loc><changefreq>daily</changefreq><priority>0.96</priority></url>
   <url><loc>${siteUrl}/tools</loc><changefreq>weekly</changefreq><priority>0.95</priority></url>
   <url><loc>${siteUrl}/irs-updates</loc><changefreq>daily</changefreq><priority>0.95</priority></url>
   <url><loc>${siteUrl}/deadlines</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>

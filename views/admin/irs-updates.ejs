@@ -4,6 +4,11 @@
 <% if (msg) { %>
 <div class="admin-alert admin-alert-success">ℹ️ <%= msg %></div>
 <% } %>
+<% if (jobs[0] && (jobs[0].status === 'failed' || jobs[0].status === 'partial' || jobs[0].error_message)) { %>
+<div class="admin-alert" style="background:#fdecec;border:1px solid #f87171;color:#991b1b;margin-bottom:1rem;">
+  <strong>Sync Failure Alert (<%= jobs[0].status %>):</strong> <%= jobs[0].error_message || `${jobs[0].failed_count} item(s) failed verification.` %>
+</div>
+<% } %>
 
 <div class="admin-stats-grid" style="margin-bottom:1.5rem;">
   <div class="admin-stat-card"><div class="admin-stat-val"><%= counts.autoPublished || 0 %></div><div class="admin-stat-label">Auto-Published (Validated)</div></div>
@@ -26,19 +31,20 @@
     <button type="submit" class="btn btn-secondary btn-sm">Save Controls</button>
   </form>
   <form method="POST" action="/admin/irs-updates/sync">
-    <button type="submit" class="btn btn-primary btn-sm">🔄 Sync Official IRS Sources Now</button>
+    <button type="submit" class="btn btn-primary btn-sm">🔄 Sync All Official Sources Now</button>
   </form>
 </div>
 
 <!-- Source Status -->
-<h3 style="margin-bottom:0.65rem;">Official IRS Sources</h3>
+<h3 style="margin-bottom:0.65rem;">Official Primary Sources (IRS, Treasury, Fed, BLS, BEA)</h3>
 <div class="admin-table-wrap" style="margin-bottom:1.5rem;">
   <table class="admin-table">
-    <thead><tr><th>Source</th><th>Type</th><th>Last Success</th><th>Published</th><th>Last Error</th></tr></thead>
+    <thead><tr><th>Agency</th><th>Source</th><th>Type</th><th>Last Success</th><th>Published</th><th>Last Error</th></tr></thead>
     <tbody>
       <% sources.forEach(s => { %>
-      <tr>
-        <td><a href="<%= s.url %>" target="_blank" rel="noopener"><%= s.name %></a></td>
+      <tr style="<%= s.enabled ? '' : 'opacity:0.55;' %>">
+        <td><strong><%= s.source_agency || 'IRS' %></strong></td>
+        <td><a href="<%= s.url %>" target="_blank" rel="noopener"><%= s.name %></a><%= s.enabled ? '' : ' (disabled)' %></td>
         <td><%= s.source_type %></td>
         <td><%= s.last_success_at || '—' %></td>
         <td><%= s.items_discovered || 0 %></td>
@@ -67,6 +73,8 @@
   <div style="background:var(--surface,#fff);border:1px solid <%= u.status==='validation_failed' ? '#f87171' : 'var(--border,#e5e7eb)' %>;border-radius:12px;padding:1.15rem;margin-bottom:1rem;">
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;flex-wrap:wrap;margin-bottom:0.5rem;">
       <div>
+        <span style="font-size:0.72rem;font-weight:700;text-transform:uppercase;color:#1d4ed8;background:#eaf1fe;padding:0.18rem 0.55rem;border-radius:99px;"><%= u.source_agency || 'IRS' %></span>
+        <span style="font-size:0.72rem;font-weight:700;color:#475569;background:#f1f5f9;padding:0.18rem 0.55rem;border-radius:99px;"><%= u.primary_category || 'IRS News' %></span>
         <span style="font-size:0.72rem;font-weight:700;text-transform:uppercase;color:#0f4c45;background:#e4f2ef;padding:0.18rem 0.55rem;border-radius:99px;"><%= u.doc_type %></span>
         <span style="font-size:0.72rem;font-weight:700;padding:0.18rem 0.55rem;border-radius:99px;background:<%= u.status==='published'?'#e6f7f0':(u.status==='validation_failed'?'#fdecec':'#fef4dc') %>;"><%= u.status %></span>
         <% if (u.auto_published) { %><span style="font-size:0.7rem;font-weight:700;color:#047857;margin-left:0.3rem;">⚡ Auto-Published</span><% } %>
