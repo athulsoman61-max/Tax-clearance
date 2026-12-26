@@ -382,15 +382,15 @@ ul, ol { list-style: none; }
 }
 
 .nav-link {
-  padding: 0.45rem 0.78rem;
+  padding: 0.42rem 0.55rem;
   border-radius: var(--radius-full);
-  font-size: 0.87rem;
+  font-size: 0.83rem;
   font-weight: 600;
   color: var(--ink-body);
   transition: var(--transition);
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
+  gap: 0.25rem;
   white-space: nowrap;
 }
 
@@ -2657,7 +2657,10 @@ ul, ol { list-style: none; }
    & Dedicated /news Feed Styles (v7)
    ═══════════════════════════════════════════════════════════════════ */
 
-.hero-compact { padding: 1.85rem 0 1.65rem; }
+.hero-compact {
+  padding-top: calc(var(--header-offset) + 1.5rem);
+  padding-bottom: 1.75rem;
+}
 .hero-cta-stack {
   display: flex;
   gap: 0.6rem;
@@ -2849,7 +2852,10 @@ ul, ol { list-style: none; }
 .news-source-link:hover { text-decoration: underline; }
 
 @media (max-width: 860px) {
-  .hero-compact { padding: 1.15rem 0 1.25rem; }
+  .hero-compact {
+    padding-top: calc(var(--header-offset) + 0.9rem);
+    padding-bottom: 1.25rem;
+  }
   .hero-grid { gap: 1rem; }
   .hero-title { font-size: 2rem; line-height: 1.12; }
   .hero-lead { font-size: 0.92rem; margin-bottom: 0.85rem; }
