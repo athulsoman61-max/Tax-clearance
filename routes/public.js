@@ -748,23 +748,29 @@ router.post('/contact', publicWriteLimiter, async (req, res, next) => {
   }
 });
 
-// Sitemap
+// Sitemap (with dynamic real lastmod dates for /, /news, /irs-updates & articles)
 router.get('/sitemap.xml', async (req, res, next) => {
   try {
-    const [settings, articles, categories] = await Promise.all([
+    const { getLastNewsMeta } = require('../services/irs-ingestion');
+    const [settings, articles, categories, newsMeta] = await Promise.all([
       getAllSettings(),
       db.all(`SELECT slug, updated_at FROM articles WHERE status = 'published' ORDER BY updated_at DESC`),
-      getCategories()
+      getCategories(),
+      getLastNewsMeta().catch(() => ({}))
     ]);
-    const siteUrl = process.env.SITE_URL || (req.protocol + '://' + req.get('host'));
+    const rawSiteUrl = (process.env.SITE_URL || (req.protocol + '://' + req.get('host'))).replace(/\/+$/, '');
+    const siteUrl = rawSiteUrl.replace('://taxclearance.space', '://www.taxclearance.space');
+    const latestArtMod = articles[0] && articles[0].updated_at ? String(articles[0].updated_at).split(/[T ]/)[0] : '';
+    const latestNewsMod = newsMeta && newsMeta.latestPublishedTs ? String(newsMeta.latestPublishedTs).split(/[T ]/)[0] : latestArtMod;
+    const tag = d => d ? `<lastmod>${d}</lastmod>` : '';
 
     let xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>${siteUrl}/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>
+  <url><loc>${siteUrl}/</loc>${tag(latestNewsMod || latestArtMod)}<changefreq>daily</changefreq><priority>1.0</priority></url>
   <url><loc>${siteUrl}/file-your-own-taxes</loc><changefreq>weekly</changefreq><priority>0.98</priority></url>
-  <url><loc>${siteUrl}/news</loc><changefreq>daily</changefreq><priority>0.96</priority></url>
+  <url><loc>${siteUrl}/news</loc>${tag(latestNewsMod)}<changefreq>daily</changefreq><priority>0.96</priority></url>
   <url><loc>${siteUrl}/tools</loc><changefreq>weekly</changefreq><priority>0.95</priority></url>
-  <url><loc>${siteUrl}/irs-updates</loc><changefreq>daily</changefreq><priority>0.95</priority></url>
+  <url><loc>${siteUrl}/irs-updates</loc>${tag(latestNewsMod)}<changefreq>daily</changefreq><priority>0.95</priority></url>
   <url><loc>${siteUrl}/deadlines</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>${siteUrl}/articles</loc><changefreq>daily</changefreq><priority>0.85</priority></url>
   <url><loc>${siteUrl}/education</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
