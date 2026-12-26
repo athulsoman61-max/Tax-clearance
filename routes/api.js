@@ -90,6 +90,25 @@ router.get('/trending', async (req, res, next) => {
   }
 });
 
+// ─── Public Verified Tax & Finance News API (Cached) ────────────────
+router.get('/news', async (req, res) => {
+  try {
+    const { getPublishedNews, getLastNewsMeta, NEWS_CATEGORIES } = require('../services/irs-ingestion');
+    const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 20));
+    const category = String(req.query.category || '').trim();
+    const agency = String(req.query.agency || '').trim();
+    const q = String(req.query.q || '').trim().slice(0, 100);
+    const [items, meta] = await Promise.all([
+      getPublishedNews({ limit, category, agency, q }),
+      getLastNewsMeta()
+    ]);
+    res.set('Cache-Control', 'public, max-age=60');
+    return res.json({ categories: NEWS_CATEGORIES, meta, count: items.length, items });
+  } catch (err) {
+    return res.status(500).json({ error: 'Failed to load news feed' });
+  }
+});
+
 // ─── Public Verified Tax Rules API (2026 & 2027) ───────────────────
 router.get('/tax-rules', (req, res) => {
   const { TAX_RULES } = require('../config/tax-rules');

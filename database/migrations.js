@@ -8,32 +8,11 @@ const { db } = require('./db-turso');
 
 const OFFICIAL_IRS_SOURCES = [
   {
-    key: 'irs_newswire',
-    name: 'IRS Newswire (News Releases)',
-    url: 'https://www.irs.gov/newsroom/news-releases',
+    key: 'irs_newsroom',
+    name: 'IRS Newsroom',
+    url: 'https://www.irs.gov/newsroom',
     source_type: 'public_page',
-    description: 'Official IRS news releases published by National Media Relations. (Also available via email at irs.gov/newsroom/subscribe-to-irs-newswire.)'
-  },
-  {
-    key: 'irs_tax_tips',
-    name: 'IRS Tax Tips',
-    url: 'https://www.irs.gov/newsroom/tax-tips',
-    source_type: 'public_page',
-    description: 'Short plain-English IRS Tax Tips on deductions, credits, scams, and filing season.'
-  },
-  {
-    key: 'irs_guidewire',
-    name: 'IRS GuideWire (Legal Guidance)',
-    url: 'https://www.irs.gov/newsroom/irs-guidewire',
-    source_type: 'public_page',
-    description: 'Advance copies of IRS notices, revenue rulings, procedures, and regulations.'
-  },
-  {
-    key: 'irs_bulletins',
-    name: 'IRS News Bulletins',
-    url: 'https://www.irs.gov/newsroom/irs-news-bulletins',
-    source_type: 'public_page',
-    description: 'Directory and announcements covering official IRS news bulletins.'
+    description: 'Official IRS newsroom announcements and press releases.'
   },
   {
     key: 'irs_irb',
@@ -41,6 +20,55 @@ const OFFICIAL_IRS_SOURCES = [
     url: 'https://www.irs.gov/irb',
     source_type: 'public_page',
     description: 'Authoritative weekly IRS Internal Revenue Bulletin publications.'
+  },
+  {
+    key: 'treasury_press',
+    name: 'U.S. Treasury Press Releases',
+    url: 'https://home.treasury.gov/news/press-releases',
+    source_type: 'public_page',
+    description: 'Official U.S. Department of the Treasury press releases, tax policy, and regulatory rules.'
+  },
+  {
+    key: 'fed_monetary',
+    name: 'Federal Reserve — Monetary Policy (FOMC)',
+    url: 'https://www.federalreserve.gov/feeds/press_monetary.xml',
+    source_type: 'rss_xml',
+    description: 'Official Federal Reserve RSS feed for FOMC statements and interest-rate policy decisions.'
+  },
+  {
+    key: 'fed_press_all',
+    name: 'Federal Reserve — All Press Releases',
+    url: 'https://www.federalreserve.gov/feeds/press_all.xml',
+    source_type: 'rss_xml',
+    description: 'Official Federal Reserve RSS feed covering banking, regulation, and economic policy.'
+  },
+  {
+    key: 'bls_cpi',
+    name: 'BLS — Consumer Price Index (Inflation)',
+    url: 'https://www.bls.gov/feed/cpi.rss',
+    source_type: 'atom_xml',
+    description: 'Official U.S. Bureau of Labor Statistics Atom feed for monthly CPI inflation releases.'
+  },
+  {
+    key: 'bls_empsit',
+    name: 'BLS — Employment Situation (Jobs)',
+    url: 'https://www.bls.gov/feed/empsit.rss',
+    source_type: 'atom_xml',
+    description: 'Official U.S. Bureau of Labor Statistics Atom feed for monthly jobs and unemployment reports.'
+  },
+  {
+    key: 'bls_latest',
+    name: 'BLS — Major Economic Indicators',
+    url: 'https://www.bls.gov/feed/bls_latest.rss',
+    source_type: 'rss_xml',
+    description: 'Official BLS RSS feed for headline economic indicator updates.'
+  },
+  {
+    key: 'bea_releases',
+    name: 'BEA — GDP, Income & PCE Releases',
+    url: 'https://apps.bea.gov/rss/rss.xml',
+    source_type: 'rss_xml',
+    description: 'Official U.S. Bureau of Economic Analysis RSS feed for GDP, personal income, and PCE inflation.'
   },
   {
     key: 'irs_email_ingest',
@@ -155,13 +183,31 @@ async function runMigrations() {
   await safeAlter(`ALTER TABLE irs_updates ADD COLUMN retry_count INTEGER DEFAULT 0`);
   await safeAlter(`ALTER TABLE irs_updates ADD COLUMN next_retry_at DATETIME`);
   await safeAlter(`ALTER TABLE irs_updates ADD COLUMN auto_published INTEGER DEFAULT 0`);
+  // Multi-agency Tax & Finance News columns (non-destructive)
+  await safeAlter(`ALTER TABLE irs_updates ADD COLUMN source_agency TEXT DEFAULT 'IRS'`);
+  await safeAlter(`ALTER TABLE irs_updates ADD COLUMN primary_category TEXT DEFAULT 'IRS News'`);
+  await safeAlter(`ALTER TABLE irs_updates ADD COLUMN impact_summary TEXT`);
+  await safeAlter(`ALTER TABLE irs_updates ADD COLUMN published_ts TEXT`);
+  await safeAlter(`ALTER TABLE irs_sources ADD COLUMN source_agency TEXT DEFAULT 'IRS'`);
 
-  // Ensure default IRS source rows exist without overwriting admin toggles
+  // Disable legacy 404 IRS sub-pages cleanly while preserving historical rows
+  await db.run(
+    `UPDATE irs_sources SET enabled = 0, last_error = 'Retired URL (404 on irs.gov) — replaced by irs_newsroom'
+     WHERE source_key IN ('irs_newswire', 'irs_tax_tips', 'irs_guidewire') AND enabled = 1`
+  );
+
+  // Ensure default official source rows exist without overwriting admin toggles
   for (const s of OFFICIAL_IRS_SOURCES) {
+    const agency =
+      s.key.startsWith('treasury_') ? 'U.S. Treasury' :
+      s.key.startsWith('fed_') ? 'Federal Reserve' :
+      s.key.startsWith('bls_') ? 'BLS' :
+      s.key.startsWith('bea_') ? 'BEA' : 'IRS';
     await db.run(
-      `INSERT OR IGNORE INTO irs_sources (source_key, name, url, source_type, description, enabled) VALUES (?, ?, ?, ?, ?, 1)`,
-      [s.key, s.name, s.url, s.source_type, s.description]
+      `INSERT OR IGNORE INTO irs_sources (source_key, name, url, source_type, description, enabled, source_agency) VALUES (?, ?, ?, ?, ?, 1, ?)`,
+      [s.key, s.name, s.url, s.source_type, s.description, agency]
     );
+    await db.run(`UPDATE irs_sources SET source_agency = ? WHERE source_key = ? AND (source_agency IS NULL OR source_agency = '')`, [agency, s.key]);
   }
 
   // Ensure default kill-switch setting exists; auto-publish ON for strictly validated items

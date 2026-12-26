@@ -30,6 +30,7 @@
       <a href="/file-your-own-taxes" class="nav-link <%= ['diy', 'filing-plan'].includes(locals.page) ? 'active' : '' %>">
         File DIY <span class="nav-dot" aria-hidden="true"></span>
       </a>
+      <a href="/news" class="nav-link <%= locals.page === 'news' ? 'active' : '' %>">News</a>
       <a href="/tools" class="nav-link <%= locals.page === 'tools' ? 'active' : '' %>">Tools</a>
       <a href="/deadlines" class="nav-link <%= locals.page === 'deadlines' ? 'active' : '' %>">Deadlines</a>
       <a href="/irs-updates" class="nav-link <%= locals.page === 'irs-updates' ? 'active' : '' %>">IRS Updates</a>
@@ -63,7 +64,8 @@
 <div class="mobile-menu" id="mobileMenu" aria-label="Mobile Navigation">
   <div class="mobile-menu-label">Start Here</div>
   <a href="/" class="mobile-menu-link"><span>🏠 Home</span><span>›</span></a>
-  <a href="/file-your-own-taxes" class="mobile-menu-link" style="color:var(--brand);"><span>🧭 File Your Own Taxes (DIY Hub)</span><span>›</span></a>
+  <a href="/file-your-own-taxes" class="mobile-menu-link" style="color:var(--brand);"><span>🧭 Start My Free Filing Plan</span><span>›</span></a>
+  <a href="/news" class="mobile-menu-link"><span>📰 U.S. Tax &amp; Finance News</span><span>›</span></a>
   <a href="/tools" class="mobile-menu-link"><span>🧮 Tax Calculators &amp; Tools</span><span>›</span></a>
   <a href="/deadlines" class="mobile-menu-link"><span>📅 IRS Tax Deadlines</span><span>›</span></a>
   <a href="/articles" class="mobile-menu-link"><span>📚 All Guides &amp; News</span><span>›</span></a>

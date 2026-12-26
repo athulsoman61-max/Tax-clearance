@@ -1,0 +1,124 @@
+<%- include('partials/head') %>
+<%- include('partials/navbar') %>
+
+<section class="page-hero">
+  <div class="container">
+    <div class="section-eyebrow">Official Primary Sources · IRS · U.S. Treasury · Fed · BLS · BEA</div>
+    <h1 class="page-hero-title">Today in U.S. Taxes &amp; Finance</h1>
+    <p class="page-hero-desc">Plain-English summaries of verified government releases — linked straight to the original agency publication. No copyrighted articles, no hype, no invented advice.</p>
+    <div class="news-freshness-bar">
+      <% if (newsMeta && newsMeta.latestOfficialDate) { %>
+        <span><strong>Latest official release:</strong> <%= newsMeta.latestOfficialDate %></span>
+      <% } else { %>
+        <span><strong>Feed status:</strong> Waiting for first verified official sync</span>
+      <% } %>
+      <% if (newsMeta && newsMeta.lastSyncAt) { %>
+        <span>· Last checked: <%= new Date(newsMeta.lastSyncAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }) %></span>
+      <% } %>
+      <span>· <a href="/irs-updates" style="color:var(--brand);font-weight:700;">IRS-Only Guidance →</a></span>
+    </div>
+  </div>
+</section>
+
+<section class="page-section">
+  <div class="container">
+    <!-- Category Quick Filter Pills -->
+    <div class="cat-pills-wrap" style="margin-bottom:1rem;">
+      <div class="cat-pills" role="navigation" aria-label="Filter news by topic">
+        <a href="/news<%= filters.agency ? '?agency=' + encodeURIComponent(filters.agency) : '' %>" class="cat-pill <%= !filters.category ? 'active' : '' %>">All Updates</a>
+        <% newsCategories.forEach(cat => { %>
+        <a href="/news?category=<%= encodeURIComponent(cat) %><%= filters.agency ? '&agency=' + encodeURIComponent(filters.agency) : '' %>" class="cat-pill <%= filters.category === cat ? 'active' : '' %>"><%= cat %></a>
+        <% }); %>
+      </div>
+    </div>
+
+    <!-- Search & Official Agency Filter -->
+    <div class="card" style="margin-bottom:1.5rem;padding:1rem;">
+      <form method="GET" action="/news" style="display:flex;gap:0.65rem;flex-wrap:wrap;align-items:center;">
+        <input type="text" name="q" value="<%= filters.q || '' %>" class="field-input" placeholder="Search CPI, FOMC, jobs, Treasury, Form 1040…" style="flex:1;min-width:210px;" aria-label="Search news updates">
+        <select name="category" class="field-select" style="width:auto;min-width:165px;" aria-label="Filter by category">
+          <option value="">All Categories</option>
+          <% newsCategories.forEach(c => { %>
+          <option value="<%= c %>" <%= filters.category === c ? 'selected' : '' %>><%= c %></option>
+          <% }); %>
+        </select>
+        <select name="agency" class="field-select" style="width:auto;min-width:165px;" aria-label="Filter by agency">
+          <option value="">All Official Sources</option>
+          <% ['IRS','U.S. Treasury','Federal Reserve','BLS','BEA'].forEach(a => { %>
+          <option value="<%= a %>" <%= filters.agency === a ? 'selected' : '' %>><%= a %></option>
+          <% }); %>
+        </select>
+        <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+        <a href="/news" class="btn btn-ghost btn-sm">Reset</a>
+      </form>
+    </div>
+
+    <% if (!items || items.length === 0) { %>
+      <div class="card" style="text-align:center;padding:2.5rem 1.5rem;">
+        <h2 style="font-size:1.15rem;font-weight:800;color:var(--ink);margin-bottom:0.45rem;">No Matching Verified Updates Yet</h2>
+        <p style="font-size:0.88rem;color:var(--ink-muted);max-width:500px;margin:0 auto 1rem;">
+          Only updates that pass our official HTTPS source, date, and number verification checks are published automatically. Try resetting your filter or browse editorial tax guides.
+        </p>
+        <div style="display:flex;gap:0.6rem;justify-content:center;flex-wrap:wrap;">
+          <a href="/news" class="btn btn-secondary btn-sm">Clear Filters</a>
+          <a href="/articles" class="btn btn-primary btn-sm">Browse Tax Guides →</a>
+        </div>
+      </div>
+    <% } else { %>
+      <div class="news-feed-list">
+        <% items.forEach(u => {
+          const agency = u.source_agency || 'IRS';
+          const cat = u.primary_category || 'IRS News';
+          const badgeCls =
+            agency === 'Federal Reserve' ? 'blue' :
+            agency === 'BLS' ? 'amber' :
+            agency === 'BEA' ? 'amber' :
+            agency === 'U.S. Treasury' ? '' : '';
+        %>
+        <article class="card news-item-card">
+          <div class="news-meta-row">
+            <span class="cat-badge <%= badgeCls %>"><%= agency %></span>
+            <span class="news-cat-pill"><%= cat %></span>
+            <% if (u.doc_type) { %><span class="news-type-label"><%= u.doc_type %></span><% } %>
+            <% if (u.doc_number) { %><span class="news-type-label"><%= u.doc_number %></span><% } %>
+            <% if (u.official_date) { %><time class="news-date" datetime="<%= u.published_ts || '' %>">Published <%= u.official_date %></time><% } %>
+          </div>
+
+          <h2 class="news-item-title">
+            <a href="<%= u.canonical_url %>" target="_blank" rel="noopener"><%= u.title %></a>
+          </h2>
+
+          <p class="news-item-summary"><%= u.draft_summary %></p>
+
+          <% if (u.impact_summary) { %>
+          <div class="news-impact-box">
+            <strong>What this means for your money and taxes:</strong> <%= u.impact_summary %>
+          </div>
+          <% } %>
+
+          <% if (u.correction_note) { %>
+          <div class="fp-callout amber" style="margin:0.5rem 0;padding:0.45rem 0.7rem;font-size:0.78rem;">
+            <strong>Update note:</strong> <%= u.correction_note %>
+          </div>
+          <% } %>
+
+          <div class="news-item-footer">
+            <span class="ea-badge"><%= u.auto_published ? 'Verified Official Release' : 'Reviewed Update' %></span>
+            <a href="<%= u.canonical_url %>" target="_blank" rel="noopener" class="news-source-link">Original <%= agency %> Source ↗</a>
+          </div>
+        </article>
+        <% }); %>
+      </div>
+    <% } %>
+
+    <div class="card" style="margin-top:2rem;background:var(--surface-tint);border-color:rgba(15,76,69,0.18);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;">
+      <div>
+        <strong style="font-size:1rem;color:var(--ink);">Preparing your own federal return?</strong>
+        <p style="font-size:0.84rem;color:var(--ink-body);margin-top:0.15rem;">Build a free 6-stage checklist with IRS-sourced guidance — no SSNs or bank numbers required.</p>
+      </div>
+      <a href="/file-your-own-taxes" class="btn btn-primary btn-sm">Start My Free Filing Plan →</a>
+    </div>
+  </div>
+</section>
+
+<%- include('partials/footer') %>

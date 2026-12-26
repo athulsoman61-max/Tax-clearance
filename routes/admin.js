@@ -937,6 +937,7 @@ router.post('/irs-updates/:id/action', authMiddleware, async (req, res, next) =>
       );
       await logAudit(req.admin.username, 'irs_update_corrected', 'irs_updates', id, item.title);
     }
+    try { require('../services/irs-ingestion').clearNewsCache(); } catch {}
     res.redirect('/admin/irs-updates?msg=' + encodeURIComponent(`Update #${id}: ${action} completed`));
   } catch (err) {
     next(err);

@@ -50,9 +50,14 @@ class Statement {
   run(...args) {
     try {
       this._stmt.run(this._params(args));
+      let lastId = this._db._raw.lastInsertRowid;
+      if (lastId === undefined) {
+        const row = this._db._raw.get('SELECT last_insert_rowid() AS id');
+        lastId = row ? row.id : 0;
+      }
       return {
-        lastInsertRowid: this._db._raw.lastInsertRowid,
-        changes: this._db._raw.changes,
+        lastInsertRowid: lastId,
+        changes: this._db._raw.changes ?? 0,
       };
     } catch (e) {
       throw e;
