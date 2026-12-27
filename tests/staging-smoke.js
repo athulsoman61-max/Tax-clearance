@@ -34,23 +34,28 @@ async function run() {
   }
 
   const checks = [
-    ['/file-your-own-taxes', 200, h => h.includes('companionWizard') && h.includes('FAQPage') && h.includes('BreadcrumbList')],
-    ['/news', 200, h => h.includes('Today in U.S. Taxes &amp; Finance') && h.includes('CollectionPage') && h.includes('BreadcrumbList')],
+    ['/file-your-own-taxes', 200, h => h.includes('companionWizard') && h.includes('FAQPage') && h.includes('BreadcrumbList') && h.includes('Estimate your federal refund or balance due from your total payments (including refundable credits) and total tax.')],
+    ['/news', 200, h => h.includes('Today in U.S. Taxes &amp; Finance') && h.includes('CollectionPage') && h.includes('BreadcrumbList') && !/-row(&quot;|")&gt;/.test(h)],
     ['/tools', 200, h => h.includes('fcIncomeBasis') && h.includes('BreadcrumbList')],
-    ['/irs-updates', 200, h => h.includes('Latest Verified IRS Updates') && h.includes('BreadcrumbList')],
+    ['/irs-updates', 200, h => h.includes('Latest Verified IRS Updates') && h.includes('BreadcrumbList') && !/href="https?:\/\/([a-z0-9-]+\.)*(bea|bls|federalreserve|treasury)\.gov/i.test(h) && !/-row(&quot;|")&gt;/.test(h)],
     ['/my-filing-plan', 200, h => h.includes('noindex, nofollow') && h.includes('fpStageRail') && h.includes('Ask Tax Clearance')],
     ['/diy/free-tax-filing-eligibility', 200, h => h.includes('$95,000') && h.includes('FAQPage') && h.includes('not guaranteed')],
     ['/diy/how-to-file-w2', 200, h => h.includes('Box 2')],
     ['/diy/w2-and-1099-together', 200, h => h.includes('Schedule C')],
-    ['/diy/estimate-tax-refund', 200, h => h.includes('Refund Formula') && h.includes('Schedule 1-A')],
+    ['/diy/estimate-tax-refund', 200, h => h.includes('Refund Formula') && h.includes('Schedule 1-A') && h.includes('Estimate your federal refund or balance due from your total payments (including refundable credits) and total tax.')],
     ['/diy/missing-w2', 200, h => h.includes('Form 4852')],
     ['/diy/documents-needed-to-file', 200, h => h.includes('1099-NEC')],
     ['/diy/form-1040-filing-guide', 200, h => h.includes('about-form-1040') && h.includes('Schedule 1-A')],
     ['/diy/common-e-file-rejection-reasons', 200, h => h.includes('IP PIN')],
-    ['/', 200, h => h.includes('Start My Free Filing Plan') && h.includes('home-companion-card') && h.includes('Today in U.S. Taxes &amp; Finance') && h.includes('/news')],
+    ['/', 200, h => {
+      const iCta = h.indexOf('Start My Free Filing Plan');
+      const iOrig = h.indexOf('Latest from Tax Clearance');
+      const iNews = h.indexOf('Today in U.S. Taxes &amp; Finance');
+      return iCta > 0 && iOrig > iCta && iNews > iOrig && h.includes('editorial-grid') && h.includes('View all articles') && h.includes('/css/main.css?v=10') && !/-row(&quot;|")&gt;/.test(h);
+    }],
     ['/news', 200, h => h.includes('Today in U.S. Taxes &amp; Finance') && h.includes('Interest Rates') && h.includes('Inflation') && h.includes('Jobs')],
     ['/news?category=Inflation', 200, h => h.includes('Inflation')],
-    ['/api/news', 200, h => h.includes('"Interest Rates"') && h.includes('"meta"')],
+    ['/api/news', 200, h => h.includes('"Interest Rates"') && h.includes('"meta"') && !h.includes('-row\\">')],
     ['/irs-updates', 200, h => h.includes('Latest Verified IRS Updates')],
     ['/tools', 200, h => h.includes('panel-gains') && h.includes('fcIncomeBasis') && h.includes('bcCarLoan') && h.includes('value="qss"')],
     ['/deadlines', 200, h => h.includes('resetChecklistBtn')],

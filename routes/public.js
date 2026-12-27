@@ -48,6 +48,12 @@ function isB2BOutsourcingPost(a) {
   const txt = `${a.title || ''} ${a.slug || ''}`.toLowerCase();
   return /outsourced-bookkeeping|outsource-bookkeeping|remote-tax-preparation|remote tax preparation|small cpa firm|cpa firms can/.test(txt);
 }
+function isPlaceholderArticle(a) {
+  const title = (a && a.title ? String(a.title) : '').trim();
+  if (title.length < 8) return true;
+  if (/^(test|lorem ipsum|placeholder|untitled|draft article)\b/i.test(title)) return true;
+  return false;
+}
 function dedupeArticles(list) {
   const seen = new Set();
   return list.filter(a => {
@@ -64,40 +70,36 @@ router.get('/', async (req, res, next) => {
     const settings = await getAllSettings();
     const perPage = parseInt(settings.articles_per_page) || 10;
 
-    const { getPublishedNews, getLastNewsMeta } = require('../services/irs-ingestion');
-    const [rawArticles, trending, irsUpdates, rawFeatured, rawCategories, totalArticles, rawQuestions, latestFinanceNews, newsMeta] = await Promise.all([
+    const { getPublishedNews, getLastNewsMeta, formatNewsForDisplay } = require('../services/irs-ingestion');
+    const [rawArticles, trending, irsUpdates, rawCategories, totalArticles, rawQuestions, rawFinanceNews, newsMeta] = await Promise.all([
       db.all(`
         SELECT a.*, c.name as category_name, c.slug as category_slug, c.color as category_color, c.icon as category_icon,
                u.display_name as author_name
-      FROM articles a
-      LEFT JOIN categories c ON a.category_id = c.id
-      LEFT JOIN users u ON a.author_id = u.id
-      WHERE a.status = 'published' AND (a.publish_date IS NULL OR a.publish_date <= CURRENT_TIMESTAMP)
-      ORDER BY a.publish_date DESC, a.created_at DESC
-      LIMIT 40
-    `),
+        FROM articles a
+        LEFT JOIN categories c ON a.category_id = c.id
+        LEFT JOIN users u ON a.author_id = u.id
+        WHERE a.status = 'published'
+          AND (a.content_origin = 'original' OR a.content_origin IS NULL OR a.content_origin = '')
+          AND (a.publish_date IS NULL OR a.publish_date <= CURRENT_TIMESTAMP)
+        ORDER BY a.is_featured DESC, COALESCE(a.publish_date, a.created_at) DESC, a.id DESC
+        LIMIT 50
+      `),
       db.all(`
         SELECT a.id, a.title, a.slug, a.excerpt, a.featured_image, a.views, a.reading_time, a.publish_date,
                c.name as category_name, c.slug as category_slug, c.color as category_color
-      FROM articles a
-      LEFT JOIN categories c ON a.category_id = c.id
-      WHERE a.status = 'published'
-      ORDER BY a.views DESC LIMIT 12
-    `),
+        FROM articles a
+        LEFT JOIN categories c ON a.category_id = c.id
+        WHERE a.status = 'published' AND (a.content_origin = 'original' OR a.content_origin IS NULL OR a.content_origin = '')
+        ORDER BY a.views DESC LIMIT 12
+      `),
       db.all(`
         SELECT a.id, a.title, a.slug, a.excerpt, a.publish_date
-      FROM articles a
-      LEFT JOIN categories c ON a.category_id = c.id
-      WHERE a.status = 'published' AND c.slug = 'irs-updates'
-      ORDER BY a.publish_date DESC LIMIT 8
-    `),
-      db.all(`
-        SELECT a.*, c.name as category_name, c.slug as category_slug, c.color as category_color, c.icon as category_icon
-      FROM articles a
-      LEFT JOIN categories c ON a.category_id = c.id
-      WHERE a.status = 'published' AND a.is_featured = 1 AND (a.publish_date IS NULL OR a.publish_date <= CURRENT_TIMESTAMP)
-      ORDER BY a.publish_date DESC LIMIT 10
-    `),
+        FROM articles a
+        LEFT JOIN categories c ON a.category_id = c.id
+        WHERE a.status = 'published' AND c.slug = 'irs-updates'
+          AND (a.content_origin = 'original' OR a.content_origin IS NULL OR a.content_origin = '')
+        ORDER BY a.publish_date DESC LIMIT 8
+      `),
       getCategories(),
       getTotalArticles(),
       db.all(`
@@ -111,24 +113,40 @@ router.get('/', async (req, res, next) => {
         ORDER BY q.created_at DESC
         LIMIT 40
       `),
-      getPublishedNews({ limit: 3 }),
+      getPublishedNews({ limit: 8 }),
       getLastNewsMeta()
     ]);
 
-    // Clean, consumer-focused, deduplicated lists for the homepage
-    const cleanAll = dedupeArticles(rawArticles.filter(a => !isB2BOutsourcingPost(a)));
+    // Strictly original, published, deduplicated, consumer-focused Tax Clearance articles
+    const cleanAll = dedupeArticles(
+      rawArticles.filter(a => !isB2BOutsourcingPost(a) && !isPlaceholderArticle(a))
+    );
+    // Top 3 original editorial cards (pinned/featured first without modifying publish_date)
+    const latestOriginalArticles = cleanAll.slice(0, 3);
     const articles = cleanAll.slice(0, perPage);
-    const cleanFeatured = dedupeArticles(rawFeatured.filter(a => !isB2BOutsourcingPost(a)));
-    const featured = cleanFeatured.find(a => a.featured_image) || cleanFeatured[0] || articles[0] || null;
-    const cleanTrending = dedupeArticles(trending.filter(a => !isB2BOutsourcingPost(a))).slice(0, 5);
+    const featured = cleanAll.find(a => a.is_featured === 1) || cleanAll[0] || null;
+    const cleanTrending = dedupeArticles(trending.filter(a => !isB2BOutsourcingPost(a) && !isPlaceholderArticle(a))).slice(0, 5);
     const categories = (rawCategories || []).filter(c => (c.article_count || 0) > 0);
     const recentQuestions = (rawQuestions || []).filter(isCleanQuestion).slice(0, 3);
 
+    // Deduplicate & sanitize latest 3 verified official releases (NEVER mix into original grid!)
+    const seenNews = new Set();
+    const latestFinanceNews = [];
+    for (const u of (rawFinanceNews || [])) {
+      const formatted = formatNewsForDisplay(u, 175);
+      const k = formatted.title.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+      if (!k || seenNews.has(k)) continue;
+      seenNews.add(k);
+      latestFinanceNews.push(formatted);
+      if (latestFinanceNews.length >= 3) break;
+    }
+
     res.render('home', {
+      latestOriginalArticles,
       articles,
       trending: cleanTrending,
       irsUpdates: dedupeArticles(irsUpdates).slice(0, 4),
-      latestFinanceNews: latestFinanceNews || [],
+      latestFinanceNews,
       newsMeta: newsMeta || {},
       featured,
       categories,
@@ -193,16 +211,26 @@ router.get('/diy/:slug', async (req, res, next) => {
 // --- DEDICATED SEARCHABLE, FILTERABLE U.S. TAXES & FINANCE NEWS FEED ---
 router.get('/news', async (req, res, next) => {
   try {
-    const { NEWS_CATEGORIES, getPublishedNews, getLastNewsMeta } = require('../services/irs-ingestion');
+    const { NEWS_CATEGORIES, getPublishedNews, getLastNewsMeta, formatNewsForDisplay } = require('../services/irs-ingestion');
     const q = (req.query.q || '').trim().slice(0, 100);
     const category = (req.query.category || '').trim();
     const agency = (req.query.agency || '').trim();
-    const [settings, categories, items, newsMeta] = await Promise.all([
+    const [settings, categories, rawItems, newsMeta] = await Promise.all([
       getAllSettings(),
       getCategories(),
       getPublishedNews({ limit: 50, category, agency, q }),
       getLastNewsMeta()
     ]);
+    const seenKeys = new Set();
+    const items = [];
+    for (const u of (rawItems || [])) {
+      const f = formatNewsForDisplay(u, 260);
+      const k = f.title.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+      if (!k || seenKeys.has(k)) continue;
+      if (agency && f.source_agency !== agency) continue;
+      seenKeys.add(k);
+      items.push(f);
+    }
     res.render('news', {
       items,
       newsMeta,
@@ -219,22 +247,23 @@ router.get('/news', async (req, res, next) => {
   }
 });
 
-// --- LATEST VERIFIED IRS UPDATES HUB ---
+// --- LATEST VERIFIED IRS UPDATES HUB (Strictly IRS-Only!) ---
 router.get('/irs-updates', async (req, res, next) => {
   try {
+    const { formatNewsForDisplay } = require('../services/irs-ingestion');
     const q = (req.query.q || '').trim();
     const type = (req.query.type || '').trim();
     const cat = (req.query.category || '').trim();
     const [settings, categories] = await Promise.all([getAllSettings(), getCategories()]);
 
-    let where = `status = 'published'`;
+    let where = `status = 'published' AND (source_agency = 'IRS' OR (source_agency IS NULL AND canonical_url LIKE 'https://%.irs.gov/%'))`;
     const params = [];
     if (type) { where += ' AND doc_type = ?'; params.push(type); }
     if (cat) { where += ' AND categories_json LIKE ?'; params.push(`%${cat}%`); }
     if (q) { where += ' AND (title LIKE ? OR draft_summary LIKE ? OR doc_number LIKE ?)'; params.push(`%${q}%`, `%${q}%`, `%${q}%`); }
 
-    const [updates, fallbackArticles] = await Promise.all([
-      db.all(`SELECT * FROM irs_updates WHERE ${where} ORDER BY fetched_at DESC LIMIT 40`, params).catch(() => []),
+    const [rawUpdates, fallbackArticles] = await Promise.all([
+      db.all(`SELECT * FROM irs_updates WHERE ${where} ORDER BY COALESCE(published_ts, fetched_at) DESC LIMIT 40`, params).catch(() => []),
       db.all(`
         SELECT a.*, c.name as category_name, c.slug as category_slug, c.color as category_color
         FROM articles a
@@ -245,6 +274,18 @@ router.get('/irs-updates', async (req, res, next) => {
       `)
     ]);
 
+    const seenIrs = new Set();
+    const updates = [];
+    for (const u of (rawUpdates || [])) {
+      if (!/^https:\/\/([a-z0-9-]+\.)*irs\.gov\//i.test(u.canonical_url || '')) continue;
+      const f = formatNewsForDisplay(u, 320);
+      if (f.source_agency !== 'IRS') continue;
+      const k = f.title.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+      if (!k || seenIrs.has(k)) continue;
+      seenIrs.add(k);
+      updates.push(f);
+    }
+
     res.render('irs-updates', {
       updates,
       fallbackArticles: dedupeArticles(fallbackArticles || []).filter(a => !DUPLICATE_REDIRECTS['/article/' + a.slug]),
@@ -253,7 +294,7 @@ router.get('/irs-updates', async (req, res, next) => {
       settings,
       page: 'irs-updates',
       title: 'Latest Verified IRS Updates & Guidance | ' + (settings.site_name || 'Tax Clearance'),
-      description: 'Official IRS news releases, Tax Tips, proposed rules, draft forms, and scam alerts — summarized in plain English with direct IRS.gov source links.'
+      description: 'Official IRS-only news releases, Tax Tips, proposed rules, draft forms, and notices — summarized in plain English with direct IRS.gov source links.'
     });
   } catch (err) {
     next(err);

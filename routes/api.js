@@ -93,15 +93,25 @@ router.get('/trending', async (req, res, next) => {
 // ─── Public Verified Tax & Finance News API (Cached) ────────────────
 router.get('/news', async (req, res) => {
   try {
-    const { getPublishedNews, getLastNewsMeta, NEWS_CATEGORIES } = require('../services/irs-ingestion');
+    const { getPublishedNews, getLastNewsMeta, NEWS_CATEGORIES, formatNewsForDisplay } = require('../services/irs-ingestion');
     const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 20));
     const category = String(req.query.category || '').trim();
     const agency = String(req.query.agency || '').trim();
     const q = String(req.query.q || '').trim().slice(0, 100);
-    const [items, meta] = await Promise.all([
+    const [rawItems, meta] = await Promise.all([
       getPublishedNews({ limit, category, agency, q }),
       getLastNewsMeta()
     ]);
+    const seen = new Set();
+    const items = [];
+    for (const u of (rawItems || [])) {
+      const f = formatNewsForDisplay(u, 220);
+      const k = f.title.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+      if (!k || seen.has(k)) continue;
+      if (agency && f.source_agency !== agency) continue;
+      seen.add(k);
+      items.push(f);
+    }
     res.set('Cache-Control', 'public, max-age=60');
     return res.json({ categories: NEWS_CATEGORIES, meta, count: items.length, items });
   } catch (err) {

@@ -177,6 +177,10 @@ async function runMigrations() {
   await safeAlter(`ALTER TABLE newsletter ADD COLUMN consent_at DATETIME`);
   await safeAlter(`ALTER TABLE newsletter ADD COLUMN source TEXT`);
 
+  // Explicit content-origin separation on articles table (original CMS content vs imported news)
+  await safeAlter(`ALTER TABLE articles ADD COLUMN content_origin TEXT DEFAULT 'original'`);
+  await db.run(`UPDATE articles SET content_origin = 'original' WHERE content_origin IS NULL OR content_origin = ''`);
+
   // Safely add validation & auto-publish tracking columns to irs_updates
   await safeAlter(`ALTER TABLE irs_updates ADD COLUMN validation_status TEXT DEFAULT 'pending'`);
   await safeAlter(`ALTER TABLE irs_updates ADD COLUMN validation_notes TEXT`);
@@ -217,6 +221,44 @@ async function runMigrations() {
   await db.run(
     `INSERT OR IGNORE INTO settings (key, value) VALUES ('irs_auto_publish', '1')`
   );
+
+  // Idempotent cleanup of previously ingested official rows (strips `-row">`, decodes entities, fixes agency labels)
+  try {
+    const { stripHtml, agencyForSourceKey, detectDocType, extractPeriodMeta, classifyUpdate, pickPrimaryCategory } = require('../services/irs-ingestion');
+    const rows = await db.all(`SELECT id, source_key, canonical_url, title, raw_excerpt, draft_summary, what_changed, source_agency, doc_type, tax_year FROM irs_updates`);
+    for (const r of (rows || [])) {
+      const cleanTitle = stripHtml(r.title || '');
+      const cleanExcerpt = stripHtml(r.raw_excerpt || '');
+      const cleanSummary = stripHtml(r.draft_summary || '');
+      const cleanWhat = stripHtml(r.what_changed || '');
+      const agency = r.canonical_url && /treasury\.gov/i.test(r.canonical_url) ? 'U.S. Treasury'
+        : r.canonical_url && /federalreserve\.gov/i.test(r.canonical_url) ? 'Federal Reserve'
+        : r.canonical_url && /bls\.gov/i.test(r.canonical_url) ? 'BLS'
+        : r.canonical_url && /bea\.gov/i.test(r.canonical_url) ? 'BEA'
+        : agencyForSourceKey(r.source_key);
+      const docType = detectDocType(cleanTitle, cleanExcerpt, r.source_key);
+      const periodMeta = extractPeriodMeta(`${cleanTitle} ${cleanExcerpt}`, r.source_key);
+      const fixedTaxYear = (agency === 'BLS' || agency === 'BEA' || agency === 'Federal Reserve') ? '' : (periodMeta.taxYear || '');
+      const cats = classifyUpdate(cleanTitle, cleanExcerpt, r.source_key);
+      const primaryCat = pickPrimaryCategory(cats, r.source_key);
+      if (
+        cleanTitle !== (r.title || '') ||
+        cleanExcerpt !== (r.raw_excerpt || '') ||
+        cleanSummary !== (r.draft_summary || '') ||
+        cleanWhat !== (r.what_changed || '') ||
+        agency !== r.source_agency ||
+        docType !== r.doc_type ||
+        fixedTaxYear !== (r.tax_year || '')
+      ) {
+        await db.run(
+          `UPDATE irs_updates SET title=?, raw_excerpt=?, draft_summary=?, what_changed=?, source_agency=?, doc_type=?, tax_year=?, primary_category=?, categories_json=? WHERE id=?`,
+          [cleanTitle, cleanExcerpt, cleanSummary, cleanWhat, agency, docType, fixedTaxYear, primaryCat, JSON.stringify(cats), r.id]
+        );
+      }
+    }
+  } catch (e) {
+    console.warn('News sanitization notice:', e.message);
+  }
 }
 
 async function logAudit(actor, action, targetType, targetId, details = '') {

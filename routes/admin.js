@@ -333,8 +333,8 @@ router.post('/articles/save', authMiddleware, upload.fields([
       const result = await db.run(`
         INSERT INTO articles (title, slug, content, excerpt, author_id, category_id, status, publish_date,
         is_featured, is_trending, featured_image, featured_image_alt, og_image, seo_title, seo_description,
-        seo_keywords, reading_time)
-        VALUES (?, ?, ?, ?, ?, ?, ?, COALESCE(?, CURRENT_TIMESTAMP), ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        seo_keywords, reading_time, content_origin)
+        VALUES (?, ?, ?, ?, ?, ?, ?, COALESCE(?, CURRENT_TIMESTAMP), ?, ?, ?, ?, ?, ?, ?, ?, ?, 'original')
       `, [
         data.title, data.slug, data.content, data.excerpt, data.author_id, data.category_id, data.status,
         data.publish_date, data.is_featured, data.is_trending, data.featured_image, data.featured_image_alt,
@@ -361,6 +361,23 @@ router.post('/articles/save', authMiddleware, upload.fields([
     clearArticlesCache();
     clearCategoriesCache();
 
+    res.redirect('/admin/articles?saved=1');
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ─── Pin / Unpin Featured Article (preserves publish_date!) ──────────────────
+router.post('/articles/:id/toggle-featured', authMiddleware, async (req, res, next) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    const article = await db.get('SELECT id, is_featured FROM articles WHERE id = ?', [id]);
+    if (article) {
+      const nextVal = article.is_featured ? 0 : 1;
+      await db.run('UPDATE articles SET is_featured = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?', [nextVal, id]);
+      clearArticlesCache();
+      clearCategoriesCache();
+    }
     res.redirect('/admin/articles?saved=1');
   } catch (err) {
     next(err);

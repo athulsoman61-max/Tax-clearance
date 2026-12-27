@@ -214,7 +214,7 @@ const DIY_GUIDES = [
     slug: 'estimate-tax-refund',
     title: 'How to Estimate Your Federal Tax Refund Before You File',
     seoTitle: 'How to Estimate Your Federal Tax Refund (Formula + Free Calculator)',
-    description: 'Understand the simple refund formula: Total Tax Minus Withholding & Credits. Estimate your 2026 federal refund accurately in 30 seconds.',
+    description: 'Estimate your federal refund or balance due from your total payments (including refundable credits) and total tax.',
     eyebrow: 'Refund Planning',
     summary: 'Your tax refund is simply the difference between what you actually owe for the year and what was already paid through paycheck withholding (W-2 Box 2), estimated payments, and refundable tax credits.',
     toolLink: '/file-your-own-taxes#refund',

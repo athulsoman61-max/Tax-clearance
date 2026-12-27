@@ -26,10 +26,13 @@ const {
   buildImpactSummary,
   detectDocType,
   extractDocNumber,
+  extractPeriodMeta,
   extractTaxYear,
   normalizeUrl,
   normalizeOfficialUrl,
   stripHtml,
+  decodeHtmlEntities,
+  formatNewsForDisplay,
   parseIrsListingHtml,
   parseXmlFeed,
   parseTreasuryHtml,
@@ -385,6 +388,114 @@ async function test(name, fn) {
     assert.strictEqual(items.length, 1);
     assert.strictEqual(items[0].canonical_url, 'https://home.treasury.gov/news/press-releases/sb0721');
     assert.strictEqual(NEWS_CATEGORIES.length, 7);
+  });
+
+  console.log('\n── 5. Editorial Hierarchy, News Sanitization & DIY Wording Tests ──');
+  await test('stripHtml removes orphaned HTML fragments like -row"> (leading & mid-string) and decodes double entities', () => {
+    assert.strictEqual(stripHtml('-row"> IR-2026-154 IRS announces tax relief'), 'IR-2026-154 IRS announces tax relief');
+    assert.strictEqual(stripHtml('Official IRS release [IR-2026-152]. -row"> IR-2026-152, Dec. 2026.'), 'Official IRS release [IR-2026-152]. IR-2026-152, Dec. 2026.');
+    assert.strictEqual(stripHtml('class="news-row"><b>Tax</b> &amp;mdash; &#8217;26 &amp;#8212; Update'), "Tax — '26 — Update");
+    assert.strictEqual(decodeHtmlEntities('A &amp;amp; B &#x27;C&#x27;'), "A & B 'C'");
+    const { cleanSnippet } = require('../services/irs-ingestion');
+    const beaText = 'Personal income increased $94.3 billion (0.3 percent at a monthly rate) in November, according to estimates released today by the U.S. Bureau of Economic Analysis (BEA).';
+    const snip = cleanSnippet(beaText, 150);
+    assert.ok(!snip.endsWith('U.S.'), `Should not break after U.S. — got: ${snip}`);
+    assert.ok(snip.endsWith('…'));
+  });
+  await test('extractPeriodMeta separates filing season, reporting period, and tax year', () => {
+    const fsMeta = extractPeriodMeta('IRS announces 2027 filing season opening dates', 'irs_newswire');
+    assert.strictEqual(fsMeta.filingSeason, '2027 filing season');
+    assert.strictEqual(fsMeta.taxYear, '2026');
+
+    const noticeMeta = extractPeriodMeta('Notice 2027-3 provides interim guidance on compliance', 'irs_newswire');
+    assert.strictEqual(noticeMeta.taxYear, '');
+
+    const blsMeta = extractPeriodMeta('Consumer Price Index Summary — November 2026', 'bls_cpi');
+    assert.strictEqual(blsMeta.reportingPeriod, 'November 2026');
+    assert.strictEqual(blsMeta.taxYear, '');
+
+    const beaMeta = extractPeriodMeta('Gross Domestic Product, Q3 2026', 'bea_gdp');
+    assert.strictEqual(beaMeta.reportingPeriod, 'Q3 2026');
+    assert.strictEqual(beaMeta.taxYear, '');
+  });
+  await test('Federal Reserve bank capital rule is Regulatory Update, NOT Final Guidance', () => {
+    assert.strictEqual(
+      detectDocType('Federal Reserve Board finalizes bank capital requirement rule', 'Supervisory framework update', 'fed_press'),
+      'Regulatory Update'
+    );
+  });
+  await test('formatNewsForDisplay corrects mislabeled BEA agency and strips tax_year on macro releases', () => {
+    const formatted = formatNewsForDisplay({
+      source_key: 'irs_newswire',
+      source_agency: 'IRS',
+      canonical_url: 'https://www.bea.gov/news/2026/personal-income-and-outlays-november-2026',
+      title: '-row"> Personal Income and Outlays, November 2026',
+      raw_excerpt: 'class="lead"> Personal income increased &amp;mdash; November 2026 report.',
+      tax_year: '2026'
+    });
+    assert.strictEqual(formatted.source_agency, 'BEA');
+    assert.strictEqual(formatted.tax_year, '');
+    assert.strictEqual(formatted.period_label, 'Data period: November 2026');
+    assert.ok(!formatted.title.includes('-row">'));
+    assert.ok(!formatted.clean_summary.includes('class='));
+    assert.ok(formatted.clean_summary.includes('—'));
+  });
+  await test('DIY estimate-tax-refund guide uses exact corrected refund description', () => {
+    const diy = require('../config/diy-filing');
+    const refundGuide = diy.DIY_GUIDES.find(g => g.slug === 'estimate-tax-refund');
+    assert.ok(refundGuide);
+    assert.strictEqual(
+      refundGuide.description,
+      'Estimate your federal refund or balance due from your total payments (including refundable credits) and total tax.'
+    );
+  });
+  await test('Original articles sort newest-first, Pin/Unpin preserves publish_date, drafts & news excluded', async () => {
+    const slugs = ['__test-orig-newer', '__test-orig-older', '__test-orig-draft'];
+    for (const s of slugs) await db.run('DELETE FROM articles WHERE slug = ?', [s]);
+
+    const uRow = await db.get('SELECT id FROM users LIMIT 1');
+    const authorId = uRow ? uRow.id : 1;
+    await db.run(
+      `INSERT INTO articles (title, slug, content, excerpt, author_id, status, publish_date, is_featured, content_origin) VALUES (?, ?, ?, ?, ?, 'published', '2026-12-20 10:00:00', 0, 'original')`,
+      ['Test Original Newer Guide', slugs[0], '<p>Body</p>', 'Newer excerpt', authorId]
+    );
+    await db.run(
+      `INSERT INTO articles (title, slug, content, excerpt, author_id, status, publish_date, is_featured, content_origin) VALUES (?, ?, ?, ?, ?, 'published', '2026-12-10 10:00:00', 0, 'original')`,
+      ['Test Original Older Guide', slugs[1], '<p>Body</p>', 'Older excerpt', authorId]
+    );
+    await db.run(
+      `INSERT INTO articles (title, slug, content, excerpt, author_id, status, publish_date, is_featured, content_origin) VALUES (?, ?, ?, ?, ?, 'draft', '2026-12-25 10:00:00', 1, 'original')`,
+      ['Test Original Draft Hidden', slugs[2], '<p>Body</p>', 'Draft excerpt', authorId]
+    );
+
+    const fetchTop = () => db.all(`
+      SELECT slug, publish_date, is_featured FROM articles
+      WHERE status = 'published'
+        AND slug LIKE '__test-orig-%'
+        AND (content_origin = 'original' OR content_origin IS NULL OR content_origin = '')
+        AND (publish_date IS NULL OR publish_date <= CURRENT_TIMESTAMP)
+      ORDER BY is_featured DESC, COALESCE(publish_date, created_at) DESC, id DESC
+      LIMIT 3
+    `);
+
+    const unpinned = await fetchTop();
+    assert.strictEqual(unpinned.length, 2); // draft excluded
+    assert.strictEqual(unpinned[0].slug, slugs[0]);
+    assert.strictEqual(unpinned[1].slug, slugs[1]);
+
+    // Pin older article without changing publish_date
+    await db.run(`UPDATE articles SET is_featured = 1 WHERE slug = ?`, [slugs[1]]);
+    const pinned = await fetchTop();
+    assert.strictEqual(pinned[0].slug, slugs[1]);
+    assert.strictEqual(pinned[0].publish_date, '2026-12-10 10:00:00');
+    assert.strictEqual(pinned[0].is_featured, 1);
+
+    // Unpin restores date sort
+    await db.run(`UPDATE articles SET is_featured = 0 WHERE slug = ?`, [slugs[1]]);
+    const restored = await fetchTop();
+    assert.strictEqual(restored[0].slug, slugs[0]);
+
+    for (const s of slugs) await db.run('DELETE FROM articles WHERE slug = ?', [s]);
   });
 
   // Clean synthetic test rows from local dev DB

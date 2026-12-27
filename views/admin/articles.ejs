@@ -49,6 +49,7 @@
         <td>
           <div class="admin-article-title-cell">
             <a href="/admin/articles/<%= article.id %>/edit" class="admin-table-title"><%= article.title %></a>
+            <% if (article.is_featured) { %><span class="admin-cat-badge" style="background:#fef3c7;color:#92400e;margin-left:0.35rem;font-size:0.66rem;">★ Pinned</span><% } %>
             <div class="admin-article-slug">/article/<%= article.slug %></div>
           </div>
         </td>
@@ -67,6 +68,7 @@
             <% if (article.status === 'published') { %>
             <a href="/article/<%= article.slug %>" target="_blank" class="admin-action-btn">View</a>
             <% } %>
+            <button type="button" class="admin-action-btn" onclick="toggleFeatured(<%= article.id %>)"><%= article.is_featured ? 'Unpin' : 'Pin' %></button>
             <button type="button" class="admin-action-btn admin-action-danger" onclick="deleteArticle(<%= article.id %>)">Delete</button>
           </div>
         </td>
@@ -118,6 +120,12 @@ checkAll.addEventListener('change', () => {
   updateBulk();
 });
 rowChecks.forEach(c => c.addEventListener('change', updateBulk));
+
+function toggleFeatured(id) {
+  const f = document.createElement('form');
+  f.method = 'POST'; f.action = '/admin/articles/'+id+'/toggle-featured';
+  document.body.appendChild(f); f.submit();
+}
 
 function deleteArticle(id) {
   if (!confirm('Delete this article permanently?')) return;

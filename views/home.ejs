@@ -3,15 +3,37 @@
 
 <%
   const safeArticles = articles || [];
-  const heroFeatured = featured || safeArticles[0] || null;
-  const bentoSide = safeArticles.filter(a => !heroFeatured || a.id !== heroFeatured.id).slice(0, 3);
-  const feedArticles = safeArticles;
+  const topEditorialArticles = (latestOriginalArticles && latestOriginalArticles.length > 0
+    ? latestOriginalArticles
+    : safeArticles
+  ).slice(0, 3);
+  const shownTopIds = new Set(topEditorialArticles.map(a => a.id));
+  const remainingFeed = safeArticles.filter(a => !shownTopIds.has(a.id));
+  const feedArticles = remainingFeed.length > 0 ? remainingFeed : safeArticles;
+
+  const officialNewsCards = (latestFinanceNews || []).slice(0, 3);
+  const realUpdatedLabel = (newsMeta && newsMeta.latestOfficialDate)
+    ? `Latest official release: ${newsMeta.latestOfficialDate}`
+    : 'Awaiting next verified agency sync';
+  const lastSyncLabel = (newsMeta && newsMeta.lastSyncAt)
+    ? new Date(newsMeta.lastSyncAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' })
+    : '';
+
   function imgSrc(path) {
     if (!path) return '';
     return (path.startsWith('/') || path.startsWith('http')) ? path : '/images/' + path;
   }
   function fmtDate(d) {
-    return new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    if (!d) return '';
+    const dt = new Date(d);
+    if (Number.isNaN(dt.getTime())) return '';
+    return dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  }
+  function fmtIsoDate(d) {
+    if (!d) return '';
+    const dt = new Date(d);
+    if (Number.isNaN(dt.getTime())) return '';
+    return dt.toISOString();
   }
 %>
 
@@ -23,7 +45,7 @@
         <span>Independent U.S. Tax Companion · Not the IRS</span>
       </div>
       <h1 class="hero-title">U.S. taxes, finally made <em>simple</em>.</h1>
-      <p class="hero-lead">Build your free filing checklist, estimate your federal taxes, and follow official IRS, Treasury, Fed &amp; BLS updates in plain English.</p>
+      <p class="hero-lead">Build your free filing checklist, estimate your federal taxes, and follow official IRS, Treasury, Fed, BLS &amp; BEA updates in plain English.</p>
 
       <div class="hero-cta-stack">
         <a href="/file-your-own-taxes#wizard" class="btn btn-primary btn-lg hero-primary-cta" id="homeCompanionCta">Start My Free Filing Plan →</a>
@@ -78,62 +100,138 @@
   </div>
 </section>
 
-<!-- 2. COMPACT "TODAY IN U.S. TAXES & FINANCE" SECTION (3 Most Recent Verified Updates) -->
-<%
-  const financeCards = (latestFinanceNews && latestFinanceNews.length > 0)
-    ? latestFinanceNews.slice(0, 3).map(u => ({
-        title: u.title,
-        agency: u.source_agency || 'IRS',
-        category: u.primary_category || 'IRS News',
-        date: u.official_date || '',
-        ts: u.published_ts || u.fetched_at || '',
-        url: u.canonical_url,
-        external: true,
-        summary: u.draft_summary
-      }))
-    : safeArticles.slice(0, 3).map(a => ({
-        title: a.title,
-        agency: 'Tax Clearance',
-        category: a.category_name || 'Tax Guide',
-        date: fmtDate(a.publish_date || a.created_at),
-        ts: a.publish_date || a.created_at,
-        url: '/article/' + a.slug,
-        external: false,
-        summary: a.excerpt
-      }));
-  const realUpdatedLabel = (newsMeta && newsMeta.latestOfficialDate)
-    ? `Latest official release: ${newsMeta.latestOfficialDate}`
-    : (financeCards[0] && financeCards[0].date ? `Latest update: ${financeCards[0].date}` : 'Check back for updates');
-%>
-<section class="page-section-sm home-news-strip" id="today-news">
+<!-- 2. LATEST FROM TAX CLEARANCE — ORIGINAL EDITORIAL ARTICLES & GUIDES (ALWAYS ABOVE IMPORTED NEWS) -->
+<section class="page-section-sm editorial-section" id="latest-articles" aria-labelledby="latestArticlesHeading">
+  <div class="container">
+    <div class="section-head editorial-head">
+      <div>
+        <div class="section-eyebrow">Original Editorial Guides</div>
+        <h2 class="section-heading" id="latestArticlesHeading">Latest from Tax Clearance</h2>
+        <p class="section-sub">Plain-English U.S. tax explainers, planning guides, and deep dives written by our editorial team.</p>
+      </div>
+      <a href="/articles" class="section-link">View all articles →</a>
+    </div>
+
+    <% if (topEditorialArticles.length === 0) { %>
+    <div class="card editorial-empty">
+      <p>New original Tax Clearance guides are on the way. In the meantime, explore our <a href="/file-your-own-taxes" style="color:var(--brand);font-weight:700;">DIY Filing Hub</a> or <a href="/tools" style="color:var(--brand);font-weight:700;">free calculators</a>.</p>
+    </div>
+    <% } else { %>
+    <div class="editorial-grid">
+      <% topEditorialArticles.forEach((article, idx) => {
+        const pubRaw = article.publish_date || article.created_at;
+        const pubLabel = fmtDate(pubRaw);
+        const pubIso = fmtIsoDate(pubRaw);
+        const isPinned = Number(article.is_featured) === 1;
+        const readingMins = Number(article.reading_time);
+        const catName = article.category_name || 'Tax Guide';
+        const catColor = article.category_color || '#0F4C45';
+        const catIcon = article.category_icon || '📘';
+      %>
+      <article class="editorial-card">
+        <div class="editorial-media">
+          <% if (article.featured_image) { %>
+          <img
+            src="<%= imgSrc(article.featured_image) %>"
+            alt="<%= article.featured_image_alt || article.title %>"
+            loading="<%= idx === 0 ? 'eager' : 'lazy' %>"
+            decoding="async"
+            width="640"
+            height="400"
+            data-fallback-icon="<%= catIcon %>">
+          <% } else { %>
+          <div class="editorial-illustration" aria-hidden="true" style="--illus-accent:<%= catColor %>;">
+            <span class="editorial-illus-icon"><%= catIcon %></span>
+            <span class="editorial-illus-label"><%= catName %></span>
+          </div>
+          <% } %>
+        </div>
+
+        <div class="editorial-body">
+          <div class="editorial-meta">
+            <% if (isPinned) { %>
+            <span class="cat-badge amber editorial-featured-badge">Featured</span>
+            <% } %>
+            <span class="editorial-cat" style="color:<%= catColor %>;background:<%= catColor %>14;"><%= catName %></span>
+            <% if (pubLabel) { %>
+            <time class="editorial-date" datetime="<%= pubIso %>"><%= pubLabel %></time>
+            <% } %>
+          </div>
+
+          <h3 class="editorial-title">
+            <a href="/article/<%= article.slug %>" class="editorial-card-link"><%= article.title %></a>
+          </h3>
+
+          <% if (article.excerpt) { %>
+          <p class="editorial-excerpt"><%= article.excerpt %></p>
+          <% } %>
+
+          <div class="editorial-foot">
+            <% if (readingMins > 0) { %>
+            <span class="editorial-readtime"><%= readingMins %> min read</span>
+            <% } else { %>
+            <span class="editorial-readtime" aria-hidden="true"></span>
+            <% } %>
+            <span class="editorial-cta" aria-hidden="true">Read article →</span>
+          </div>
+        </div>
+      </article>
+      <% }); %>
+    </div>
+    <% } %>
+  </div>
+</section>
+
+<!-- 3. COMPACT "TODAY IN U.S. TAXES & FINANCE" SECTION (Verified Auto-Imported Official News) -->
+<section class="page-section-sm home-news-strip" id="today-news" aria-labelledby="todayNewsHeading">
   <div class="container">
     <div class="home-news-head">
       <div>
-        <div class="section-eyebrow amber" style="margin-bottom:0.2rem;">Today in U.S. Taxes &amp; Finance</div>
-        <div class="home-news-updated"><%= realUpdatedLabel %> · Official IRS, Treasury, Fed, BLS &amp; BEA</div>
+        <div class="section-eyebrow amber" style="margin-bottom:0.2rem;">Official Source Updates</div>
+        <h2 class="home-news-heading" id="todayNewsHeading">Today in U.S. Taxes &amp; Finance</h2>
+        <div class="home-news-updated">
+          <span><%= realUpdatedLabel %></span>
+          <% if (lastSyncLabel) { %><span> · Last synced <%= lastSyncLabel %></span><% } %>
+        </div>
       </div>
-      <a href="/news" class="section-link">View All Updates →</a>
+      <a href="/news" class="section-link">View all updates →</a>
     </div>
 
+    <% if (officialNewsCards.length === 0) { %>
+    <div class="home-news-empty">
+      <strong>No verified official updates cached yet.</strong> Only releases passing our HTTPS source, date, and number verification checks appear here.
+      <% if (lastSyncLabel) { %> Last checked: <%= lastSyncLabel %>.<% } %>
+    </div>
+    <% } else { %>
     <div class="home-news-grid">
-      <% financeCards.forEach(item => {
+      <% officialNewsCards.forEach(item => {
+        const agency = item.source_agency || 'IRS';
         const badgeCls =
-          item.agency === 'Federal Reserve' ? 'blue' :
-          item.agency === 'BLS' || item.agency === 'BEA' ? 'amber' : '';
+          agency === 'Federal Reserve' ? 'blue' :
+          agency === 'BLS' || agency === 'BEA' ? 'amber' : '';
       %>
-      <a href="<%= item.url %>" <% if (item.external) { %>target="_blank" rel="noopener"<% } %> class="home-news-card">
+      <article class="home-news-card">
         <div class="home-news-meta">
-          <span class="cat-badge <%= badgeCls %>" style="font-size:0.64rem;padding:0.15rem 0.5rem;"><%= item.agency %></span>
-          <span class="home-news-cat"><%= item.category %></span>
+          <span class="cat-badge <%= badgeCls %> home-news-agency"><%= agency %></span>
+          <span class="home-news-cat"><%= item.primary_category || 'Official Release' %></span>
         </div>
-        <h3 class="home-news-title"><%= item.title %></h3>
+        <% if (item.period_label) { %>
+        <div class="home-news-period"><%= item.period_label %></div>
+        <% } %>
+        <h3 class="home-news-title">
+          <a href="<%= item.canonical_url %>" target="_blank" rel="noopener" class="home-news-link"><%= item.title %></a>
+        </h3>
+        <% if (item.clean_summary) { %>
+        <p class="home-news-summary"><%= item.clean_summary %></p>
+        <% } %>
         <div class="home-news-foot">
-          <span><%= item.date || 'Date on source' %></span>
-          <span class="home-news-go"><%= item.external ? 'Source ↗' : 'Read →' %></span>
+          <time datetime="<%= item.published_ts || '' %>"><%= item.official_date || 'Date on source' %></time>
+          <span class="home-news-go" aria-hidden="true">Original <%= agency %> Source ↗</span>
         </div>
-      </a>
+      </article>
       <% }); %>
     </div>
+    <% } %>
 
     <div class="home-news-pills" aria-label="Browse finance news categories">
       <a href="/news?category=IRS+News">IRS News</a>
@@ -147,7 +245,7 @@
   </div>
 </section>
 
-<!-- 3. QUICK 2026 TAX SNAPSHOT + SITUATION SELECTOR -->
+<!-- 4. QUICK 2026 TAX SNAPSHOT + SITUATION SELECTOR -->
 <section class="page-section-sm">
   <div class="container">
     <div class="mini-calc-card" aria-label="Quick 2026 Federal Tax Estimator" style="margin-bottom:1.75rem;">
@@ -193,7 +291,7 @@
     </div>
 
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;flex-wrap:wrap;gap:0.5rem;">
-      <div class="section-eyebrow" style="margin-bottom:0;">🧭 Personalize Your Tax Helper — Choose Your Situation</div>
+      <div class="section-eyebrow" style="margin-bottom:0;">Personalize Your Tax Helper — Choose Your Situation</div>
     </div>
     <div class="persona-grid">
       <a href="/category/tax-deductions" class="persona-card">
@@ -225,71 +323,12 @@
   </div>
 </section>
 
-<!-- 3. CURIOSITY PICKS — BENTO EDITORIAL GRID -->
-<% if (heroFeatured) { %>
+<!-- 5. FREE TAX TOOLS SHOWCASE -->
 <section class="page-section page-section-alt">
   <div class="container">
     <div class="section-head">
       <div>
-        <div class="section-eyebrow amber">🔥 Featured Briefing</div>
-        <h2 class="section-heading">What U.S. Taxpayers Are Reading Right Now</h2>
-        <p class="section-sub">Timely tax news, court rulings, and plain-English breakdowns explaining what they actually mean for your wallet.</p>
-      </div>
-      <a href="/articles" class="section-link">Browse all <%= totalArticles %> guides →</a>
-    </div>
-
-    <div class="bento-grid">
-      <article class="bento-lead reveal">
-        <a href="/article/<%= heroFeatured.slug %>" class="bento-lead-media">
-          <% if (heroFeatured.featured_image) { %>
-          <img src="<%= imgSrc(heroFeatured.featured_image) %>" alt="<%= heroFeatured.title %>" loading="eager" data-fallback-icon="<%= heroFeatured.category_icon || '⚖️' %>">
-          <% } else { %>
-          <div class="article-card-placeholder" style="height:100%;font-size:3.5rem;"><%= heroFeatured.category_icon || '⚖️' %></div>
-          <% } %>
-        </a>
-        <div class="bento-lead-body">
-          <div style="display:flex;align-items:center;gap:0.55rem;flex-wrap:wrap;">
-            <span class="cat-badge"><%= heroFeatured.category_icon || '📌' %> <%= heroFeatured.category_name || 'Tax Guide' %></span>
-            <span style="font-size:0.78rem;color:var(--ink-subtle);font-weight:500;"><%= fmtDate(heroFeatured.publish_date || heroFeatured.created_at) %> · <%= heroFeatured.reading_time || 5 %> min read</span>
-          </div>
-          <h3 class="bento-lead-title"><a href="/article/<%= heroFeatured.slug %>"><%= heroFeatured.title %></a></h3>
-          <p class="bento-lead-excerpt"><%= heroFeatured.excerpt %></p>
-          <div style="display:flex;align-items:center;justify-content:space-between;margin-top:auto;padding-top:0.5rem;">
-            <span class="ea-badge">✓ EA Reviewed</span>
-            <a href="/article/<%= heroFeatured.slug %>" class="btn btn-primary btn-sm">Read Breakdown →</a>
-          </div>
-        </div>
-      </article>
-
-      <div class="bento-stack">
-        <% bentoSide.forEach(item => { %>
-        <a href="/article/<%= item.slug %>" class="bento-mini reveal">
-          <div class="bento-mini-img">
-            <% if (item.featured_image) { %>
-            <img src="<%= imgSrc(item.featured_image) %>" alt="<%= item.title %>" loading="lazy" data-fallback-icon="<%= item.category_icon || '📋' %>">
-            <% } else { %>
-            <span><%= item.category_icon || '📋' %></span>
-            <% } %>
-          </div>
-          <div>
-            <span class="cat-badge" style="font-size:0.66rem;padding:0.16rem 0.5rem;"><%= item.category_name || 'IRS News' %></span>
-            <div class="bento-mini-title"><%= item.title %></div>
-            <div class="bento-mini-meta"><%= fmtDate(item.publish_date || item.created_at) %> · <%= item.reading_time || 5 %> min</div>
-          </div>
-        </a>
-        <% }); %>
-      </div>
-    </div>
-  </div>
-</section>
-<% } %>
-
-<!-- 4. FREE TAX TOOLS SHOWCASE -->
-<section class="page-section">
-  <div class="container">
-    <div class="section-head">
-      <div>
-        <div class="section-eyebrow">🛠️ Interactive Tax Toolkit</div>
+        <div class="section-eyebrow">Interactive Tax Toolkit</div>
         <h2 class="section-heading">Skip the Guesswork. Run the Numbers in Seconds.</h2>
         <p class="section-sub">Updated for 2026 tax law (Rev. Proc. 2025-32 &amp; expanded $40,400 SALT cap). Everything runs privately right in your browser.</p>
       </div>
@@ -325,12 +364,12 @@
   </div>
 </section>
 
-<!-- 5. CURIOSITY FLIP CARDS — TAX MYTH VS. FACT -->
-<section class="page-section page-section-alt">
+<!-- 6. CURIOSITY FLIP CARDS — TAX MYTH VS. FACT -->
+<section class="page-section">
   <div class="container">
     <div class="section-head">
       <div>
-        <div class="section-eyebrow amber">💡 Quick Curiosity Quiz — Tap Any Card</div>
+        <div class="section-eyebrow amber">Quick Curiosity Quiz — Tap Any Card</div>
         <h2 class="section-heading">3 Tax Myths That Quietly Cost Americans Money</h2>
         <p class="section-sub">Click a card to flip it and see the plain-English IRS truth in 5 seconds.</p>
       </div>
@@ -385,15 +424,15 @@
   </div>
 </section>
 
-<!-- 6. LATEST GUIDES & NEWS FEED + STICKY SIDEBAR -->
-<section class="page-section">
+<!-- 7. MORE GUIDES & EXPLAINERS FEED + STICKY SIDEBAR -->
+<section class="page-section page-section-alt">
   <div class="container">
     <div class="section-head">
       <div>
-        <div class="section-eyebrow">📰 Fresh Tax News &amp; Explainers</div>
-        <h2 class="section-heading">Latest From Tax Clearance</h2>
+        <div class="section-eyebrow">Editorial Library</div>
+        <h2 class="section-heading">Browse More Tax Guides</h2>
       </div>
-      <a href="/articles" class="section-link">View All Articles →</a>
+      <a href="/articles" class="section-link">View All <%= totalArticles %> Guides →</a>
     </div>
 
     <!-- Category Pills -->
@@ -414,7 +453,7 @@
             <a href="/article/<%= article.slug %>" class="article-card-img-link">
               <div class="article-card-img">
                 <% if (article.featured_image) { %>
-                <img src="<%= imgSrc(article.featured_image) %>" alt="<%= article.title %>" loading="lazy" data-fallback-icon="<%= article.category_icon || '📋' %>">
+                <img src="<%= imgSrc(article.featured_image) %>" alt="<%= article.featured_image_alt || article.title %>" loading="lazy" data-fallback-icon="<%= article.category_icon || '📋' %>">
                 <% } else { %>
                 <div class="article-card-placeholder"><%= article.category_icon || '📋' %></div>
                 <% } %>
@@ -425,13 +464,17 @@
                 <a href="/category/<%= article.category_slug || 'irs-updates' %>" class="article-card-cat" style="background:<%= article.category_color || '#0F4C45' %>18;color:<%= article.category_color || '#0F4C45' %>;">
                   <%= article.category_icon || '📌' %> <%= article.category_name || 'Tax' %>
                 </a>
+                <% if (fmtDate(article.publish_date || article.created_at)) { %>
                 <span><%= fmtDate(article.publish_date || article.created_at) %></span>
-                <span>· <%= article.reading_time || 5 %> min read</span>
+                <% } %>
+                <% if (Number(article.reading_time) > 0) { %>
+                <span>· <%= Number(article.reading_time) %> min read</span>
+                <% } %>
               </div>
-              <h2 class="article-card-title"><a href="/article/<%= article.slug %>"><%= article.title %></a></h2>
+              <h3 class="article-card-title"><a href="/article/<%= article.slug %>"><%= article.title %></a></h3>
               <p class="article-card-excerpt"><%= article.excerpt %></p>
               <div class="article-card-footer">
-                <span>👁 <%= (article.views || 0).toLocaleString() %> views</span>
+                <span><%= article.author_name || 'Tax Clearance Editorial' %></span>
                 <a href="/article/<%= article.slug %>" class="read-more-btn">Read Guide →</a>
               </div>
             </div>
