@@ -1,30 +1,121 @@
 <%- include('partials/head') %>
 <%- include('partials/navbar') %>
 
+<script type="application/ld+json">
+<%- JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://www.taxclearance.space/" },
+    { "@type": "ListItem", "position": 2, "name": "Tax Education Hubs", "item": "https://www.taxclearance.space/education" }
+  ]
+}) %>
+</script>
+
+<%
+  const coreTopicHubs = [
+    {
+      title: 'IRS News & Tax-Law Changes',
+      desc: 'Verified official IRS guidance, Treasury announcements, proposed vs. final rules, and plain-English breakdowns of 2026/2027 law changes.',
+      links: [
+        { label: 'IRS-Only Updates', href: '/irs-updates' },
+        { label: 'All U.S. Tax & Finance News', href: '/news' },
+        { label: 'IRS Updates Guides', href: '/category/irs-updates' }
+      ]
+    },
+    {
+      title: 'IRS Notices & Tax Issues',
+      desc: 'Received CP14, CP2000, 5071C, or LT11? Understand what each letter means, key response dates, penalties, and payment-plan options.',
+      links: [
+        { label: 'IRS Notice Decoder', href: '/tools#notices' },
+        { label: 'Tax Relief & Resolution', href: '/category/tax-relief-programs' },
+        { label: 'Missing W-2 Guide', href: '/diy/missing-w2' }
+      ]
+    },
+    {
+      title: 'DIY Tax Filing & Document Checklists',
+      desc: 'Start the 2027 filing season (tax year 2026 returns) organized — build a custom checklist and avoid the most common e-file rejections.',
+      links: [
+        { label: 'Build My Free Filing Plan', href: '/file-your-own-taxes' },
+        { label: 'Documents Needed Checklist', href: '/diy/documents-needed-to-file' },
+        { label: 'Common E-File Rejections', href: '/diy/common-e-file-rejection-reasons' }
+      ]
+    },
+    {
+      title: 'Deductions, Credits & Form 1040',
+      desc: 'Compare the 2026 standard deduction against itemizing ($40,400 SALT cap), check credits, and follow Form 1040 line by line.',
+      links: [
+        { label: 'Standard vs. Itemized Tool', href: '/tools#deduction' },
+        { label: 'Form 1040 Filing Guide', href: '/diy/form-1040-filing-guide' },
+        { label: 'Tax Deductions Library', href: '/category/tax-deductions' },
+        { label: 'Tax Credits Library', href: '/category/tax-credits' }
+      ]
+    },
+    {
+      title: 'W-2 Employees & 1099 Self-Employed',
+      desc: 'Understand W-2 Box 1 vs. gross pay, 1099-NEC reporting ($2,000 threshold for 2026), Schedule C write-offs, and 15.3% SE tax.',
+      links: [
+        { label: 'How to File a W-2', href: '/diy/how-to-file-w2' },
+        { label: 'W-2 + 1099 Together', href: '/diy/w2-and-1099-together' },
+        { label: '1099 / SE Tax Calculator', href: '/tools#se' },
+        { label: 'Self-Employed Guides', href: '/category/self-employed-taxes' }
+      ]
+    },
+    {
+      title: 'Estimated Taxes & Filing Deadlines',
+      desc: 'Track quarterly estimated tax due dates, extension rules (time to file vs. time to pay), and downloadable calendar reminders.',
+      links: [
+        { label: 'Federal Tax Deadlines', href: '/deadlines' },
+        { label: 'Quarterly Estimator', href: '/tools#quarterly' },
+        { label: 'Deadlines Guides', href: '/category/tax-deadlines' }
+      ]
+    },
+    {
+      title: 'Refund Estimation & Free Filing Eligibility',
+      desc: 'Estimate your federal refund or balance due (payments including refundable credits minus total tax) and check IRS Free File rules.',
+      links: [
+        { label: 'Estimate Your Refund', href: '/diy/estimate-tax-refund' },
+        { label: 'Free Filing Eligibility', href: '/diy/free-tax-filing-eligibility' },
+        { label: '2026 Bracket Calculator', href: '/tools#bracket' }
+      ]
+    }
+  ];
+%>
+
 <section class="page-hero">
   <div class="container page-hero-inner">
     <div class="page-hero-icon">🎓</div>
     <div>
-      <div class="section-eyebrow">Structured Learning Paths</div>
+      <div class="section-eyebrow">U.S. Tax Topic Architecture</div>
       <h1 class="page-hero-title">Tax Education Hubs</h1>
-      <p class="page-hero-desc">Step-by-step guides organized like a simple course so you can master U.S. taxes without getting lost.</p>
+      <p class="page-hero-desc">Plain-English learning paths connecting every official IRS rule, guide, and free calculator around the 7 core questions U.S. taxpayers face.</p>
     </div>
   </div>
 </section>
 
 <section class="page-section">
   <div class="container">
-    <% if (!hubs || hubs.length === 0) { %>
-    <div class="empty-state">
-      <div style="font-size:2.75rem;margin-bottom:0.75rem;">📚</div>
-      <h2 style="font-size:1.3rem;font-weight:800;color:var(--ink);margin-bottom:0.4rem;">Curated Learning Hubs Coming Soon</h2>
-      <p style="color:var(--ink-muted);margin-bottom:1.25rem;">In the meantime, explore all 100+ guides organized by tax topic or jump into our free 2026 calculators.</p>
-      <div style="display:flex;gap:0.75rem;justify-content:center;flex-wrap:wrap;">
-        <a href="/articles" class="btn btn-primary btn-sm">Browse All Guides →</a>
-        <a href="/tools" class="btn btn-secondary btn-sm">Open Tax Tools</a>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1.15rem;margin-bottom:2.5rem;">
+      <% coreTopicHubs.forEach(hub => { %>
+      <div class="card" style="display:flex;flex-direction:column;gap:0.65rem;">
+        <h2 style="font-family:var(--font-serif);font-size:1.18rem;font-weight:700;color:var(--ink);line-height:1.28;"><%= hub.title %></h2>
+        <p style="font-size:0.86rem;color:var(--ink-muted);line-height:1.52;"><%= hub.desc %></p>
+        <div style="display:flex;flex-direction:column;gap:0.35rem;margin-top:auto;padding-top:0.5rem;border-top:1px solid var(--border-subtle);">
+          <% hub.links.forEach(l => { %>
+          <a href="<%= l.href %>" style="font-size:0.84rem;font-weight:700;color:var(--brand);text-decoration:none;"><%= l.label %> →</a>
+          <% }); %>
+        </div>
+      </div>
+      <% }); %>
+    </div>
+
+    <% if (hubs && hubs.length > 0) { %>
+    <div class="section-head">
+      <div>
+        <div class="section-eyebrow">Guided Courses</div>
+        <h2 class="section-heading">Multi-Part Learning Series</h2>
       </div>
     </div>
-    <% } else { %>
     <div class="related-grid">
       <% hubs.forEach(hub => { %>
       <a href="/education/<%= hub.slug %>" class="related-card">

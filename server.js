@@ -17,10 +17,13 @@ app.use((req, res, next) => {
   next();
 });
 
-// Global siteUrl and req middleware
+// Global siteUrl and req middleware (always canonical www host in production)
 app.use((req, res, next) => {
   res.locals.req = req;
-  res.locals.siteUrl = process.env.SITE_URL || (req.protocol + '://' + req.get('host'));
+  const rawSiteUrl = (process.env.SITE_URL || (req.protocol + '://' + req.get('host'))).replace(/\/+$/, '');
+  res.locals.siteUrl = process.env.NODE_ENV === 'production'
+    ? rawSiteUrl.replace(/^http:\/\//i, 'https://').replace('://taxclearance.space', '://www.taxclearance.space')
+    : rawSiteUrl;
   next();
 });
 
