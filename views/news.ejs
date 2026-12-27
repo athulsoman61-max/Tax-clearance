@@ -112,6 +112,7 @@
             <span class="news-cat-pill"><%= cat %></span>
             <% if (u.doc_type) { %><span class="news-type-label"><%= u.doc_type %></span><% } %>
             <% if (u.doc_number) { %><span class="news-type-label"><%= u.doc_number %></span><% } %>
+            <% if (u.period_label) { %><span class="news-type-label"><%= u.period_label %></span><% } %>
             <% if (u.official_date) { %><time class="news-date" datetime="<%= u.published_ts || '' %>">Published <%= u.official_date %></time><% } %>
           </div>
 
@@ -119,7 +120,7 @@
             <a href="<%= u.canonical_url %>" target="_blank" rel="noopener"><%= u.title %></a>
           </h2>
 
-          <p class="news-item-summary"><%= u.draft_summary %></p>
+          <p class="news-item-summary"><%= u.clean_summary || u.draft_summary %></p>
 
           <% if (u.impact_summary) { %>
           <div class="news-impact-box">

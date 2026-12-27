@@ -80,20 +80,59 @@ function clearNewsCache() {
   newsCache.clear();
 }
 
+function decodeHtmlEntities(input) {
+  let s = String(input || '');
+  for (let pass = 0; pass < 2; pass++) {
+    s = s
+      .replace(/&nbsp;/gi, ' ')
+      .replace(/&amp;/gi, '&')
+      .replace(/&quot;/gi, '"')
+      .replace(/&#39;|&apos;|&#x27;/gi, "'")
+      .replace(/&lt;/gi, '<')
+      .replace(/&gt;/gi, '>')
+      .replace(/&mdash;|&#8212;|&#x2014;/gi, '—')
+      .replace(/&ndash;|&#8211;|&#x2013;/gi, '–')
+      .replace(/&rsquo;|&lsquo;|&#8217;|&#8216;/gi, "'")
+      .replace(/&rdquo;|&ldquo;|&#8220;|&#8221;/gi, '"')
+      .replace(/&hellip;|&#8230;/gi, '…')
+      .replace(/&#x([0-9a-f]+);/gi, (_, hex) => {
+        const cp = parseInt(hex, 16);
+        return cp > 0 && cp < 0x110000 ? String.fromCodePoint(cp) : '';
+      })
+      .replace(/&#(\d+);/g, (_, dec) => {
+        const cp = parseInt(dec, 10);
+        return cp > 0 && cp < 0x110000 ? String.fromCodePoint(cp) : '';
+      });
+  }
+  return s;
+}
+
 function stripHtml(raw) {
-  return String(raw || '')
+  let s = decodeHtmlEntities(raw)
     .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
     .replace(/<script[\s\S]*?<\/script>/gi, ' ')
     .replace(/<style[\s\S]*?<\/style>/gi, ' ')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/&amp;/gi, '&')
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;|&apos;|&#x27;/gi, "'")
-    .replace(/&lt;/gi, '<')
-    .replace(/&gt;/gi, '>')
+    .replace(/<[^>]+>/g, ' ');
+  s = decodeHtmlEntities(s);
+  // Strip orphaned mid-tag fragments left when slicing HTML (e.g. `-row">`, `class="x">`, leading/inline `">`)
+  s = s
+    .replace(/^[-a-z0-9_="'\s:./]*>\s*/i, '')
+    .replace(/\s+[a-z_-]+="[^"]*">\s*/gi, ' ')
+    .replace(/(^|[\s.;:])[-a-z_][a-z0-9_-]*">\s*/gi, '$1 ')
+    .replace(/<[^>]*$/g, '')
     .replace(/\s+/g, ' ')
     .trim();
+  return s;
+}
+
+function cleanSnippet(raw, maxLen = 220) {
+  const s = stripHtml(raw);
+  if (s.length <= maxLen) return s;
+  const cut = s.slice(0, maxLen);
+  const lastSentence = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('! '), cut.lastIndexOf('? '));
+  if (lastSentence > maxLen * 0.55) return cut.slice(0, lastSentence + 1).trim();
+  const lastSpace = cut.lastIndexOf(' ');
+  return (lastSpace > 0 ? cut.slice(0, lastSpace) : cut).replace(/[,;:\-–—\s]+$/, '') + '…';
 }
 
 function agencyForSourceKey(sourceKey) {
@@ -183,13 +222,18 @@ function pickPrimaryCategory(categories, sourceKey) {
 function detectDocType(title, excerpt, sourceKey) {
   const t = `${title || ''} ${excerpt || ''}`;
   const agency = agencyForSourceKey(sourceKey);
+  if (agency === 'BLS' || agency === 'BEA') return 'Economic Release';
+  if (agency === 'Federal Reserve') {
+    if (/\bfomc statement|monetary policy|federal funds\b/i.test(t)) return 'Policy Statement';
+    if (/\bproposed rule|proposed regulation|nprm|request for comment\b/i.test(t)) return 'Proposed Rule';
+    if (/\bcapital requirement|stress test|bank|supervision|enforcement|basel|rule\b/i.test(t)) return 'Regulatory Update';
+    return 'News Release';
+  }
   if (/\bproposed rule|proposed regulation|nprm\b/i.test(t)) return 'Proposed Rule';
   if (/\bdraft form|draft instructions\b/i.test(t)) return 'Draft Form';
   if (/\bcourt|appeals court|ruling|injunction\b/i.test(t)) return 'Court Decision';
   if (/\bfinal regulation|final rule|t\.d\.\s*\d+|rev\.\s*proc\.|rev\.\s*rul\.|notice\s+20\d{2}-\d+/i.test(t)) return 'Final Guidance';
   if (/\benacted|signed into law|public law|p\.l\.\s*\d+/i.test(t)) return 'Enacted Law';
-  if (/\bfomc statement|monetary policy\b/i.test(t)) return 'Policy Statement';
-  if (agency === 'BLS' || agency === 'BEA') return 'Economic Release';
   if (/\btax tip|scam|dirty dozen\b/i.test(t) || sourceKey === 'irs_tax_tips') return 'Tax Tip';
   if (/\birb\b|internal revenue bulletin/i.test(t) || sourceKey === 'irs_irb') return 'IRB Bulletin';
   return 'News Release';
@@ -200,9 +244,53 @@ function extractDocNumber(text) {
   return m ? m[1].replace(/\s+/g, ' ').trim() : '';
 }
 
-function extractTaxYear(text) {
-  const m = String(text || '').match(/\btax year\s+(202[4-9]|2030)\b/i) || String(text || '').match(/\b(202[4-9]|2030)\b/);
-  return m ? m[1] : '';
+/**
+ * Separates economic reporting period, filing season, and explicit tax year so we never
+ * label "November 2026" GDP/CPI data or "Notice 2027-3" as "Tax Year 2027".
+ */
+function extractPeriodMeta(text, sourceKey = 'irs_newsroom') {
+  const t = String(text || '');
+  const agency = agencyForSourceKey(sourceKey);
+
+  if (agency === 'BLS' || agency === 'BEA') {
+    const qMatch = t.match(/\b((?:1st|2nd|3rd|4th|first|second|third|fourth)\s+quarter\s+20\d{2}|Q[1-4]\s+20\d{2})\b/i);
+    const mMatch = t.match(/\b((?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+20\d{2})\b/i);
+    return { taxYear: '', filingSeason: '', reportingPeriod: qMatch ? qMatch[1] : (mMatch ? mMatch[1] : '') };
+  }
+  if (agency === 'Federal Reserve') {
+    return { taxYear: '', filingSeason: '', reportingPeriod: '' };
+  }
+
+  // Explicitly stated tax year wins
+  const tyExplicit = t.match(/\btax year\s+(202[4-9]|2030)\b/i);
+  if (tyExplicit) return { taxYear: tyExplicit[1], filingSeason: '', reportingPeriod: '' };
+
+  // "2027 filing season" generally covers 2026 returns — never label it tax year 2027!
+  const fsMatch = t.match(/\b(202[5-9]|2030)\s+filing season\b/i);
+  if (fsMatch) {
+    const returnsYr = String(Number(fsMatch[1]) - 1);
+    return { taxYear: returnsYr, filingSeason: `${fsMatch[1]} filing season`, reportingPeriod: '' };
+  }
+
+  // Ignore notice/IR/bulletin identifiers when scanning for a bare year
+  const scrubbed = t
+    .replace(/\b(?:IR|Notice|Rev\.\s*Proc\.|Rev\.\s*Rul\.|FS|IRB|SB)[- ]?\d{4}[-–]\d+\b/gi, ' ')
+    .replace(/\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+\d{1,2},?\s+20\d{2}\b/gi, ' ');
+  const bare = scrubbed.match(/\b(202[4-9]|2030)\s+returns?\b/i);
+  return { taxYear: bare ? bare[1] : '', filingSeason: '', reportingPeriod: '' };
+}
+
+function extractTaxYear(text, sourceKey = 'irs_newsroom') {
+  const m = String(text || '').match(/\btax year\s+(202[4-9]|2030)\b/i);
+  if (m) return m[1];
+  const pm = extractPeriodMeta(text, sourceKey);
+  if (pm.taxYear) return pm.taxYear;
+  // Backward-compatible fallback only when source is IRS and no economic release wording
+  if (agencyForSourceKey(sourceKey) === 'IRS') {
+    const simple = String(text || '').match(/\b(202[4-9]|2030)\b/);
+    return simple ? simple[1] : '';
+  }
+  return '';
 }
 
 function parseOfficialDate(dateStr) {
@@ -266,12 +354,14 @@ function buildImpactSummary(primaryCategory, docType, combinedText) {
 function buildStructuredDraft(item, categories, docType, docNumber, taxYear, sourceKey) {
   const agency = agencyForSourceKey(sourceKey);
   const cleanTitle = stripHtml(item.title).slice(0, 220);
-  const cleanExcerpt = stripHtml(item.excerpt || '').slice(0, 600);
+  const cleanExcerpt = cleanSnippet(item.excerpt || '', 360);
+  const periodMeta = extractPeriodMeta(`${cleanTitle} ${cleanExcerpt}`, sourceKey);
   const statusLabel =
     docType === 'Proposed Rule' ? 'a proposed rule (not yet final law)' :
     docType === 'Draft Form' ? 'a draft IRS form (subject to revision before final release)' :
     docType === 'Court Decision' ? 'a court decision (subject to appeal or agency response)' :
     docType === 'Final Guidance' ? `official final ${agency} guidance` :
+    docType === 'Regulatory Update' ? `a ${agency} regulatory update (non-tax)` :
     docType === 'Enacted Law' ? 'enacted federal law' :
     docType === 'Policy Statement' ? 'an official Federal Reserve policy statement' :
     docType === 'Economic Release' ? `an official ${agency} economic data release` :
@@ -279,7 +369,14 @@ function buildStructuredDraft(item, categories, docType, docNumber, taxYear, sou
     docType === 'IRB Bulletin' ? 'an Internal Revenue Bulletin publication' :
     `an official ${agency} release`;
 
-  const summary = `${cleanTitle}. Status: ${statusLabel}${taxYear ? ` (tax year ${taxYear})` : ''}${docNumber ? ` [${docNumber}]` : ''}. ${cleanExcerpt}`.trim();
+  const periodTag = periodMeta.filingSeason
+    ? ` (${periodMeta.filingSeason}${periodMeta.taxYear ? ` · ${periodMeta.taxYear} returns` : ''})`
+    : periodMeta.reportingPeriod
+      ? ` (period: ${periodMeta.reportingPeriod})`
+      : taxYear
+        ? ` (tax year ${taxYear})`
+        : '';
+  const summary = `${cleanTitle}. Status: ${statusLabel}${periodTag}${docNumber ? ` [${docNumber}]` : ''}.${cleanExcerpt ? ' ' + cleanExcerpt : ''}`.trim();
   const whatChanged = cleanExcerpt
     ? `From the official ${agency} source: ${cleanExcerpt}`
     : `See the linked official ${agency} source for full text and exact details.`;
@@ -559,7 +656,8 @@ async function ingestItems(items, { autoPublish = true, actor = 'news_sync' } = 
 
     const docType = detectDocType(title, excerpt, sourceKey);
     const docNumber = raw.doc_number || extractDocNumber(`${title} ${excerpt}`);
-    const taxYear = raw.tax_year || extractTaxYear(`${title} ${excerpt}`);
+    const periodMeta = extractPeriodMeta(`${title} ${excerpt}`, sourceKey);
+    const taxYear = raw.tax_year || periodMeta.taxYear;
     const categories = classifyUpdate(title, excerpt, sourceKey);
     const primaryCategory = pickPrimaryCategory(categories, sourceKey);
     const impactSummary = buildImpactSummary(primaryCategory, docType, `${title} ${excerpt}`);
@@ -786,8 +884,12 @@ async function getPublishedNews({ limit = 20, category = '', agency = '', q = ''
     params.push(category, `%${category}%`);
   }
   if (agency) {
-    where += ` AND source_agency = ?`;
-    params.push(agency);
+    if (agency === 'IRS') {
+      where += ` AND (source_agency = 'IRS' OR (source_agency IS NULL AND canonical_url LIKE 'https://%.irs.gov/%'))`;
+    } else {
+      where += ` AND source_agency = ?`;
+      params.push(agency);
+    }
   }
   if (q) {
     where += ` AND (title LIKE ? OR draft_summary LIKE ? OR doc_number LIKE ? OR source_agency LIKE ?)`;
@@ -838,6 +940,71 @@ function startIrsScheduler(intervalHours = 6) {
   if (schedulerHandle.unref) schedulerHandle.unref();
 }
 
+/**
+ * Defensive display formatter shared by /, /news, /irs-updates, and /api/news.
+ * Strips HTML fragments (like `-row">`), decodes entities, fixes agency labels from
+ * canonical URL host, and separates reporting period / filing season / tax year.
+ */
+function formatNewsForDisplay(u, summaryMax = 220) {
+  const url = String(u.canonical_url || '');
+  const hostAgency =
+    /treasury\.gov/i.test(url) ? 'U.S. Treasury' :
+    /federalreserve\.gov/i.test(url) ? 'Federal Reserve' :
+    /bls\.gov/i.test(url) ? 'BLS' :
+    /bea\.gov/i.test(url) ? 'BEA' :
+    /irs\.gov/i.test(url) ? 'IRS' :
+    (u.source_agency || agencyForSourceKey(u.source_key));
+
+  const title = stripHtml(u.title || '');
+  const rawSummary = stripHtml(u.draft_summary || u.raw_excerpt || '');
+  const rawExcerpt = stripHtml(u.raw_excerpt || '');
+  const combined = `${title} ${rawExcerpt || rawSummary}`;
+
+  // Derive agency-appropriate sourceKey for classification helpers
+  const effKey =
+    hostAgency === 'U.S. Treasury' ? 'treasury_press' :
+    hostAgency === 'Federal Reserve' ? 'fed_press' :
+    hostAgency === 'BLS' ? 'bls_latest' :
+    hostAgency === 'BEA' ? 'bea_latest' :
+    (u.source_key || 'irs_newsroom');
+
+  const docType = detectDocType(title, rawExcerpt || rawSummary, effKey);
+  const periodMeta = extractPeriodMeta(combined, effKey);
+  const isMacroAgency = hostAgency === 'BLS' || hostAgency === 'BEA' || hostAgency === 'Federal Reserve';
+  const taxYear = isMacroAgency ? '' : (periodMeta.taxYear || '');
+  // Clean stale "(tax year 20xx)" embedded inside old ingested summaries for macro agencies or filing-season items
+  const cleanedDraftBase = isMacroAgency
+    ? rawSummary.replace(/\s*\(tax year 20\d{2}\)/gi, '').trim()
+    : rawSummary;
+  const periodLabel = periodMeta.reportingPeriod
+    ? `Data period: ${periodMeta.reportingPeriod}`
+    : periodMeta.filingSeason
+      ? `${periodMeta.filingSeason.replace(/^./, c => c.toUpperCase())}${taxYear ? ` (${taxYear} returns)` : ''}`
+      : (taxYear ? `Tax Year ${taxYear}` : '');
+
+  const cleanCats = classifyUpdate(title, rawExcerpt || rawSummary, effKey);
+  const primaryCategory = pickPrimaryCategory(cleanCats, effKey);
+
+  return {
+    ...u,
+    title,
+    source_agency: hostAgency,
+    doc_type: docType,
+    primary_category: primaryCategory,
+    tax_year: taxYear,
+    reporting_period: periodMeta.reportingPeriod || '',
+    filing_season: periodMeta.filingSeason || '',
+    period_label: periodLabel,
+    draft_summary: cleanSnippet(cleanedDraftBase, Math.max(summaryMax, 280)),
+    clean_summary: cleanSnippet(rawExcerpt || rawSummary, summaryMax),
+    raw_excerpt: rawExcerpt,
+    what_changed: stripHtml(u.what_changed || ''),
+    action_required: stripHtml(u.action_required || ''),
+    impact_summary: stripHtml(u.impact_summary || ''),
+    correction_note: stripHtml(u.correction_note || '')
+  };
+}
+
 module.exports = {
   NEWS_CATEGORIES,
   ALLOWED_OFFICIAL_HOSTS,
@@ -852,6 +1019,7 @@ module.exports = {
   buildImpactSummary,
   detectDocType,
   extractDocNumber,
+  extractPeriodMeta,
   extractTaxYear,
   parseOfficialDate,
   extractNumericTokens,
@@ -859,6 +1027,9 @@ module.exports = {
   normalizeOfficialUrl,
   agencyForSourceKey,
   stripHtml,
+  decodeHtmlEntities,
+  cleanSnippet,
+  formatNewsForDisplay,
   clearNewsCache,
   getPublishedNews,
   getLastNewsMeta,

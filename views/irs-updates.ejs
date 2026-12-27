@@ -61,7 +61,7 @@
         <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.45rem;">
           <span class="cat-badge <%= u.doc_type === 'Proposed Rule' || u.doc_type === 'Draft Form' ? 'amber' : (u.doc_type === 'Court Decision' ? 'coral' : '') %>"><%= u.doc_type %></span>
           <% if (u.doc_number) { %><span class="cat-badge blue"><%= u.doc_number %></span><% } %>
-          <% if (u.tax_year) { %><span style="font-size:0.75rem;font-weight:700;color:var(--ink-muted);">Tax Year <%= u.tax_year %></span><% } %>
+          <% if (u.period_label) { %><span style="font-size:0.75rem;font-weight:700;color:var(--ink-muted);"><%= u.period_label %></span><% } else if (u.tax_year) { %><span style="font-size:0.75rem;font-weight:700;color:var(--ink-muted);">Tax Year <%= u.tax_year %></span><% } %>
           <span style="font-size:0.75rem;color:var(--ink-subtle);"><%= u.official_date || '' %></span>
           <% if (u.auto_published) { %><span class="ea-badge">⚡ Auto-Verified &amp; Published</span><% } else if (u.reviewed_at) { %><span class="ea-badge">✓ Reviewed <%= new Date(u.reviewed_at).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) %></span><% } %>
         </div>
@@ -81,7 +81,7 @@
           <div style="display:flex;gap:0.35rem;flex-wrap:wrap;">
             <% cats.slice(0, 4).forEach(c => { %><span class="search-chip" style="padding:0.15rem 0.55rem;font-size:0.7rem;"><%= c %></span><% }); %>
           </div>
-          <a href="<%= u.canonical_url %>" target="_blank" rel="noopener" style="font-weight:700;color:var(--brand);">Read Official IRS Source ↗</a>
+          <a href="<%= u.canonical_url %>" target="_blank" rel="noopener" style="font-weight:700;color:var(--brand);">Original <%= u.source_agency || 'IRS' %> Source ↗</a>
         </div>
       </article>
       <% }); %>
