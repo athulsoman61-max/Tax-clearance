@@ -133,7 +133,7 @@ router.get('/', async (req, res, next) => {
     const seenNews = new Set();
     const latestFinanceNews = [];
     for (const u of (rawFinanceNews || [])) {
-      const formatted = formatNewsForDisplay(u, 150);
+      const formatted = formatNewsForDisplay(u, 175);
       const k = formatted.title.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
       if (!k || seenNews.has(k)) continue;
       seenNews.add(k);

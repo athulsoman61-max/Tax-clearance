@@ -396,6 +396,11 @@ async function test(name, fn) {
     assert.strictEqual(stripHtml('Official IRS release [IR-2026-152]. -row"> IR-2026-152, Dec. 2026.'), 'Official IRS release [IR-2026-152]. IR-2026-152, Dec. 2026.');
     assert.strictEqual(stripHtml('class="news-row"><b>Tax</b> &amp;mdash; &#8217;26 &amp;#8212; Update'), "Tax — '26 — Update");
     assert.strictEqual(decodeHtmlEntities('A &amp;amp; B &#x27;C&#x27;'), "A & B 'C'");
+    const { cleanSnippet } = require('../services/irs-ingestion');
+    const beaText = 'Personal income increased $94.3 billion (0.3 percent at a monthly rate) in November, according to estimates released today by the U.S. Bureau of Economic Analysis (BEA).';
+    const snip = cleanSnippet(beaText, 150);
+    assert.ok(!snip.endsWith('U.S.'), `Should not break after U.S. — got: ${snip}`);
+    assert.ok(snip.endsWith('…'));
   });
   await test('extractPeriodMeta separates filing season, reporting period, and tax year', () => {
     const fsMeta = extractPeriodMeta('IRS announces 2027 filing season opening dates', 'irs_newswire');

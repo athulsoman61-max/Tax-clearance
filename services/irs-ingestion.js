@@ -129,7 +129,16 @@ function cleanSnippet(raw, maxLen = 220) {
   const s = stripHtml(raw);
   if (s.length <= maxLen) return s;
   const cut = s.slice(0, maxLen);
-  const lastSentence = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('! '), cut.lastIndexOf('? '));
+  const abbrRe = /\b(?:U\.S|U\.K|D\.C|Inc|Ltd|Corp|No|Sec|Rev|Proc|Rul|T\.D|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec|Dr|Mr|Mrs|Ms|St|vs|e\.g|i\.e)$/i;
+  let lastSentence = -1;
+  const sentenceRe = /[.!?]\s/g;
+  let m;
+  while ((m = sentenceRe.exec(cut)) !== null) {
+    const idx = m.index;
+    const before = cut.slice(Math.max(0, idx - 10), idx);
+    if (cut[idx] === '.' && abbrRe.test(before)) continue;
+    lastSentence = idx;
+  }
   if (lastSentence > maxLen * 0.55) return cut.slice(0, lastSentence + 1).trim();
   const lastSpace = cut.lastIndexOf(' ');
   return (lastSpace > 0 ? cut.slice(0, lastSpace) : cut).replace(/[,;:\-–—\s]+$/, '') + '…';
