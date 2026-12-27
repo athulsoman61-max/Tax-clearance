@@ -2,12 +2,61 @@ const express = require('express');
 const router = express.Router();
 const { db, getAllSettings, getSetting, getCategories, getTotalArticles } = require('../database/db');
 
-// SEO Consolidation: 301 redirects for verified duplicate slugs (preserves backlinks & ranking equity)
+// SEO Consolidation: 301 redirects for verified exact-duplicate slugs (preserves backlinks & ranking equity)
 const DUPLICATE_REDIRECTS = {
   '/article/irs-draft-2026-form-1040-citizenship-work-authorization-question-1': '/article/irs-draft-2026-form-1040-citizenship-work-authorization-question',
   '/article/appeals-court-ruling-irs-unlawfully-shared-taxpayer-information-ice-2026': '/article/appeals-court-rules-irs-unlawfully-shared-taxpayer-info-ice-2026',
-  '/article/irs-illegally-shared-taxpayer-data-ice-court-ruling-2026': '/article/appeals-court-rules-irs-unlawfully-shared-taxpayer-info-ice-2026'
+  '/article/irs-illegally-shared-taxpayer-data-ice-court-ruling-2026': '/article/appeals-court-rules-irs-unlawfully-shared-taxpayer-info-ice-2026',
+  '/article/us-tax-rules-may-cut-spains-50m-world-cup-earnings-by-30-1': '/article/us-tax-rules-may-cut-spains-50m-world-cup-earnings-by-30',
+  '/article/one-big-beautiful-bill-explained-2026-1': '/article/one-big-beautiful-bill-explained-2026',
+  '/article/diy-taxes-vs-hiring-tax-professional-guide-1': '/article/diy-taxes-vs-hiring-tax-professional-guide'
 };
+
+function getCanonicalSiteUrl(req) {
+  const raw = (process.env.SITE_URL || (req.protocol + '://' + req.get('host'))).replace(/\/+$/, '');
+  if (process.env.NODE_ENV === 'production' || /taxclearance\.space/i.test(raw)) {
+    return raw.replace(/^http:\/\//i, 'https://').replace('://taxclearance.space', '://www.taxclearance.space');
+  }
+  return raw;
+}
+
+function escapeXml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+/**
+ * Validates and formats a real content modification date as strict W3C YYYY-MM-DD.
+ * Returns '' (so <lastmod> is omitted) when missing, malformed, or in the future.
+ */
+function formatW3cDate(raw) {
+  if (!raw) return '';
+  const s = String(raw).trim();
+  const isoMatch = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/);
+  let y, m, d;
+  if (isoMatch) {
+    y = Number(isoMatch[1]);
+    m = Number(isoMatch[2]);
+    d = Number(isoMatch[3]);
+  } else {
+    const dt = new Date(s);
+    if (Number.isNaN(dt.getTime())) return '';
+    y = dt.getUTCFullYear();
+    m = dt.getUTCMonth() + 1;
+    d = dt.getUTCDate();
+  }
+  if (y < 2020) return '';
+  const check = new Date(Date.UTC(y, m - 1, d));
+  if (check.getUTCFullYear() !== y || check.getUTCMonth() + 1 !== m || check.getUTCDate() !== d) return '';
+  const now = new Date();
+  const todayUtc = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  if (check.getTime() > todayUtc.getTime()) return '';
+  return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
 router.use((req, res, next) => {
   const dest = DUPLICATE_REDIRECTS[req.path];
   if (dest) return res.redirect(301, dest);
@@ -155,8 +204,8 @@ router.get('/', async (req, res, next) => {
       hasMore: totalArticles > perPage,
       settings,
       page: 'home',
-      title: `${settings.site_name} — Simple U.S. Tax Help, Calculators & IRS News`,
-      description: settings.site_description,
+      title: 'U.S. Tax Help, Filing Tools & IRS News | ' + (settings.site_name || 'Tax Clearance'),
+      description: 'Independent U.S. tax preparation companion for self-filers. Build a free 2027 filing checklist (2026 returns), use free tax calculators, and follow plain-English IRS news and official updates.',
     });
   } catch (err) {
     next(err);
@@ -178,8 +227,8 @@ router.get('/file-your-own-taxes', async (req, res, next) => {
       categories: (categories || []).filter(c => (c.article_count || 0) > 0),
       settings,
       page: 'diy',
-      title: 'Filing Your Own Taxes? Free DIY Filing Hub & Checklist | ' + (settings.site_name || 'Tax Clearance'),
-      description: 'Start here before you file: interactive filing readiness wizard, 2027 IRS Free File eligibility checker ($95k AGI limit), refund estimator, neutral software comparison, and Form 1040 guide.'
+      title: 'File Your Own Taxes: Free 2027 Filing Checklist | ' + (settings.site_name || 'Tax Clearance'),
+      description: 'Free 2027 filing season checklist for tax year 2026 federal returns. Build a personalized readiness plan, check IRS Free File eligibility ($95,000 AGI limit), estimate your refund, and compare filing options.'
     });
   } catch (err) {
     next(err);
@@ -239,8 +288,8 @@ router.get('/news', async (req, res, next) => {
       categories: (categories || []).filter(c => (c.article_count || 0) > 0),
       settings,
       page: 'news',
-      title: 'Today in U.S. Taxes & Finance — Official IRS, Treasury, Fed, BLS & BEA News | ' + (settings.site_name || 'Tax Clearance'),
-      description: 'Searchable official U.S. tax and finance updates from IRS, U.S. Treasury, Federal Reserve, BLS, and BEA — covering IRS News, Tax Law, Economy, Interest Rates, Inflation, Jobs, and Personal Finance.'
+      title: 'Latest U.S. Tax News & IRS Updates | ' + (settings.site_name || 'Tax Clearance'),
+      description: 'Official U.S. tax news, IRS releases, legislative and regulatory updates, and relevant economic reports from Treasury, Federal Reserve, BLS, and BEA — summarized in plain English with direct source links.'
     });
   } catch (err) {
     next(err);
@@ -293,8 +342,8 @@ router.get('/irs-updates', async (req, res, next) => {
       categories: (categories || []).filter(c => (c.article_count || 0) > 0),
       settings,
       page: 'irs-updates',
-      title: 'Latest Verified IRS Updates & Guidance | ' + (settings.site_name || 'Tax Clearance'),
-      description: 'Official IRS-only news releases, Tax Tips, proposed rules, draft forms, and notices — summarized in plain English with direct IRS.gov source links.'
+      title: 'Latest IRS Tax Updates, Notices & Guidance | ' + (settings.site_name || 'Tax Clearance'),
+      description: 'Official IRS-only news releases, Tax Tips, proposed rules, draft forms, and taxpayer notices — with original IRS.gov source links, accurate release dates, and guidance status.'
     });
   } catch (err) {
     next(err);
@@ -789,61 +838,80 @@ router.post('/contact', publicWriteLimiter, async (req, res, next) => {
   }
 });
 
-// Sitemap (with dynamic real lastmod dates for /, /news, /irs-updates & articles)
+// Sitemap (strict W3C YYYY-MM-DD lastmod, truthful dates only, canonical host, XML escaped)
 router.get('/sitemap.xml', async (req, res, next) => {
   try {
     const { getLastNewsMeta } = require('../services/irs-ingestion');
-    const [settings, articles, categories, newsMeta] = await Promise.all([
-      getAllSettings(),
-      db.all(`SELECT slug, updated_at FROM articles WHERE status = 'published' ORDER BY updated_at DESC`),
+    const [articles, categories, newsMeta] = await Promise.all([
+      db.all(`
+        SELECT slug, title, updated_at, publish_date, created_at
+        FROM articles
+        WHERE status = 'published'
+          AND (content_origin = 'original' OR content_origin IS NULL OR content_origin = '')
+          AND (publish_date IS NULL OR publish_date <= CURRENT_TIMESTAMP)
+        ORDER BY COALESCE(updated_at, publish_date, created_at) DESC
+      `),
       getCategories(),
       getLastNewsMeta().catch(() => ({}))
     ]);
-    const rawSiteUrl = (process.env.SITE_URL || (req.protocol + '://' + req.get('host'))).replace(/\/+$/, '');
-    const siteUrl = rawSiteUrl.replace('://taxclearance.space', '://www.taxclearance.space');
-    const latestArtMod = articles[0] && articles[0].updated_at ? String(articles[0].updated_at).split(/[T ]/)[0] : '';
-    const latestNewsMod = newsMeta && newsMeta.latestPublishedTs ? String(newsMeta.latestPublishedTs).split(/[T ]/)[0] : latestArtMod;
+    const siteUrl = getCanonicalSiteUrl(req);
+    const validArticles = articles.filter(a => !DUPLICATE_REDIRECTS['/article/' + a.slug] && !isPlaceholderArticle(a));
+
+    const latestArtMod = validArticles
+      .map(a => formatW3cDate(a.updated_at || a.publish_date || a.created_at))
+      .find(Boolean) || '';
+    const latestNewsMod = formatW3cDate(newsMeta && newsMeta.latestPublishedTs ? newsMeta.latestPublishedTs : '');
+    const homeMod = [latestArtMod, latestNewsMod].filter(Boolean).sort().pop() || '';
     const tag = d => d ? `<lastmod>${d}</lastmod>` : '';
 
-    let xml = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>${siteUrl}/</loc>${tag(latestNewsMod || latestArtMod)}<changefreq>daily</changefreq><priority>1.0</priority></url>
-  <url><loc>${siteUrl}/file-your-own-taxes</loc><changefreq>weekly</changefreq><priority>0.98</priority></url>
-  <url><loc>${siteUrl}/news</loc>${tag(latestNewsMod)}<changefreq>daily</changefreq><priority>0.96</priority></url>
-  <url><loc>${siteUrl}/tools</loc><changefreq>weekly</changefreq><priority>0.95</priority></url>
-  <url><loc>${siteUrl}/irs-updates</loc>${tag(latestNewsMod)}<changefreq>daily</changefreq><priority>0.95</priority></url>
-  <url><loc>${siteUrl}/deadlines</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
-  <url><loc>${siteUrl}/articles</loc><changefreq>daily</changefreq><priority>0.85</priority></url>
-  <url><loc>${siteUrl}/education</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>${siteUrl}/community</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
-  <url><loc>${siteUrl}/experts</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>${siteUrl}/about</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>${siteUrl}/contact</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>${siteUrl}/editorial-policy</loc><changefreq>yearly</changefreq><priority>0.5</priority></url>
-  <url><loc>${siteUrl}/privacy</loc><changefreq>yearly</changefreq><priority>0.4</priority></url>
-  <url><loc>${siteUrl}/terms</loc><changefreq>yearly</changefreq><priority>0.4</priority></url>
-  <url><loc>${siteUrl}/affiliate-disclosure</loc><changefreq>yearly</changefreq><priority>0.4</priority></url>`;
+    const seen = new Set();
+    const lines = [];
+    const addUrl = (pathStr, lastmod, changefreq, priority) => {
+      const loc = `${siteUrl}${pathStr}`;
+      if (seen.has(loc)) return;
+      seen.add(loc);
+      lines.push(`  <url><loc>${escapeXml(loc)}</loc>${tag(lastmod)}<changefreq>${changefreq}</changefreq><priority>${priority}</priority></url>`);
+    };
+
+    // Core public canonical hubs (truthful lastmod only where DB-backed; omit when unknown)
+    addUrl('/', homeMod, 'daily', '1.0');
+    addUrl('/file-your-own-taxes', '', 'weekly', '0.98');
+    addUrl('/news', latestNewsMod, 'daily', '0.96');
+    addUrl('/tools', '', 'weekly', '0.95');
+    addUrl('/irs-updates', latestNewsMod, 'daily', '0.95');
+    addUrl('/deadlines', '', 'weekly', '0.9');
+    addUrl('/articles', latestArtMod, 'daily', '0.85');
+    addUrl('/education', '', 'weekly', '0.8');
+    addUrl('/community', '', 'daily', '0.8');
+    addUrl('/experts', '', 'weekly', '0.7');
+    addUrl('/about', '', 'monthly', '0.7');
+    addUrl('/contact', '', 'monthly', '0.7');
+    addUrl('/editorial-policy', '', 'yearly', '0.5');
+    addUrl('/privacy', '', 'yearly', '0.4');
+    addUrl('/terms', '', 'yearly', '0.4');
+    addUrl('/affiliate-disclosure', '', 'yearly', '0.4');
 
     require('../config/diy-filing').DIY_GUIDES.forEach(g => {
-      xml += `\n  <url><loc>${siteUrl}/diy/${g.slug}</loc><changefreq>monthly</changefreq><priority>0.9</priority></url>`;
+      addUrl(`/diy/${g.slug}`, '', 'monthly', '0.9');
     });
     categories.filter(c => (c.article_count || 0) > 0).forEach(c => {
-      xml += `\n  <url><loc>${siteUrl}/category/${c.slug}</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>`;
+      addUrl(`/category/${c.slug}`, '', 'weekly', '0.8');
     });
-    articles.filter(a => !DUPLICATE_REDIRECTS['/article/' + a.slug]).forEach(a => {
-      const lastmod = a.updated_at ? String(a.updated_at).split(/[T ]/)[0] : new Date().toISOString().split('T')[0];
-      xml += `\n  <url><loc>${siteUrl}/article/${a.slug}</loc><lastmod>${lastmod}</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>`;
+    validArticles.forEach(a => {
+      const lastmod = formatW3cDate(a.updated_at || a.publish_date || a.created_at);
+      addUrl(`/article/${a.slug}`, lastmod, 'monthly', '0.9');
     });
 
-    xml += '\n</urlset>';
-    res.set('Content-Type', 'application/xml');
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${lines.join('\n')}\n</urlset>`;
+    res.set('Content-Type', 'application/xml; charset=utf-8');
+    res.set('Cache-Control', 'public, max-age=300');
     res.send(xml);
   } catch (err) {
     next(err);
   }
 });
 
-// RSS Feed
+// RSS Feed (canonical host, XML-escaped, duplicates excluded)
 router.get('/rss.xml', async (req, res, next) => {
   try {
     const [settings, articles] = await Promise.all([
@@ -854,32 +922,36 @@ router.get('/rss.xml', async (req, res, next) => {
         FROM articles a
         LEFT JOIN categories c ON a.category_id = c.id
         LEFT JOIN users u ON a.author_id = u.id
-        WHERE a.status = 'published' AND (a.publish_date IS NULL OR a.publish_date <= CURRENT_TIMESTAMP)
+        WHERE a.status = 'published'
+          AND (a.content_origin = 'original' OR a.content_origin IS NULL OR a.content_origin = '')
+          AND (a.publish_date IS NULL OR a.publish_date <= CURRENT_TIMESTAMP)
         ORDER BY a.publish_date DESC, a.created_at DESC
         LIMIT 50
       `)
     ]);
-    const siteUrl = process.env.SITE_URL || (req.protocol + '://' + req.get('host'));
+    const siteUrl = getCanonicalSiteUrl(req);
     const siteName = settings.site_name || 'Tax Clearance';
-    const siteDesc = settings.site_description || 'Independent Tax Publication';
+    const siteDesc = settings.site_description || 'Independent U.S. Tax Education & Filing Companion';
+    const validArticles = articles.filter(a => !DUPLICATE_REDIRECTS['/article/' + a.slug] && !isPlaceholderArticle(a));
 
     let xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
     <title><![CDATA[${siteName}]]></title>
-    <link>${siteUrl}</link>
+    <link>${escapeXml(siteUrl)}</link>
     <description><![CDATA[${siteDesc}]]></description>
-    <atom:link href="${siteUrl}/rss.xml" rel="self" type="application/rss+xml" />
+    <atom:link href="${escapeXml(siteUrl)}/rss.xml" rel="self" type="application/rss+xml" />
     <language>en-us</language>`;
 
-    articles.forEach(a => {
-      const pubDate = new Date(a.publish_date || a.created_at).toUTCString();
+    validArticles.forEach(a => {
+      const dt = new Date(a.publish_date || a.created_at);
+      const pubDate = Number.isNaN(dt.getTime()) ? '' : dt.toUTCString();
+      const itemUrl = `${siteUrl}/article/${a.slug}`;
       xml += `
     <item>
       <title><![CDATA[${a.title}]]></title>
-      <link>${siteUrl}/article/${a.slug}</link>
-      <guid>${siteUrl}/article/${a.slug}</guid>
-      <pubDate>${pubDate}</pubDate>
+      <link>${escapeXml(itemUrl)}</link>
+      <guid>${escapeXml(itemUrl)}</guid>${pubDate ? `\n      <pubDate>${pubDate}</pubDate>` : ''}
       <description><![CDATA[${a.excerpt || ''}]]></description>
       ${a.category_name ? `<category><![CDATA[${a.category_name}]]></category>` : ''}
     </item>`;
@@ -888,17 +960,18 @@ router.get('/rss.xml', async (req, res, next) => {
     xml += `
   </channel>
 </rss>`;
-    res.set('Content-Type', 'application/xml');
+    res.set('Content-Type', 'application/xml; charset=utf-8');
+    res.set('Cache-Control', 'public, max-age=300');
     res.send(xml);
   } catch (err) {
     next(err);
   }
 });
 
-// Robots.txt
+// Robots.txt (canonical www host — zero 301 hop on sitemap fetch)
 router.get('/robots.txt', (req, res) => {
-  const siteUrl = (process.env.SITE_URL || (req.protocol + '://' + req.get('host'))).replace(/\/+$/, '');
-  res.set('Content-Type', 'text/plain');
+  const siteUrl = getCanonicalSiteUrl(req);
+  res.set('Content-Type', 'text/plain; charset=utf-8');
   res.send(`User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /api/\nDisallow: /login\nDisallow: /register\nDisallow: /search\nDisallow: /my-filing-plan\nDisallow: /newsletter/unsubscribe\nSitemap: ${siteUrl}/sitemap.xml\nSitemap: ${siteUrl}/rss.xml\n`);
 });
 
@@ -936,8 +1009,8 @@ router.get('/articles', async (req, res, next) => {
       categories,
       settings,
       page: 'articles',
-      title: `All Articles | ${settings.site_name}`,
-      description: 'Browse all tax and finance articles on TaxClearance.',
+      title: `All U.S. Tax Guides & Articles | ${settings.site_name || 'Tax Clearance'}`,
+      description: 'Browse original plain-English U.S. tax guides, IRS updates, tax-planning explainers, and filing tips from Tax Clearance.',
       currentPage: pageNum,
       totalPages,
       hasMore: pageNum < totalPages
@@ -947,4 +1020,5 @@ router.get('/articles', async (req, res, next) => {
   }
 });
 
+router.seoHelpers = { formatW3cDate, escapeXml, getCanonicalSiteUrl, DUPLICATE_REDIRECTS };
 module.exports = router;

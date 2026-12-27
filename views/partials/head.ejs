@@ -2,8 +2,11 @@
 const gaId = process.env.GA_MEASUREMENT_ID || settings?.google_analytics_id || 'G-HF06TS3SS4';
 const siteName = settings?.site_name || 'Tax Clearance';
 const rawSiteUrl = (locals.siteUrl || process.env.SITE_URL || 'https://www.taxclearance.space').replace(/\/+$/, '');
-const siteUrl = rawSiteUrl.replace('://taxclearance.space', '://www.taxclearance.space');
-const canonicalUrl = locals.canonical_url || (siteUrl + (locals.req ? locals.req.path : '/'));
+const siteUrl = rawSiteUrl.replace(/^http:\/\//i, 'https://').replace('://taxclearance.space', '://www.taxclearance.space');
+const rawCanonical = locals.canonical_url || (siteUrl + (locals.req ? locals.req.path : '/'));
+const canonicalUrl = /taxclearance\.space/i.test(rawCanonical)
+  ? rawCanonical.replace(/^http:\/\//i, 'https://').replace('://taxclearance.space', '://www.taxclearance.space')
+  : rawCanonical;
 const rawOgImg = locals.article?.og_image || locals.article?.featured_image || '/images/logo.png';
 const ogImgUrl = rawOgImg.startsWith('http') ? rawOgImg : (siteUrl + (rawOgImg.startsWith('/') ? rawOgImg : '/' + rawOgImg));
 const pageTitle = locals.title || `${siteName} — Simple U.S. Tax Help, Calculators & News`;

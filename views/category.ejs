@@ -1,6 +1,26 @@
 <%- include('partials/head') %>
 <%- include('partials/navbar') %>
 
+<script type="application/ld+json">
+<%- JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://www.taxclearance.space/" },
+    { "@type": "ListItem", "position": 2, "name": category.slug === 'articles' ? 'All Articles' : category.name, "item": "https://www.taxclearance.space" + (category.slug === 'articles' ? '/articles' : '/category/' + category.slug) }
+  ]
+}) %>
+</script>
+<script type="application/ld+json">
+<%- JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "CollectionPage",
+  "name": category.name,
+  "description": category.description || 'Plain-English U.S. tax guides, IRS rules, and practical examples.',
+  "url": "https://www.taxclearance.space" + (category.slug === 'articles' ? '/articles' : '/category/' + category.slug)
+}) %>
+</script>
+
 <section class="page-hero">
   <div class="container page-hero-inner">
     <div class="page-hero-icon" style="background:<%= category.color || '#0F4C45' %>18;color:<%= category.color || '#0F4C45' %>;"><%= category.icon || '📚' %></div>
@@ -82,9 +102,12 @@
 
       <div class="sidebar-widget" style="background:linear-gradient(155deg,var(--brand-dark),var(--brand));color:#fff;border:none;text-align:center;">
         <div style="font-size:2rem;margin-bottom:0.5rem;">🧮</div>
-        <h3 style="font-size:1.05rem;font-weight:800;margin-bottom:0.4rem;">Free 2026 Tax Tools</h3>
-        <p style="font-size:0.83rem;color:#CCFBF1;margin-bottom:1rem;line-height:1.5;">Estimate your federal taxes, check itemizing, or decode an IRS notice in seconds.</p>
-        <a href="/tools" class="btn btn-accent btn-sm" style="width:100%;">Open Tax Toolkit →</a>
+        <h3 style="font-size:1.05rem;font-weight:800;margin-bottom:0.4rem;">Free 2026/2027 Filing Helpers</h3>
+        <p style="font-size:0.83rem;color:#CCFBF1;margin-bottom:1rem;line-height:1.5;">Build your free filing checklist, estimate your federal taxes, or decode an IRS notice in seconds.</p>
+        <div style="display:flex;flex-direction:column;gap:0.45rem;">
+          <a href="/file-your-own-taxes#wizard" class="btn btn-accent btn-sm" style="width:100%;">Start My Free Filing Plan →</a>
+          <a href="/tools" class="btn btn-outline-light btn-sm" style="width:100%;">Open Tax Toolkit</a>
+        </div>
       </div>
     </aside>
   </div>

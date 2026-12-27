@@ -1,13 +1,24 @@
 <%- include('partials/head') %>
 <%- include('partials/navbar') %>
 
+<script type="application/ld+json">
+<%- JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://www.taxclearance.space/" },
+    { "@type": "ListItem", "position": 2, "name": "Federal Tax Deadlines", "item": "https://www.taxclearance.space/deadlines" }
+  ]
+}) %>
+</script>
+
 <section class="page-hero">
   <div class="container page-hero-inner">
     <div class="page-hero-icon" style="background:var(--amber-light);color:var(--amber);">📅</div>
     <div>
       <div class="section-eyebrow amber">Never Miss an IRS Filing or Payment Date</div>
       <h1 class="page-hero-title">Federal Tax Deadlines &amp; Filing Checklist</h1>
-      <p class="page-hero-desc">Every major U.S. individual, freelancer, and small-business IRS deadline — with live countdowns and one-click calendar reminders.</p>
+      <p class="page-hero-desc">Every major U.S. individual, freelancer, and small-business IRS deadline — with live countdowns and one-click calendar reminders. <a href="/file-your-own-taxes#wizard" style="color:var(--brand);font-weight:700;text-decoration:underline;">Build your free filing plan →</a></p>
     </div>
   </div>
 </section>

@@ -8,17 +8,24 @@
     ? ((article.featured_image.startsWith('/') || article.featured_image.startsWith('http')) ? article.featured_image : '/images/' + article.featured_image)
     : '';
   const absImg = heroImgPath ? (heroImgPath.startsWith('http') ? heroImgPath : siteUrl + heroImgPath) : siteUrl + '/images/logo.png';
-  const pubDateIso = new Date(article.publish_date || article.created_at).toISOString();
-  const modDateIso = new Date(article.updated_at || article.publish_date || article.created_at).toISOString();
+  const safeIso = d => {
+    if (!d) return '';
+    const dt = new Date(d);
+    return Number.isNaN(dt.getTime()) ? '' : dt.toISOString();
+  };
+  const pubDateIso = safeIso(article.publish_date || article.created_at);
+  const modDateIso = safeIso(article.updated_at || article.publish_date || article.created_at);
+  const rawAuthor = (article.author_name || '').trim();
+  const safeAuthor = (!rawAuthor || /your\s*name|placeholder|admin/i.test(rawAuthor)) ? 'Tax Clearance Editorial' : rawAuthor;
   const articleSchema = {
     "@context": "https://schema.org",
     "@type": "Article",
     "headline": article.seo_title || article.title,
     "description": article.seo_description || article.excerpt || '',
     "image": [absImg],
-    "datePublished": pubDateIso,
-    "dateModified": modDateIso,
-    "author": { "@type": "Person", "name": article.author_name || 'Tax Clearance EA' },
+    ...(pubDateIso ? { "datePublished": pubDateIso } : {}),
+    ...(modDateIso ? { "dateModified": modDateIso } : {}),
+    "author": { "@type": "Organization", "name": safeAuthor },
     "publisher": {
       "@type": "Organization",
       "name": settings?.site_name || 'Tax Clearance',
@@ -208,11 +215,11 @@
       </div>
 
       <div class="sidebar-widget" style="background:linear-gradient(155deg,var(--brand-dark),var(--brand));color:#fff;border:none;">
-        <div class="widget-title" style="color:#fff;border-color:rgba(255,255,255,0.14);"><span>🧮 Run Your Own Numbers</span></div>
-        <p style="font-size:0.83rem;color:#CCFBF1;line-height:1.5;margin-bottom:0.95rem;">Use our free 2026 federal tax calculators &amp; IRS notice decoder — no sign-up required.</p>
+        <div class="widget-title" style="color:#fff;border-color:rgba(255,255,255,0.14);"><span>🧮 Prepare &amp; Run Your Numbers</span></div>
+        <p style="font-size:0.83rem;color:#CCFBF1;line-height:1.5;margin-bottom:0.95rem;">Filing your own 2026 return? Build your free 2027 checklist or use our browser-private calculators.</p>
         <div style="display:flex;flex-direction:column;gap:0.45rem;">
-          <a href="/tools#bracket" class="btn btn-accent btn-sm">Tax Bracket Calculator →</a>
-          <a href="/tools#deduction" class="btn btn-outline-light btn-sm">Standard vs. Itemized</a>
+          <a href="/file-your-own-taxes#wizard" class="btn btn-accent btn-sm">Start My Free Filing Plan →</a>
+          <a href="/tools#bracket" class="btn btn-outline-light btn-sm">Tax Bracket Calculator</a>
           <a href="/tools#notices" class="btn btn-outline-light btn-sm">IRS Notice Decoder</a>
         </div>
       </div>

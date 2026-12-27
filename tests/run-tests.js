@@ -498,6 +498,36 @@ async function test(name, fn) {
     for (const s of slugs) await db.run('DELETE FROM articles WHERE slug = ?', [s]);
   });
 
+  console.log('\n── 6. Technical SEO, Sitemap Dates & Canonical Host Tests ──');
+  await test('formatW3cDate validates strict W3C dates and omits invalid/future/missing values', () => {
+    const publicRouter = require('../routes/public');
+    const { formatW3cDate, escapeXml } = publicRouter.seoHelpers;
+    assert.strictEqual(formatW3cDate('2026-09-25 14:32:01'), '2026-09-25');
+    assert.strictEqual(formatW3cDate('2026-12-23T18:30:00.000Z'), '2026-12-23');
+    assert.strictEqual(formatW3cDate('2026-07-04'), '2026-07-04');
+    assert.strictEqual(formatW3cDate(''), '');
+    assert.strictEqual(formatW3cDate(null), '');
+    assert.strictEqual(formatW3cDate('not-a-date'), '');
+    assert.strictEqual(formatW3cDate('2026-02-30'), ''); // invalid calendar date
+    assert.strictEqual(formatW3cDate('2099-01-01'), ''); // future date rejected
+    assert.strictEqual(escapeXml('https://www.taxclearance.space/a?x=1&y=2'), 'https://www.taxclearance.space/a?x=1&amp;y=2');
+  });
+  await test('DUPLICATE_REDIRECTS consolidates all 3 newly discovered -1 exact duplicates', () => {
+    const { DUPLICATE_REDIRECTS } = require('../routes/public').seoHelpers;
+    assert.strictEqual(
+      DUPLICATE_REDIRECTS['/article/us-tax-rules-may-cut-spains-50m-world-cup-earnings-by-30-1'],
+      '/article/us-tax-rules-may-cut-spains-50m-world-cup-earnings-by-30'
+    );
+    assert.strictEqual(
+      DUPLICATE_REDIRECTS['/article/one-big-beautiful-bill-explained-2026-1'],
+      '/article/one-big-beautiful-bill-explained-2026'
+    );
+    assert.strictEqual(
+      DUPLICATE_REDIRECTS['/article/diy-taxes-vs-hiring-tax-professional-guide-1'],
+      '/article/diy-taxes-vs-hiring-tax-professional-guide'
+    );
+  });
+
   // Clean synthetic test rows from local dev DB
   for (const u of testUrls) {
     await db.run(`DELETE FROM irs_updates WHERE canonical_url = ?`, [u]);

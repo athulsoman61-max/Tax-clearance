@@ -7,9 +7,9 @@
   const newsSchema = {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
-    "name": "Today in U.S. Taxes & Finance",
+    "name": "Latest U.S. Tax News & IRS Updates",
     "url": siteUrl + "/news",
-    "description": "Verified official U.S. tax and economic releases from IRS, U.S. Treasury, Federal Reserve, BLS, and BEA.",
+    "description": "Verified official U.S. tax news, IRS releases, legislative and regulatory updates, and economic reports from Treasury, Federal Reserve, BLS, and BEA.",
     "mainEntity": {
       "@type": "ItemList",
       "itemListElement": (items || []).slice(0, 10).map((u, idx) => ({
@@ -35,8 +35,8 @@
 <section class="page-hero">
   <div class="container">
     <div class="section-eyebrow">Official Primary Sources · IRS · U.S. Treasury · Fed · BLS · BEA</div>
-    <h1 class="page-hero-title">Today in U.S. Taxes &amp; Finance</h1>
-    <p class="page-hero-desc">Plain-English summaries of verified government releases — linked straight to the original agency publication. No copyrighted articles, no hype, no invented advice.</p>
+    <h1 class="page-hero-title">Latest U.S. Tax News &amp; IRS Updates</h1>
+    <p class="page-hero-desc">Plain-English summaries of verified official IRS releases, legislative and regulatory updates, and relevant U.S. economic reports from Treasury, the Federal Reserve, BLS, and BEA — linked straight to the original agency publication.</p>
     <div class="news-freshness-bar">
       <% if (newsMeta && newsMeta.latestOfficialDate) { %>
         <span><strong>Latest official release:</strong> <%= newsMeta.latestOfficialDate %></span>
@@ -47,6 +47,7 @@
         <span>· Last checked: <%= new Date(newsMeta.lastSyncAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }) %></span>
       <% } %>
       <span>· <a href="/irs-updates" style="color:var(--brand);font-weight:700;">IRS-Only Guidance →</a></span>
+      <span>· <a href="/articles" style="color:var(--brand);font-weight:700;">Original Guides →</a></span>
     </div>
   </div>
 </section>
