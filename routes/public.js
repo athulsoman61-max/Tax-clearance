@@ -212,6 +212,24 @@ router.get('/', async (req, res, next) => {
   }
 });
 
+// --- 2027 TAX FILING GUIDE EDITORIAL TOPIC HUB (10-Article Cluster) ---
+router.get('/2027-tax-filing-guide', async (req, res, next) => {
+  try {
+    const { ALL_2027_GUIDES } = require('../services/seo-2027-seed');
+    const [settings, categories] = await Promise.all([getAllSettings(), getCategories()]);
+    res.render('filing-guide-2027', {
+      guides: ALL_2027_GUIDES,
+      categories: (categories || []).filter(c => (c.article_count || 0) > 0),
+      settings,
+      page: 'diy',
+      title: '2027 Tax Filing Guide (Tax Year 2026 Returns) | ' + (settings.site_name || 'Tax Clearance'),
+      description: 'Ten verified, plain-English guides for the 2027 U.S. tax filing season: deadlines, refunds, IRS Free File, standard vs. itemized deductions, Child Tax Credit, missing W-2s, 1099-NEC rules, estimated taxes, and overtime.'
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // --- DIY U.S. TAX FILING HUB (PRIMARY CONSUMER ACQUISITION FUNNEL) ---
 router.get('/file-your-own-taxes', async (req, res, next) => {
   try {
@@ -876,6 +894,7 @@ router.get('/sitemap.xml', async (req, res, next) => {
     // Core public canonical hubs (truthful lastmod only where DB-backed; omit when unknown)
     addUrl('/', homeMod, 'daily', '1.0');
     addUrl('/file-your-own-taxes', '', 'weekly', '0.98');
+    addUrl('/2027-tax-filing-guide', '2026-12-27', 'weekly', '0.96');
     addUrl('/news', latestNewsMod, 'daily', '0.96');
     addUrl('/tools', '', 'weekly', '0.95');
     addUrl('/irs-updates', latestNewsMod, 'daily', '0.95');

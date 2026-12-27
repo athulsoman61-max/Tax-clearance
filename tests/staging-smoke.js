@@ -51,13 +51,24 @@ async function run() {
       const iCta = h.indexOf('Start My Free Filing Plan');
       const iOrig = h.indexOf('Latest from Tax Clearance');
       const iNews = h.indexOf('Today in U.S. Taxes &amp; Finance');
-      return iCta > 0 && iOrig > iCta && iNews > iOrig && h.includes('editorial-grid') && h.includes('View all articles') && h.includes('/css/main.css?v=10') && !/-row(&quot;|")&gt;/.test(h);
+      return iCta > 0 && iOrig > iCta && iNews > iOrig && h.includes('editorial-grid') && (h.includes('View all guides') || h.includes('View all articles')) && h.includes('/2027-tax-filing-guide') && h.includes('/css/main.css?v=10') && !/-row(&quot;|")&gt;/.test(h);
     }],
     ['/news', 200, h => h.includes('Latest U.S. Tax News &amp; IRS Updates') && h.includes('Interest Rates') && h.includes('Inflation') && h.includes('Jobs')],
     ['/news?category=Inflation', 200, h => h.includes('Inflation')],
     ['/api/news', 200, h => h.includes('"Interest Rates"') && h.includes('"meta"') && !h.includes('-row\\">')],
     ['/irs-updates', 200, h => h.includes('Latest Verified IRS Updates')],
     ['/tools', 200, h => h.includes('panel-gains') && h.includes('fcIncomeBasis') && h.includes('bcCarLoan') && h.includes('value="qss"')],
+    ['/2027-tax-filing-guide', 200, h => h.includes('2027 Tax Filing Guide') && h.includes('CollectionPage') && h.includes('how-to-file-taxes-first-time-2027-checklist') && h.includes('missing-w2-2027-what-to-do-before-filing')],
+    ['/article/how-to-file-tax-extension-2025', 200, h => h.includes('When Are Taxes Due in 2027?') && h.includes('Tax Clearance Editorial') && h.includes('01-tax-deadlines-2027.jpg')],
+    ['/article/where-is-my-tax-refund', 200, h => h.includes('Where Is My Tax Refund in 2027?') && h.includes('02-refund-status-2027.jpg')],
+    ['/article/how-to-file-taxes-free-irs-free-file', 200, h => h.includes('How to File Your Taxes for Free in 2027') && h.includes('$95,000') && h.includes('03-free-file-2027.jpg')],
+    ['/article/standard-deduction-2025', 200, h => h.includes('2026 Standard Deduction vs. Itemized') && h.includes('$16,100') && h.includes('04-standard-vs-itemized-2026.jpg')],
+    ['/article/child-tax-credit-rules-2024', 200, h => h.includes('Child Tax Credit in 2026') && h.includes('$2,200') && h.includes('05-child-tax-credit-2026.jpg')],
+    ['/article/missing-w2-2027-what-to-do-before-filing', 200, h => h.includes('Missing Your W-2 in 2027?') && h.includes('Form 4852') && h.includes('06-missing-w2-2027.jpg')],
+    ['/article/report-side-hustle-income-without-1099-nec-2026', 200, h => h.includes('No 1099-NEC?') && h.includes('$2,000') && h.includes('07-side-hustle-no-1099-nec.jpg')],
+    ['/article/january-15-2027-estimated-tax-deadline', 200, h => h.includes('January 15, 2027 Estimated Tax Deadline') && h.includes('08-estimated-tax-jan-15-2027.jpg')],
+    ['/article/overtime-tax-deduction-irs-guidance-2026', 200, h => h.includes('No Tax on Overtime in 2026') && h.includes('Schedule 1-A') && h.includes('09-overtime-deduction-2026.jpg')],
+    ['/article/how-to-file-taxes-first-time-2027-checklist', 200, h => h.includes('First Time in 2027') && h.includes('10-first-time-filing-roadmap-2027.jpg') && h.includes('Build your free filing plan')],
     ['/education', 200, h => h.includes('IRS Notices &amp; Tax Issues') && h.includes('BreadcrumbList') && h.includes('/file-your-own-taxes')],
     ['/deadlines', 200, h => h.includes('resetChecklistBtn') && h.includes('BreadcrumbList')],
     ['/privacy', 200, h => h.includes('Privacy Policy') && h.includes('Ask Tax Clearance')],

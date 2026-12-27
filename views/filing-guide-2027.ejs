@@ -1,0 +1,100 @@
+<%- include('partials/head') %>
+<%- include('partials/navbar') %>
+
+<%
+  const rawSiteUrl = (locals.siteUrl || process.env.SITE_URL || 'https://www.taxclearance.space').replace(/\/+$/, '');
+  const siteUrl = rawSiteUrl.replace(/^http:\/\//i, 'https://').replace('://taxclearance.space', '://www.taxclearance.space');
+  const bcSchema = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Home", "item": siteUrl + "/" },
+      { "@type": "ListItem", "position": 2, "name": "2027 Tax Filing Guide", "item": siteUrl + "/2027-tax-filing-guide" }
+    ]
+  };
+  const collectionSchema = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    "name": "2027 Tax Filing Guide (Tax Year 2026 Returns)",
+    "url": siteUrl + "/2027-tax-filing-guide",
+    "description": "Ten verified, plain-English guides covering deadlines, refunds, Free File, standard vs. itemized deductions, Child Tax Credit, missing W-2s, 1099-NEC rules, estimated taxes, and overtime deductions.",
+    "mainEntity": {
+      "@type": "ItemList",
+      "itemListElement": (guides || []).map((g, i) => ({
+        "@type": "ListItem",
+        "position": i + 1,
+        "name": g.title,
+        "url": siteUrl + "/article/" + g.slug
+      }))
+    }
+  };
+%>
+<script type="application/ld+json"><%- JSON.stringify(bcSchema) %></script>
+<script type="application/ld+json"><%- JSON.stringify(collectionSchema) %></script>
+
+<section class="page-hero">
+  <div class="container">
+    <div class="section-eyebrow">2027 Filing Season · Tax Year 2026 Returns</div>
+    <h1 class="page-hero-title">2027 Tax Filing Guide</h1>
+    <p class="page-hero-desc">Ten practical, IRS-sourced guides answering the biggest questions U.S. self-filers face before submitting their 2026 federal tax return — connected directly to our free DIY Filing Companion.</p>
+    <div style="display:flex;gap:0.65rem;flex-wrap:wrap;margin-top:1.15rem;">
+      <a href="/file-your-own-taxes#wizard" class="btn btn-primary btn-lg">Build your free filing plan →</a>
+      <a href="/tools" class="btn btn-secondary btn-lg">Open Free Calculators</a>
+    </div>
+  </div>
+</section>
+
+<section class="page-section">
+  <div class="container">
+    <div class="section-head editorial-head">
+      <div>
+        <div class="section-eyebrow">Complete 10-Guide Roadmap</div>
+        <h2 class="section-heading">Every Essential 2027 Filing Question, Answered</h2>
+        <p class="section-sub">Reviewed December 27, 2026 against official IRS.gov guidance. Independent education — not the IRS and not filing software.</p>
+      </div>
+      <a href="/articles" class="section-link">View all guides →</a>
+    </div>
+
+    <div class="editorial-grid">
+      <% (guides || []).forEach((g, idx) => { %>
+      <article class="editorial-card">
+        <div class="editorial-media">
+          <img
+            src="<%= g.featured_image %>"
+            alt="<%= g.featured_image_alt || g.title %>"
+            width="1200"
+            height="630"
+            loading="<%= idx < 3 ? 'eager' : 'lazy' %>"
+            decoding="async">
+        </div>
+        <div class="editorial-body">
+          <div class="editorial-meta">
+            <span class="cat-badge <%= idx === 9 ? 'amber' : '' %>" style="font-size:0.64rem;padding:0.15rem 0.5rem;">
+              <%= idx === 9 ? 'Start Here · Pillar' : 'Guide ' + String(idx + 1).padStart(2, '0') %>
+            </span>
+            <time class="editorial-date" datetime="2026-12-27">Reviewed Dec 27, 2026</time>
+          </div>
+          <h3 class="editorial-title">
+            <a href="/article/<%= g.slug %>" class="editorial-card-link"><%= g.title %></a>
+          </h3>
+          <p class="editorial-excerpt"><%= g.excerpt %></p>
+          <div class="editorial-foot">
+            <span class="editorial-readtime"><%= g.reading_time %> min read</span>
+            <span class="editorial-cta" aria-hidden="true">Read article →</span>
+          </div>
+        </div>
+      </article>
+      <% }); %>
+    </div>
+
+    <div class="card" style="margin-top:2.25rem;background:var(--surface-tint);border-color:rgba(15,76,69,0.2);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;">
+      <div>
+        <strong style="font-size:1.05rem;color:var(--ink);">Prefer a step-by-step interactive checklist?</strong>
+        <p style="font-size:0.86rem;color:var(--ink-body);margin-top:0.2rem;">Our free Filing Companion builds a 6-stage checklist for your exact forms — saved privately in your browser, no SSN required.</p>
+      </div>
+      <a href="/file-your-own-taxes#wizard" class="btn btn-primary btn-sm">Build your free filing plan →</a>
+    </div>
+  </div>
+</section>
+
+<%- include('partials/footer') %>

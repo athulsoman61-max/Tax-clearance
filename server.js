@@ -848,6 +848,16 @@ async function startServer() {
     await runMigrations();
     await fixImagePaths();
     await insertTrumpArticle();
+    // Publish/update the 10 verified 2027 Filing Season (Tax Year 2026) editorial guides once
+    try {
+      const { sync2027SeoArticles } = require('./services/seo-2027-seed');
+      const seedRes = await sync2027SeoArticles();
+      if (!seedRes.skipped) {
+        console.log(`📚 2027 SEO Guides synced: created=${seedRes.created}, updated=${seedRes.updated}`);
+      }
+    } catch (seedErr) {
+      console.warn('2027 SEO Guides sync notice:', seedErr.message);
+    }
     const flags = getFeatureFlags();
     if (flags.irsSync.enabled) {
       const { startIrsScheduler } = require('./services/irs-ingestion');
