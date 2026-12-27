@@ -79,7 +79,7 @@
         <%= article.category_icon || '📌' %> <%= article.category_name %>
       </a>
       <% } %>
-      <span class="ea-badge">✓ Fact-Checked by Enrolled Agent</span>
+      <span class="ea-badge">✓ IRS-Sourced Editorial Guide</span>
     </div>
 
     <h1 class="article-headline"><%= article.title %></h1>
@@ -89,16 +89,14 @@
       <div class="byline-author">
         <div class="byline-avatar">⚖️</div>
         <div>
-          <div class="byline-name"><%= article.author_name || 'Tax Clearance EA' %></div>
-          <div class="byline-cred">IRS-Authorized Enrolled Agent (EA)</div>
+          <div class="byline-name">Tax Clearance Editorial</div>
+          <div class="byline-cred">Independent U.S. Tax Education · Not the IRS</div>
         </div>
       </div>
       <div class="byline-meta">
         <span>Updated <%= fmtDate(article.updated_at || article.publish_date || article.created_at) %></span>
         <span>·</span>
         <span>⏱ <%= article.reading_time || 5 %> min read</span>
-        <span>·</span>
-        <span>👁 <%= (article.views || 0).toLocaleString() %> views</span>
       </div>
     </div>
 
@@ -156,14 +154,17 @@
         </div>
       </div>
 
-      <!-- Author E-E-A-T Card -->
+      <!-- Author / Editorial Policy Card (Brand-Level, Truthful Attribution) -->
       <div class="card" style="margin-top:1.5rem;display:flex;gap:1.15rem;align-items:flex-start;background:var(--surface-tint);border-color:rgba(15,76,69,0.16);">
         <div class="byline-avatar" style="width:54px;height:54px;font-size:1.45rem;flex-shrink:0;">⚖️</div>
         <div>
-          <div style="font-size:0.72rem;font-weight:800;color:var(--brand);text-transform:uppercase;letter-spacing:0.06em;">Written &amp; Reviewed By</div>
-          <h3 style="font-size:1.05rem;font-weight:800;color:var(--ink);margin:0.15rem 0 0.35rem;"><%= article.author_name || 'Tax Clearance EA' %></h3>
-          <p style="font-size:0.86rem;color:var(--ink-body);line-height:1.55;margin-bottom:0.75rem;"><%= article.author_bio || 'Helping U.S. taxpayers understand federal tax rules, deductions, and IRS notices in plain English.' %></p>
-          <a href="/contact" class="btn btn-primary btn-sm">Ask a Tax Question →</a>
+          <div style="font-size:0.72rem;font-weight:800;color:var(--brand);text-transform:uppercase;letter-spacing:0.06em;">Published By</div>
+          <h3 style="font-size:1.05rem;font-weight:800;color:var(--ink);margin:0.15rem 0 0.35rem;">Tax Clearance Editorial</h3>
+          <p style="font-size:0.86rem;color:var(--ink-body);line-height:1.55;margin-bottom:0.75rem;">Independent plain-English U.S. tax education grounded in official IRS.gov publications. Educational content only — not legal or personalized tax advice, and not affiliated with the IRS.</p>
+          <div style="display:flex;gap:0.6rem;flex-wrap:wrap;">
+            <a href="/file-your-own-taxes#wizard" class="btn btn-primary btn-sm">Build your free filing plan →</a>
+            <a href="/editorial-policy" class="btn btn-secondary btn-sm">Editorial Policy</a>
+          </div>
         </div>
       </div>
 
