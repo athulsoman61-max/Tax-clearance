@@ -1,0 +1,132 @@
+<%- include('partials/head') %>
+<%- include('partials/navbar') %>
+
+<%
+  const rawSiteUrl = (locals.siteUrl || process.env.SITE_URL || 'https://www.taxclearance.space').replace(/\/+$/, '');
+  const siteUrl = rawSiteUrl.replace(/^http:\/\//i, 'https://').replace('://taxclearance.space', '://www.taxclearance.space');
+  const allItems = [...(pillars || []), ...((clusters || []).flatMap(c => c.items || []))];
+  const bcSchema = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Home", "item": siteUrl + "/" },
+      { "@type": "ListItem", "position": 2, "name": "Tax Questions Answered", "item": siteUrl + "/tax-questions" }
+    ]
+  };
+  const collectionSchema = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    "name": "Tax Questions Answered — IRS Payment Plans, Family Credits & Reporting",
+    "url": siteUrl + "/tax-questions",
+    "description": "Plain-English decision guides with accessible flowcharts covering IRS payment plans, penalties, 2026 Dependent Care FSA vs. Form 2441, divorce Form 8332, family gifts, 1099-B basis, and rental depreciation.",
+    "mainEntity": {
+      "@type": "ItemList",
+      "itemListElement": allItems.map((g, i) => ({
+        "@type": "ListItem",
+        "position": i + 1,
+        "name": g.title,
+        "url": siteUrl + "/article/" + g.slug
+      }))
+    }
+  };
+%>
+<script type="application/ld+json"><%- JSON.stringify(bcSchema) %></script>
+<script type="application/ld+json"><%- JSON.stringify(collectionSchema) %></script>
+
+<section class="page-hero">
+  <div class="container">
+    <div class="section-eyebrow">Decision Flowcharts &amp; Worked Examples · Tax Year 2026</div>
+    <h1 class="page-hero-title">Tax Questions Answered</h1>
+    <p class="page-hero-desc">Twelve focused, IRS-sourced guides built around the real problems U.S. self-filers hit most often — complete with responsive decision flowcharts, plain-English examples, and official IRS source links.</p>
+    <div style="display:flex;gap:0.65rem;flex-wrap:wrap;margin-top:1.15rem;">
+      <a href="/file-your-own-taxes#wizard" class="btn btn-primary btn-lg">Build your free filing plan →</a>
+      <a href="/2027-tax-filing-guide" class="btn btn-secondary btn-lg">2027 Filing Guide Hub</a>
+    </div>
+  </div>
+</section>
+
+<section class="page-section">
+  <div class="container">
+    <div class="section-head editorial-head">
+      <div>
+        <div class="section-eyebrow">Priority Pillar Guides</div>
+        <h2 class="section-heading">Start With Our Two Deep-Dive Pillars</h2>
+        <p class="section-sub">Updated December 28, 2026 against official IRS.gov payment-plan and Form 2441 / Working Families Tax Cuts rules.</p>
+      </div>
+      <a href="/articles" class="section-link">View all guides →</a>
+    </div>
+
+    <div class="editorial-grid" style="margin-bottom:2.75rem;">
+      <% (pillars || []).forEach((g, idx) => { %>
+      <article class="editorial-card">
+        <div class="editorial-media">
+          <img src="<%= g.featured_image %>" alt="<%= g.featured_image_alt || g.title %>" width="1200" height="630" loading="eager" decoding="async">
+        </div>
+        <div class="editorial-body">
+          <div class="editorial-meta">
+            <span class="cat-badge amber" style="font-size:0.64rem;padding:0.15rem 0.5rem;">Pillar Guide</span>
+            <time class="editorial-date" datetime="2026-12-28">Updated Dec 28, 2026</time>
+          </div>
+          <h3 class="editorial-title">
+            <a href="/article/<%= g.slug %>" class="editorial-card-link"><%= g.title %></a>
+          </h3>
+          <p class="editorial-excerpt"><%= g.excerpt %></p>
+          <div class="editorial-foot">
+            <span class="editorial-readtime"><%= g.reading_time %> min read</span>
+            <span class="editorial-cta" aria-hidden="true">Read article →</span>
+          </div>
+        </div>
+      </article>
+      <% }); %>
+    </div>
+
+    <% (clusters || []).forEach(cluster => { %>
+    <div style="margin-bottom:2.75rem;">
+      <div class="section-head editorial-head">
+        <div>
+          <div class="section-eyebrow"><%= cluster.eyebrow %></div>
+          <h2 class="section-heading"><%= cluster.heading %></h2>
+          <p class="section-sub"><%= cluster.sub %></p>
+        </div>
+        <% if (cluster.pillarUrl) { %>
+        <a href="<%= cluster.pillarUrl %>" class="section-link"><%= cluster.pillarLabel %> →</a>
+        <% } %>
+      </div>
+
+      <div class="editorial-grid">
+        <% (cluster.items || []).forEach(g => { %>
+        <article class="editorial-card">
+          <div class="editorial-media">
+            <img src="<%= g.featured_image %>" alt="<%= g.featured_image_alt || g.title %>" width="1200" height="630" loading="lazy" decoding="async">
+          </div>
+          <div class="editorial-body">
+            <div class="editorial-meta">
+              <span class="cat-badge" style="font-size:0.64rem;padding:0.15rem 0.5rem;"><%= cluster.badge %></span>
+              <time class="editorial-date" datetime="2026-12-28">Dec 28, 2026</time>
+            </div>
+            <h3 class="editorial-title">
+              <a href="/article/<%= g.slug %>" class="editorial-card-link"><%= g.title %></a>
+            </h3>
+            <p class="editorial-excerpt"><%= g.excerpt %></p>
+            <div class="editorial-foot">
+              <span class="editorial-readtime"><%= g.reading_time %> min read</span>
+              <span class="editorial-cta" aria-hidden="true">Read article →</span>
+            </div>
+          </div>
+        </article>
+        <% }); %>
+      </div>
+    </div>
+    <% }); %>
+
+    <div class="card" style="margin-top:1.5rem;background:var(--surface-tint);border-color:rgba(15,76,69,0.2);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;">
+      <div>
+        <strong style="font-size:1.05rem;color:var(--ink);">Independent U.S. Tax Education · Not the IRS</strong>
+        <p style="font-size:0.86rem;color:var(--ink-body);margin-top:0.2rem;">Every guide includes accessible flowcharts with textual summaries and links directly to official IRS.gov sources. Build your personalized checklist privately in your browser.</p>
+      </div>
+      <a href="/file-your-own-taxes#wizard" class="btn btn-primary btn-sm">Start Free Filing Plan →</a>
+    </div>
+  </div>
+</section>
+
+<%- include('partials/footer') %>

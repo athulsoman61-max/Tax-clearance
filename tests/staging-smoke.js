@@ -51,7 +51,7 @@ async function run() {
       const iCta = h.indexOf('Start My Free Filing Plan');
       const iOrig = h.indexOf('Latest from Tax Clearance');
       const iNews = h.indexOf('Today in U.S. Taxes &amp; Finance');
-      return iCta > 0 && iOrig > iCta && iNews > iOrig && h.includes('editorial-grid') && (h.includes('View all guides') || h.includes('View all articles')) && h.includes('/2027-tax-filing-guide') && h.includes('/css/main.css?v=10') && !/-row(&quot;|")&gt;/.test(h);
+      return iCta > 0 && iOrig > iCta && iNews > iOrig && h.includes('editorial-grid') && (h.includes('View all guides') || h.includes('View all articles')) && h.includes('/2027-tax-filing-guide') && h.includes('/css/main.css?v=11') && !/-row(&quot;|")&gt;/.test(h);
     }],
     ['/news', 200, h => h.includes('Latest U.S. Tax News &amp; IRS Updates') && h.includes('Interest Rates') && h.includes('Inflation') && h.includes('Jobs')],
     ['/news?category=Inflation', 200, h => h.includes('Inflation')],
@@ -69,6 +69,19 @@ async function run() {
     ['/article/january-15-2027-estimated-tax-deadline', 200, h => h.includes('January 15, 2027 Estimated Tax Deadline') && h.includes('08-estimated-tax-jan-15-2027.jpg')],
     ['/article/overtime-tax-deduction-irs-guidance-2026', 200, h => h.includes('No Tax on Overtime in 2026') && h.includes('Schedule 1-A') && h.includes('09-overtime-deduction-2026.jpg')],
     ['/article/how-to-file-taxes-first-time-2027-checklist', 200, h => h.includes('First Time in 2027') && h.includes('10-first-time-filing-roadmap-2027.jpg') && h.includes('Build your free filing plan')],
+    ['/tax-questions', 200, h => h.includes('Tax Questions Answered') && h.includes('CollectionPage') && h.includes('irs-payment-plan-installment-agreement') && h.includes('rental-property-improvements-depreciation-vs-deduct')],
+    ['/article/irs-payment-plan-installment-agreement', 200, h => h.includes('IRS Payment Plans in 2027') && h.includes('tc-flow') && h.includes('tc-flow-text-alt') && h.includes('$22')],
+    ['/article/child-care-tax-credit-vs-fsa', 200, h => h.includes('$7,500') && h.includes('20%–50%') && h.includes('tc-flow') && !/up to 35% of/i.test(h)],
+    ['/article/file-taxes-but-cant-pay-irs-2027', 200, h => h.includes('p2-01-cant-pay-irs-2027.jpg') && h.includes('tc-flow') && h.includes('CP14')],
+    ['/article/irs-short-term-vs-long-term-payment-plan', 200, h => h.includes('p2-02-short-vs-long-term-plan.jpg') && h.includes('180 days') && h.includes('tc-flow')],
+    ['/article/change-or-reinstate-irs-installment-agreement', 200, h => h.includes('p2-03-change-reinstate-plan.jpg') && h.includes('CP523') && h.includes('tc-flow')],
+    ['/article/irs-failure-to-file-vs-failure-to-pay-penalty', 200, h => h.includes('p2-04-late-file-vs-late-pay.jpg') && h.includes('0.25%') && h.includes('tc-flow')],
+    ['/article/qualifying-child-care-expenses-2026-tax-credit', 200, h => h.includes('p2-05-qualifying-childcare-2026.jpg') && h.includes('day camp') && h.includes('tc-flow')],
+    ['/article/w2-box-10-dependent-care-benefits-form-2441', 200, h => h.includes('p2-06-w2-box-10-form-2441.jpg') && h.includes('$7,500') && h.includes('tc-flow')],
+    ['/article/which-parent-claims-child-after-divorce-form-8332', 200, h => h.includes('p2-07-divorce-form-8332.jpg') && h.includes('Form 8332') && h.includes('tc-flow')],
+    ['/article/report-gift-from-parents-on-tax-return', 200, h => h.includes('p2-08-gift-from-parents.jpg') && h.includes('Form 3520') && h.includes('tc-flow')],
+    ['/article/1099-b-missing-cost-basis-stock-sales-2027', 200, h => h.includes('p2-09-1099-b-missing-basis.jpg') && h.includes('Form 8949') && h.includes('tc-flow')],
+    ['/article/rental-property-improvements-depreciation-vs-deduct', 200, h => h.includes('p2-10-rental-improvements-depreciation.jpg') && h.includes('27.5') && h.includes('tc-flow')],
     ['/education', 200, h => h.includes('IRS Notices &amp; Tax Issues') && h.includes('BreadcrumbList') && h.includes('/file-your-own-taxes')],
     ['/deadlines', 200, h => h.includes('resetChecklistBtn') && h.includes('BreadcrumbList')],
     ['/privacy', 200, h => h.includes('Privacy Policy') && h.includes('Ask Tax Clearance')],
@@ -80,7 +93,7 @@ async function run() {
     ['/ads.txt', 404, () => true],
     ['/robots.txt', 200, h => h.includes('Disallow: /admin/') && h.includes('Disallow: /my-filing-plan')],
     ['/sitemap.xml', 200, h => {
-      if (!h.includes('/file-your-own-taxes') || !h.includes('/news') || h.includes('/my-filing-plan')) return false;
+      if (!h.includes('/file-your-own-taxes') || !h.includes('/news') || !h.includes('/tax-questions') || !h.includes('file-taxes-but-cant-pay-irs-2027') || !h.includes('rental-property-improvements-depreciation-vs-deduct') || h.includes('/my-filing-plan')) return false;
       if (h.includes('citizenship-work-authorization-question-1') || h.includes('world-cup-earnings-by-30-1') || h.includes('one-big-beautiful-bill-explained-2026-1')) return false;
       const lastmods = [...h.matchAll(/<lastmod>(.*?)<\/lastmod>/g)].map(m => m[1]);
       return lastmods.every(d => /^\d{4}-\d{2}-\d{2}$/.test(d));

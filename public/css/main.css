@@ -3159,3 +3159,145 @@ ul, ol { list-style: none; }
     transition: none;
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════════
+   Phase 2 Accessible Responsive Decision Flowcharts & Guide Boxes (v11)
+   ═══════════════════════════════════════════════════════════════════ */
+.tc-flow {
+  margin: 1.5rem 0;
+  padding: 1.15rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+.tc-flow-title {
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--brand);
+  margin-bottom: 0.85rem;
+}
+.tc-flow-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.35rem;
+}
+.tc-flow-node {
+  border-radius: var(--radius-md);
+  padding: 0.72rem 0.95rem;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink);
+}
+.tc-flow-node strong {
+  display: block;
+  font-size: 0.84rem;
+  margin-bottom: 0.15rem;
+}
+.tc-node-decision {
+  background: #F1F7F6;
+  border-color: var(--brand);
+  border-left: 4px solid var(--brand);
+}
+.tc-node-action {
+  background: #FFFFFF;
+  border-color: #2A7B6F;
+  border-left: 4px solid #2A7B6F;
+}
+.tc-node-caution {
+  background: #FFF8EB;
+  border-color: #C26D08;
+  border-left: 4px solid #C26D08;
+  color: #4A2C00;
+}
+.tc-flow-arrow {
+  text-align: center;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--brand);
+  line-height: 1.1;
+  user-select: none;
+}
+.tc-flow-branch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+.tc-branch-label {
+  display: inline-block;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 0.12rem 0.45rem;
+  border-radius: 999px;
+  margin-bottom: 0.3rem;
+}
+.tc-lbl-yes { background: #DCECE9; color: #0F4C45; }
+.tc-lbl-no { background: #FDE9C4; color: #8A4D04; }
+.tc-flow-text-alt {
+  margin-top: 0.75rem;
+  padding-top: 0.65rem;
+  border-top: 1px dashed var(--border-strong);
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+  line-height: 1.48;
+}
+.tc-takeaways {
+  margin: 1.25rem 0 1.5rem;
+  padding: 1.05rem 1.2rem;
+  background: #F1F7F6;
+  border: 1px solid rgba(15, 76, 69, 0.18);
+  border-radius: var(--radius-md);
+}
+.tc-takeaways-title {
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--brand);
+  margin-bottom: 0.45rem;
+}
+.tc-takeaways ul { margin: 0; padding-left: 1.15rem; }
+.tc-takeaways li { font-size: 0.9rem; margin-bottom: 0.3rem; }
+.tc-table-wrap {
+  overflow-x: auto;
+  margin: 1rem 0 1.4rem;
+  -webkit-overflow-scrolling: touch;
+}
+.tc-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+.tc-table th {
+  background: #0F4C45;
+  color: #fff;
+  text-align: left;
+  padding: 0.62rem 0.75rem;
+  font-weight: 700;
+}
+.tc-table td {
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid #E5E3DC;
+  vertical-align: top;
+}
+.tc-table tr:nth-child(even) td { background: #FAF9F6; }
+.tc-next-box {
+  margin: 1.65rem 0;
+  padding: 1.15rem 1.3rem;
+  background: #FAF9F6;
+  border: 1px solid #E5E3DC;
+  border-left: 4px solid #C26D08;
+  border-radius: var(--radius-md);
+}
+@media (max-width: 640px) {
+  .tc-flow { padding: 0.9rem; }
+  .tc-flow-branch { grid-template-columns: 1fr; }
+  .tc-table { font-size: 0.83rem; }
+  .tc-table th, .tc-table td { padding: 0.5rem 0.55rem; }
+}
