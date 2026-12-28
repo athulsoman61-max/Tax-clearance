@@ -119,7 +119,8 @@ router.get('/', async (req, res, next) => {
     const settings = await getAllSettings();
     const perPage = parseInt(settings.articles_per_page) || 10;
 
-    const { getPublishedNews, getLastNewsMeta, formatNewsForDisplay } = require('../services/irs-ingestion');
+    const { getPublishedNews, getLastNewsMeta, formatNewsForDisplay, triggerSyncIfStale } = require('../services/irs-ingestion');
+    if (process.env.NODE_ENV === 'production') triggerSyncIfStale({ maxAgeHours: 6, actor: 'home_visit' });
     const [rawArticles, trending, irsUpdates, rawCategories, totalArticles, rawQuestions, rawFinanceNews, newsMeta] = await Promise.all([
       db.all(`
         SELECT a.*, c.name as category_name, c.slug as category_slug, c.color as category_color, c.icon as category_icon,
@@ -278,7 +279,8 @@ router.get('/diy/:slug', async (req, res, next) => {
 // --- DEDICATED SEARCHABLE, FILTERABLE U.S. TAXES & FINANCE NEWS FEED ---
 router.get('/news', async (req, res, next) => {
   try {
-    const { NEWS_CATEGORIES, getPublishedNews, getLastNewsMeta, formatNewsForDisplay } = require('../services/irs-ingestion');
+    const { NEWS_CATEGORIES, getPublishedNews, getLastNewsMeta, formatNewsForDisplay, triggerSyncIfStale } = require('../services/irs-ingestion');
+    if (process.env.NODE_ENV === 'production') triggerSyncIfStale({ maxAgeHours: 6, actor: 'news_visit' });
     const q = (req.query.q || '').trim().slice(0, 100);
     const category = (req.query.category || '').trim();
     const agency = (req.query.agency || '').trim();

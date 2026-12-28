@@ -938,6 +938,47 @@ async function getLastNewsMeta() {
 }
 
 let schedulerHandle = null;
+let staleSyncInFlight = false;
+let lastStaleCheckMs = 0;
+
+/**
+ * Non-blocking, single-flight catch-up sync for free/sleeping hosts (e.g. Render).
+ * Triggers runSyncJob ONLY if the last successful sync in the DB is older than maxAgeHours.
+ * Strictly respects explicit IRS_SYNC_ENABLED=0 kill switch.
+ */
+function triggerSyncIfStale({ maxAgeHours = 6, actor = 'auto_stale_check' } = {}) {
+  if (staleSyncInFlight) return false;
+  if (['0', 'false', 'no', 'off'].includes(String(process.env.IRS_SYNC_ENABLED || '').trim().toLowerCase())) {
+    return false;
+  }
+  const now = Date.now();
+  // Avoid querying DB on every single request burst (at most check once every 5 minutes)
+  if (now - lastStaleCheckMs < 5 * 60 * 1000) return false;
+  lastStaleCheckMs = now;
+
+  const thresholdMs = Math.max(1, Number(maxAgeHours) || 6) * 60 * 60 * 1000;
+  setImmediate(async () => {
+    try {
+      const meta = await getLastNewsMeta();
+      const rawTs = meta && meta.lastSyncAt ? String(meta.lastSyncAt).trim() : '';
+      const parsedMs = rawTs
+        ? Date.parse(rawTs.includes('T') ? rawTs : rawTs.replace(' ', 'T') + 'Z')
+        : 0;
+      const ageMs = parsedMs && !Number.isNaN(parsedMs) ? (Date.now() - parsedMs) : Infinity;
+      if (ageMs < thresholdMs) return;
+
+      staleSyncInFlight = true;
+      const res = await runSyncJob({ triggerType: 'scheduled', actor });
+      console.log(`🏛️ Auto stale-check news sync finished: status=${res.status}, published=${res.published}, dup=${res.duplicates}`);
+    } catch (err) {
+      console.warn('Auto stale-check news sync notice:', err.message);
+    } finally {
+      staleSyncInFlight = false;
+    }
+  });
+  return true;
+}
+
 function startIrsScheduler(intervalHours = 6) {
   if (schedulerHandle) return;
   const ms = Math.max(1, intervalHours) * 60 * 60 * 1000;
@@ -1042,5 +1083,6 @@ module.exports = {
   clearNewsCache,
   getPublishedNews,
   getLastNewsMeta,
+  triggerSyncIfStale,
   startIrsScheduler
 };

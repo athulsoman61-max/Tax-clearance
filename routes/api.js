@@ -93,7 +93,8 @@ router.get('/trending', async (req, res, next) => {
 // ─── Public Verified Tax & Finance News API (Cached) ────────────────
 router.get('/news', async (req, res) => {
   try {
-    const { getPublishedNews, getLastNewsMeta, NEWS_CATEGORIES, formatNewsForDisplay } = require('../services/irs-ingestion');
+    const { getPublishedNews, getLastNewsMeta, NEWS_CATEGORIES, formatNewsForDisplay, triggerSyncIfStale } = require('../services/irs-ingestion');
+    if (process.env.NODE_ENV === 'production') triggerSyncIfStale({ maxAgeHours: 6, actor: 'api_news_ping' });
     const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 20));
     const category = String(req.query.category || '').trim();
     const agency = String(req.query.agency || '').trim();

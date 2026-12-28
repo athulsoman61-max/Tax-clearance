@@ -859,10 +859,15 @@ async function startServer() {
       console.warn('2027 SEO Guides sync notice:', seedErr.message);
     }
     const flags = getFeatureFlags();
-    if (flags.irsSync.enabled) {
-      const { startIrsScheduler } = require('./services/irs-ingestion');
+    const syncExplicitlyOff = ['0', 'false', 'no', 'off'].includes(String(process.env.IRS_SYNC_ENABLED || '').trim().toLowerCase());
+    if (flags.irsSync.enabled || (!syncExplicitlyOff && process.env.NODE_ENV === 'production')) {
+      const { startIrsScheduler, triggerSyncIfStale } = require('./services/irs-ingestion');
       startIrsScheduler(flags.irsSync.intervalHours);
-      console.log(`🏛️ IRS auto-sync scheduler active (every ${flags.irsSync.intervalHours}h, autoPublish=${flags.irsSync.autoPublish})`);
+      const t = setTimeout(() => {
+        triggerSyncIfStale({ maxAgeHours: flags.irsSync.intervalHours, actor: 'startup_catchup' });
+      }, 15000);
+      if (t.unref) t.unref();
+      console.log(`🏛️ Official news auto-sync active (every ${flags.irsSync.intervalHours}h + wake-up catch-up, autoPublish=${flags.irsSync.autoPublish})`);
     }
     app.listen(PORT, () => {
       console.log(`\n🚀 Tax Clearance is running at http://localhost:${PORT}`);

@@ -1,0 +1,17 @@
+name: Official Tax & Finance News Sync Ping
+
+on:
+  schedule:
+    # Free clockwork wake-up every 6 hours (UTC) — server enforces strict 6h cooldown
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+
+jobs:
+  ping-news-sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Wake Render & trigger stale-aware official news check
+        run: |
+          curl -fsSL --retry 2 --retry-delay 10 --max-time 60 "https://www.taxclearance.space/api/news?limit=1" > /dev/null
+          echo "News sync ping completed at $(date -u)"
