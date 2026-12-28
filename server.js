@@ -858,6 +858,16 @@ async function startServer() {
     } catch (seedErr) {
       console.warn('2027 SEO Guides sync notice:', seedErr.message);
     }
+    // Publish/refresh Phase 2 organic SEO pillars + 10 decision-flowchart guides + Form 2441 patch once
+    try {
+      const { syncPhase2SeoArticles } = require('./services/phase2-seo-seed');
+      const p2Res = await syncPhase2SeoArticles();
+      if (!p2Res.skipped) {
+        console.log(`📚 Phase 2 SEO Guides synced: created=${p2Res.created}, updated=${p2Res.updated}, patchedForm2441=${p2Res.patchedForm2441}`);
+      }
+    } catch (p2Err) {
+      console.warn('Phase 2 SEO Guides sync notice:', p2Err.message);
+    }
     const flags = getFeatureFlags();
     const syncExplicitlyOff = ['0', 'false', 'no', 'off'].includes(String(process.env.IRS_SYNC_ENABLED || '').trim().toLowerCase());
     if (flags.irsSync.enabled || (!syncExplicitlyOff && process.env.NODE_ENV === 'production')) {

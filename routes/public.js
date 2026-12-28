@@ -231,6 +231,54 @@ router.get('/2027-tax-filing-guide', async (req, res, next) => {
   }
 });
 
+// --- TAX QUESTIONS ANSWERED HUB (Phase 2 Pillars + 10 Problem-Solving Guides) ---
+router.get('/tax-questions', async (req, res, next) => {
+  try {
+    const { PILLARS, CLUSTER_A, CLUSTER_B, CLUSTER_C } = require('../services/phase2-seo-seed');
+    const [settings, categories] = await Promise.all([getAllSettings(), getCategories()]);
+    const clusters = [
+      {
+        eyebrow: 'Cluster A · IRS Tax Payment Problems',
+        heading: 'Owing Taxes, Payment Plans & Penalties',
+        sub: 'Know what to do if you cannot pay in full on April 15, how short-term vs. long-term plans compare, and how CP523 works.',
+        badge: 'IRS Payments',
+        pillarUrl: '/article/irs-payment-plan-installment-agreement',
+        pillarLabel: 'Payment Plans Pillar',
+        items: CLUSTER_A
+      },
+      {
+        eyebrow: 'Cluster B · Family & Dependent Tax Savings',
+        heading: 'Child Care Credits, W-2 Box 10 & Divorce Rules',
+        sub: 'Updated for 2026 rules ($7,500 Dependent Care FSA & 20%–50% Form 2441 credit rate) plus Form 8332 split rules.',
+        badge: 'Family Credits',
+        pillarUrl: '/article/child-care-tax-credit-vs-fsa',
+        pillarLabel: 'FSA vs. Credit Pillar',
+        items: CLUSTER_B
+      },
+      {
+        eyebrow: 'Cluster C · Gifts, Investments & Rental Property',
+        heading: 'Reporting Family Gifts, Stock Basis & Landlord Costs',
+        sub: 'Clear decision flowcharts for Form 3520 foreign gifts, 1099-B missing cost basis, and 27.5-year rental depreciation.',
+        badge: 'Tax Reporting',
+        pillarUrl: '/articles',
+        pillarLabel: 'All Guides',
+        items: CLUSTER_C
+      }
+    ];
+    res.render('tax-questions', {
+      pillars: PILLARS,
+      clusters,
+      categories: (categories || []).filter(c => (c.article_count || 0) > 0),
+      settings,
+      page: 'education',
+      title: 'Tax Questions Answered: IRS Payment Plans, Credits & Reporting | ' + (settings.site_name || 'Tax Clearance'),
+      description: 'Twelve IRS-sourced decision guides with responsive flowcharts covering IRS installment agreements, penalties, 2026 Dependent Care FSA vs. Form 2441, divorce Form 8332, family gifts, 1099-B basis, and rental depreciation.'
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // --- DIY U.S. TAX FILING HUB (PRIMARY CONSUMER ACQUISITION FUNNEL) ---
 router.get('/file-your-own-taxes', async (req, res, next) => {
   try {
@@ -897,6 +945,7 @@ router.get('/sitemap.xml', async (req, res, next) => {
     addUrl('/', homeMod, 'daily', '1.0');
     addUrl('/file-your-own-taxes', '', 'weekly', '0.98');
     addUrl('/2027-tax-filing-guide', '2026-12-27', 'weekly', '0.96');
+    addUrl('/tax-questions', '2026-12-28', 'weekly', '0.96');
     addUrl('/news', latestNewsMod, 'daily', '0.96');
     addUrl('/tools', '', 'weekly', '0.95');
     addUrl('/irs-updates', latestNewsMod, 'daily', '0.95');
