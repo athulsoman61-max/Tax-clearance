@@ -878,6 +878,16 @@ async function startServer() {
     } catch (p3Err) {
       console.warn('Phase 3 SEO Guides sync notice:', p3Err.message);
     }
+    // Clean stray commas inside stored .tc-flow-stack flowcharts once
+    try {
+      const { runMobileFlowFix } = require('./services/mobile-flow-fix');
+      const fixRes = await runMobileFlowFix();
+      if (!fixRes.skipped && fixRes.fixed > 0) {
+        console.log(`🔧 Cleaned stray commas in ${fixRes.fixed} flowchart guides`);
+      }
+    } catch (fixErr) {
+      console.warn('Mobile flow fix notice:', fixErr.message);
+    }
     const flags = getFeatureFlags();
     const syncExplicitlyOff = ['0', 'false', 'no', 'off'].includes(String(process.env.IRS_SYNC_ENABLED || '').trim().toLowerCase());
     if (flags.irsSync.enabled || (!syncExplicitlyOff && process.env.NODE_ENV === 'production')) {

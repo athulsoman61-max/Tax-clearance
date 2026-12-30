@@ -15,9 +15,10 @@ function takeaways(items) {
 }
 
 function flowDiagram(title, stepsHtml, textAlt) {
+  const inner = Array.isArray(stepsHtml) ? stepsHtml.join('\n') : String(stepsHtml || '');
   return `<div class="tc-flow" role="region" aria-label="${title}">
   <div class="tc-flow-title">${title}</div>
-  <div class="tc-flow-stack">${stepsHtml}</div>
+  <div class="tc-flow-stack">${inner}</div>
   <div class="tc-flow-text-alt"><strong>Text summary of this flowchart:</strong> ${textAlt}</div>
 </div>`;
 }
