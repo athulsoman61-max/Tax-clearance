@@ -888,6 +888,16 @@ async function startServer() {
     } catch (fixErr) {
       console.warn('Mobile flow fix notice:', fixErr.message);
     }
+    // Apply targeted 1099-B & rental de minimis safe harbor accuracy clarifications once
+    try {
+      const { runAccuracyPatchV1 } = require('./services/accuracy-patch-v1');
+      const accRes = await runAccuracyPatchV1();
+      if (!accRes.skipped && accRes.updated > 0) {
+        console.log(`✅ Applied accuracy corrections to ${accRes.updated} guides`);
+      }
+    } catch (accErr) {
+      console.warn('Accuracy patch notice:', accErr.message);
+    }
     const flags = getFeatureFlags();
     const syncExplicitlyOff = ['0', 'false', 'no', 'off'].includes(String(process.env.IRS_SYNC_ENABLED || '').trim().toLowerCase());
     if (flags.irsSync.enabled || (!syncExplicitlyOff && process.env.NODE_ENV === 'production')) {

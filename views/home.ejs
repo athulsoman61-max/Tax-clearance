@@ -94,7 +94,7 @@
       </div>
 
       <div class="hcc-actions">
-        <a href="/file-your-own-taxes#wizard" class="btn btn-primary" id="hccPrimaryBtn" style="width:100%;">Start My Free Filing Plan →</a>
+        <a href="/file-your-own-taxes#wizard" class="btn btn-primary" id="hccPrimaryBtn" data-tc-track="filing_plan_cta" data-tc-placement="homepage_companion_card" style="width:100%;">Start My Free Filing Plan →</a>
         <div class="hcc-trust-micro">No account · No SSNs or bank details · Free forever</div>
       </div>
     </div>
@@ -111,7 +111,6 @@
         <p class="section-sub">Plain-English U.S. tax explainers, planning guides, and deep dives written by our editorial team.</p>
       </div>
       <div style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap;">
-        <a href="/tax-questions" class="section-link">Tax Questions Hub →</a>
         <a href="/2027-tax-filing-guide" class="section-link">2027 Filing Guide →</a>
         <a href="/articles" class="section-link">View all guides →</a>
       </div>
@@ -186,6 +185,57 @@
     <% } %>
   </div>
 </section>
+
+<!-- 2B. POPULAR TAX QUESTIONS (Editorial Curated Selections — Between Original Guides & Official News) -->
+<% if (locals.popularTaxQuestions && popularTaxQuestions.length > 0) { %>
+<section class="page-section-sm popular-q-section" id="popular-tax-questions" aria-labelledby="popularTaxQuestionsHeading">
+  <div class="container">
+    <div class="section-head editorial-head">
+      <div>
+        <div class="section-eyebrow">Editorial Selections · Tax Year 2026</div>
+        <h2 class="section-heading" id="popularTaxQuestionsHeading">Popular Tax Questions</h2>
+        <p class="section-sub">Editorial picks addressing common 2026 filing questions — each with a quick answer, decision flowchart, and official IRS sources.</p>
+      </div>
+      <a href="/tax-questions" class="btn btn-secondary btn-sm" data-tc-track="tax_questions_hub" data-tc-placement="homepage_header">View All <%= locals.totalTaxQuestionsCount || popularTaxQuestions.length %> Tax Questions →</a>
+    </div>
+
+    <div class="editorial-grid">
+      <% popularTaxQuestions.forEach((q, idx) => { %>
+      <article class="editorial-card">
+        <div class="editorial-media">
+          <img
+            src="<%= q.featured_image %>"
+            alt="<%= q.featured_image_alt || q.title %>"
+            width="640"
+            height="360"
+            loading="lazy"
+            decoding="async"
+            data-fallback-icon="📘">
+        </div>
+        <div class="editorial-body">
+          <div class="editorial-meta">
+            <span class="cat-badge" style="font-size:0.64rem;padding:0.15rem 0.5rem;"><%= q.badge %></span>
+            <span class="editorial-date">Editorial pick</span>
+          </div>
+          <h3 class="editorial-title">
+            <a href="/article/<%= q.slug %>" class="editorial-card-link" data-tc-track="tax_questions_card" data-tc-placement="homepage_popular" data-tc-slug="<%= q.slug %>"><%= q.title %></a>
+          </h3>
+          <p class="editorial-excerpt"><%= q.excerpt %></p>
+          <div class="editorial-foot">
+            <span class="editorial-readtime"><%= q.reading_time %> min read</span>
+            <span class="editorial-cta" aria-hidden="true">Read Guide →</span>
+          </div>
+        </div>
+      </article>
+      <% }); %>
+    </div>
+
+    <div style="margin-top:1.15rem;text-align:center;">
+      <a href="/tax-questions" class="btn btn-primary btn-sm" data-tc-track="tax_questions_hub" data-tc-placement="homepage_footer">View All <%= locals.totalTaxQuestionsCount || popularTaxQuestions.length %> Tax Questions →</a>
+    </div>
+  </div>
+</section>
+<% } %>
 
 <!-- 3. COMPACT "TODAY IN U.S. TAXES & FINANCE" SECTION (Verified Auto-Imported Official News) -->
 <section class="page-section-sm home-news-strip" id="today-news" aria-labelledby="todayNewsHeading">

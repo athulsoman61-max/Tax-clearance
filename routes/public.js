@@ -171,8 +171,44 @@ router.get('/', async (req, res, next) => {
     const cleanAll = dedupeArticles(
       rawArticles.filter(a => !isB2BOutsourcingPost(a) && !isPlaceholderArticle(a))
     );
-    // Top 3 original editorial cards (pinned/featured first without modifying publish_date)
-    const latestOriginalArticles = cleanAll.slice(0, 3);
+
+    // Curated "Popular Tax Questions" editorial selections (not a claim of measured popularity)
+    const { ALL_PHASE2_GUIDES } = require('../services/phase2-seo-seed');
+    const { ALL_PHASE3_GUIDES } = require('../services/phase3-seo-seed');
+    const totalTaxQuestionsCount = ALL_PHASE2_GUIDES.length + ALL_PHASE3_GUIDES.length;
+    const popularTaxQuestions = [
+      {
+        slug: 'skip-january-15-estimated-tax-payment-file-early-2027',
+        badge: 'Estimated Tax',
+        title: 'Can I Skip the January 15 Estimated Tax Payment If I File My Return Early?',
+        excerpt: 'Learn the February 1, 2027 early-filing exception (and why it never cancels earlier-quarter penalties).',
+        featured_image: '/images/guides/p3-01-skip-jan-15-estimated-tax-2027.jpg',
+        featured_image_alt: 'Calendar card, abstract tax return sheet, and emerald confirmation checkmark illustrating early filing',
+        reading_time: 7
+      },
+      {
+        slug: 'irs-payment-plan-installment-agreement',
+        badge: 'IRS Payments',
+        title: 'How Do I Apply for an IRS Payment Plan in 2027?',
+        excerpt: 'Compare $0 short-term plans (180 days) vs. long-term monthly installment agreements and online Direct Debit fees.',
+        featured_image: '/images/guides/01-tax-deadlines-2027.jpg',
+        featured_image_alt: 'Minimalist 2027 IRS payment plan timeline and installment schedule illustration',
+        reading_time: 8
+      },
+      {
+        slug: '1099-k-personal-items-sold-at-a-loss-2026',
+        badge: 'Form 1099-K',
+        title: 'I Received a 1099-K for Selling Personal Items at a Loss: Do I Owe Tax?',
+        excerpt: 'Used personal items sold below cost owe $0 tax — see how to reconcile Form 1099-K cleanly on Schedule 1.',
+        featured_image: '/images/guides/p3-02-1099-k-personal-loss-2026.jpg',
+        featured_image_alt: 'Secondhand armchair, marketplace payment card, and abstract tax statement indicating zero gain',
+        reading_time: 7
+      }
+    ];
+    const popularSlugSet = new Set(popularTaxQuestions.map(q => q.slug));
+
+    // Top 3 original editorial cards (exclude curated Popular Tax Questions so ZERO duplicate cards appear on homepage!)
+    const latestOriginalArticles = cleanAll.filter(a => !popularSlugSet.has(a.slug)).slice(0, 3);
     const articles = cleanAll.slice(0, perPage);
     const featured = cleanAll.find(a => a.is_featured === 1) || cleanAll[0] || null;
     const cleanTrending = dedupeArticles(trending.filter(a => !isB2BOutsourcingPost(a) && !isPlaceholderArticle(a))).slice(0, 5);
@@ -193,6 +229,8 @@ router.get('/', async (req, res, next) => {
 
     res.render('home', {
       latestOriginalArticles,
+      popularTaxQuestions,
+      totalTaxQuestionsCount,
       articles,
       trending: cleanTrending,
       irsUpdates: dedupeArticles(irsUpdates).slice(0, 4),

@@ -361,6 +361,12 @@ router.post('/articles/save', authMiddleware, upload.fields([
     clearArticlesCache();
     clearCategoriesCache();
 
+    // Notify IndexNow asynchronously only for published canonical article URLs (never fails save)
+    if (status === 'published' && finalSlug) {
+      const { submitIndexNow } = require('../services/indexnow');
+      submitIndexNow([`/article/${finalSlug}`, '/']).catch(() => {});
+    }
+
     res.redirect('/admin/articles?saved=1');
   } catch (err) {
     next(err);
@@ -387,12 +393,18 @@ router.post('/articles/:id/toggle-featured', authMiddleware, async (req, res, ne
 // ─── Delete Article ───────────────────────────────────────────────────────────
 router.post('/articles/:id/delete', authMiddleware, async (req, res, next) => {
   try {
+    const existingArt = await db.get('SELECT slug, status FROM articles WHERE id = ?', [req.params.id]);
     await db.run('DELETE FROM articles WHERE id = ?', [req.params.id]);
     await db.exec(`UPDATE categories SET article_count = (SELECT COUNT(*) FROM articles WHERE articles.category_id = categories.id AND articles.status = 'published')`);
     
     // Invalidate caches
     clearArticlesCache();
     clearCategoriesCache();
+
+    if (existingArt && existingArt.status === 'published' && existingArt.slug) {
+      const { submitIndexNow } = require('../services/indexnow');
+      submitIndexNow([`/article/${existingArt.slug}`]).catch(() => {});
+    }
 
     res.redirect('/admin/articles');
   } catch (err) {

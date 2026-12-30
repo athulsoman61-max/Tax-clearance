@@ -355,4 +355,18 @@
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#039;');
   }
+
+  // Privacy-safe GA4 engagement click events (zero PII, zero tax inputs, generic labels only)
+  document.addEventListener('click', (e) => {
+    const el = e.target.closest('[data-tc-track]');
+    if (!el || typeof window.gtag !== 'function') return;
+    const action = el.getAttribute('data-tc-track');
+    const placement = el.getAttribute('data-tc-placement') || 'unknown';
+    const slug = el.getAttribute('data-tc-slug') || '';
+    if (action === 'tax_questions_card' || action === 'tax_questions_hub') {
+      window.gtag('event', 'tax_questions_click', { placement, guide_slug: slug || 'hub' });
+    } else if (action === 'filing_plan_cta') {
+      window.gtag('event', 'filing_plan_cta_click', { placement });
+    }
+  }, { passive: true });
 })();

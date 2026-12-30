@@ -50,8 +50,12 @@ async function run() {
     ['/', 200, h => {
       const iCta = h.indexOf('Start My Free Filing Plan');
       const iOrig = h.indexOf('Latest from Tax Clearance');
+      const iPop = h.indexOf('Popular Tax Questions');
       const iNews = h.indexOf('Today in U.S. Taxes &amp; Finance');
-      return iCta > 0 && iOrig > iCta && iNews > iOrig && h.includes('editorial-grid') && (h.includes('View all guides') || h.includes('View all articles')) && h.includes('/2027-tax-filing-guide') && h.includes('/tax-questions') && h.includes('/css/main.css?v=13') && !/-row(&quot;|")&gt;/.test(h);
+      const origSec = h.slice(iOrig, iPop);
+      const popSec = h.slice(iPop, iNews);
+      const noDupes = !origSec.includes('skip-january-15-estimated-tax-payment-file-early-2027') && !origSec.includes('irs-payment-plan-installment-agreement') && !origSec.includes('1099-k-personal-items-sold-at-a-loss-2026');
+      return iCta > 0 && iOrig > iCta && iPop > iOrig && iNews > iPop && noDupes && popSec.includes('View All 17 Tax Questions') && popSec.includes('Read Guide') && h.includes('editorial-grid') && h.includes('/2027-tax-filing-guide') && h.includes('/tax-questions') && h.includes('/css/main.css?v=14') && !/-row(&quot;|")&gt;/.test(h);
     }],
     ['/news', 200, h => h.includes('Latest U.S. Tax News &amp; IRS Updates') && h.includes('Interest Rates') && h.includes('Inflation') && h.includes('Jobs')],
     ['/news?category=Inflation', 200, h => h.includes('Inflation')],
@@ -80,8 +84,9 @@ async function run() {
     ['/article/w2-box-10-dependent-care-benefits-form-2441', 200, h => h.includes('p2-06-w2-box-10-form-2441.jpg') && h.includes('$7,500') && h.includes('tc-flow')],
     ['/article/which-parent-claims-child-after-divorce-form-8332', 200, h => h.includes('p2-07-divorce-form-8332.jpg') && h.includes('Form 8332') && h.includes('tc-flow')],
     ['/article/report-gift-from-parents-on-tax-return', 200, h => h.includes('p2-08-gift-from-parents.jpg') && h.includes('Form 3520') && h.includes('tc-flow')],
-    ['/article/1099-b-missing-cost-basis-stock-sales-2027', 200, h => h.includes('p2-09-1099-b-missing-basis.jpg') && h.includes('Form 8949') && h.includes('tc-flow')],
-    ['/article/rental-property-improvements-depreciation-vs-deduct', 200, h => h.includes('p2-10-rental-improvements-depreciation.jpg') && h.includes('27.5') && h.includes('tc-flow')],
+    ['/article/1099-b-missing-cost-basis-stock-sales-2027', 200, h => h.includes('p2-09-1099-b-missing-basis.jpg') && h.includes('Form 8949') && h.includes('not</em> automatically mean') && h.includes('tc-flow')],
+    ['/article/rental-property-improvements-depreciation-vs-deduct', 200, h => h.includes('p2-10-rental-improvements-depreciation.jpg') && h.includes('27.5') && h.includes('not every item costing under $2,500') && h.includes('tc-flow')],
+    ['/e4b91c7d82a64f0593c1e7b2d5a846f9.txt', 200, h => h.trim() === 'e4b91c7d82a64f0593c1e7b2d5a846f9'],
     ['/article/skip-january-15-estimated-tax-payment-file-early-2027', 200, h => h.includes('February 1, 2027') && h.includes('tc-quick-answer') && h.includes('tc-toc') && h.includes('tc-timeline') && h.includes('p3-01-skip-jan-15-estimated-tax-2027.jpg') && !/<\/div>\s*,\s*<div/.test(h)],
     ['/article/1099-k-personal-items-sold-at-a-loss-2026', 200, h => h.includes('Schedule 1') && h.includes('tc-quick-answer') && h.includes('tc-flow') && h.includes('p3-02-1099-k-personal-loss-2026.jpg') && !/<\/div>\s*,\s*<div/.test(h)],
     ['/article/child-turned-17-child-tax-credit-2026', 200, h => h.includes('$2,200') && h.includes('$500') && h.includes('tc-quick-answer') && h.includes('tc-flow') && h.includes('p3-03-child-turned-17-ctc-2026.jpg')],
