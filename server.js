@@ -868,6 +868,16 @@ async function startServer() {
     } catch (p2Err) {
       console.warn('Phase 2 SEO Guides sync notice:', p2Err.message);
     }
+    // Publish the 5 high-intent Tax Year 2026 / 2027 filing guides (Jan 15, 1099-K, Age 17 CTC, Topic 203, Code W)
+    try {
+      const { syncPhase3SeoArticles } = require('./services/phase3-seo-seed');
+      const p3Res = await syncPhase3SeoArticles();
+      if (!p3Res.skipped) {
+        console.log(`📚 Phase 3 SEO Guides synced: created=${p3Res.created}, updated=${p3Res.updated}, backlinked=${p3Res.backlinked}`);
+      }
+    } catch (p3Err) {
+      console.warn('Phase 3 SEO Guides sync notice:', p3Err.message);
+    }
     const flags = getFeatureFlags();
     const syncExplicitlyOff = ['0', 'false', 'no', 'off'].includes(String(process.env.IRS_SYNC_ENABLED || '').trim().toLowerCase());
     if (flags.irsSync.enabled || (!syncExplicitlyOff && process.env.NODE_ENV === 'production')) {

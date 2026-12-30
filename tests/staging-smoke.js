@@ -51,7 +51,7 @@ async function run() {
       const iCta = h.indexOf('Start My Free Filing Plan');
       const iOrig = h.indexOf('Latest from Tax Clearance');
       const iNews = h.indexOf('Today in U.S. Taxes &amp; Finance');
-      return iCta > 0 && iOrig > iCta && iNews > iOrig && h.includes('editorial-grid') && (h.includes('View all guides') || h.includes('View all articles')) && h.includes('/2027-tax-filing-guide') && h.includes('/css/main.css?v=11') && !/-row(&quot;|")&gt;/.test(h);
+      return iCta > 0 && iOrig > iCta && iNews > iOrig && h.includes('editorial-grid') && (h.includes('View all guides') || h.includes('View all articles')) && h.includes('/2027-tax-filing-guide') && h.includes('/tax-questions') && h.includes('/css/main.css?v=12') && !/-row(&quot;|")&gt;/.test(h);
     }],
     ['/news', 200, h => h.includes('Latest U.S. Tax News &amp; IRS Updates') && h.includes('Interest Rates') && h.includes('Inflation') && h.includes('Jobs')],
     ['/news?category=Inflation', 200, h => h.includes('Inflation')],
@@ -82,6 +82,11 @@ async function run() {
     ['/article/report-gift-from-parents-on-tax-return', 200, h => h.includes('p2-08-gift-from-parents.jpg') && h.includes('Form 3520') && h.includes('tc-flow')],
     ['/article/1099-b-missing-cost-basis-stock-sales-2027', 200, h => h.includes('p2-09-1099-b-missing-basis.jpg') && h.includes('Form 8949') && h.includes('tc-flow')],
     ['/article/rental-property-improvements-depreciation-vs-deduct', 200, h => h.includes('p2-10-rental-improvements-depreciation.jpg') && h.includes('27.5') && h.includes('tc-flow')],
+    ['/article/skip-january-15-estimated-tax-payment-file-early-2027', 200, h => h.includes('February 1, 2027') && h.includes('tc-quick-answer') && h.includes('tc-toc') && h.includes('tc-timeline') && h.includes('p3-01-skip-jan-15-estimated-tax-2027.jpg')],
+    ['/article/1099-k-personal-items-sold-at-a-loss-2026', 200, h => h.includes('Schedule 1') && h.includes('tc-quick-answer') && h.includes('tc-flow') && h.includes('p3-02-1099-k-personal-loss-2026.jpg')],
+    ['/article/child-turned-17-child-tax-credit-2026', 200, h => h.includes('$2,200') && h.includes('$500') && h.includes('tc-quick-answer') && h.includes('tc-flow') && h.includes('p3-03-child-turned-17-ctc-2026.jpg')],
+    ['/article/irs-refund-reduced-debt-offset-injured-spouse-2027', 200, h => h.includes('1-800-304-3107') && h.includes('Form 8379') && h.includes('tc-quick-answer') && h.includes('p3-04-refund-reduced-offset-8379.jpg')],
+    ['/article/w2-box-12-code-w-hsa-form-8889-2026', 200, h => h.includes('$4,400') && h.includes('$8,750') && h.includes('Line 9') && h.includes('tc-quick-answer') && h.includes('p3-05-w2-box-12-code-w-hsa.jpg')],
     ['/education', 200, h => h.includes('IRS Notices &amp; Tax Issues') && h.includes('BreadcrumbList') && h.includes('/file-your-own-taxes')],
     ['/deadlines', 200, h => h.includes('resetChecklistBtn') && h.includes('BreadcrumbList')],
     ['/privacy', 200, h => h.includes('Privacy Policy') && h.includes('Ask Tax Clearance')],
@@ -93,7 +98,7 @@ async function run() {
     ['/ads.txt', 404, () => true],
     ['/robots.txt', 200, h => h.includes('Disallow: /admin/') && h.includes('Disallow: /my-filing-plan')],
     ['/sitemap.xml', 200, h => {
-      if (!h.includes('/file-your-own-taxes') || !h.includes('/news') || !h.includes('/tax-questions') || !h.includes('file-taxes-but-cant-pay-irs-2027') || !h.includes('rental-property-improvements-depreciation-vs-deduct') || h.includes('/my-filing-plan')) return false;
+      if (!h.includes('/file-your-own-taxes') || !h.includes('/news') || !h.includes('/tax-questions') || !h.includes('skip-january-15-estimated-tax-payment-file-early-2027') || !h.includes('w2-box-12-code-w-hsa-form-8889-2026') || h.includes('/my-filing-plan')) return false;
       if (h.includes('citizenship-work-authorization-question-1') || h.includes('world-cup-earnings-by-30-1') || h.includes('one-big-beautiful-bill-explained-2026-1')) return false;
       const lastmods = [...h.matchAll(/<lastmod>(.*?)<\/lastmod>/g)].map(m => m[1]);
       return lastmods.every(d => /^\d{4}-\d{2}-\d{2}$/.test(d));

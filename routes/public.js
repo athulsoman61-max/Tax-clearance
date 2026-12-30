@@ -231,12 +231,22 @@ router.get('/2027-tax-filing-guide', async (req, res, next) => {
   }
 });
 
-// --- TAX QUESTIONS ANSWERED HUB (Phase 2 Pillars + 10 Problem-Solving Guides) ---
+// --- TAX QUESTIONS ANSWERED HUB (Phase 2 Pillars + 10 Guides + 5 High-Intent 2026 Guides) ---
 router.get('/tax-questions', async (req, res, next) => {
   try {
     const { PILLARS, CLUSTER_A, CLUSTER_B, CLUSTER_C } = require('../services/phase2-seo-seed');
+    const { ALL_PHASE3_GUIDES } = require('../services/phase3-seo-seed');
     const [settings, categories] = await Promise.all([getAllSettings(), getCategories()]);
     const clusters = [
+      {
+        eyebrow: 'New · High-Intent 2026 Return Answers',
+        heading: 'Estimated Taxes, 1099-K, Age 17 CTC, Refund Offsets & Code W',
+        sub: 'Five focused guides answering the exact filing-season questions U.S. taxpayers search most right before submitting Form 1040.',
+        badge: '2027 Filing Season',
+        pillarUrl: '/file-your-own-taxes',
+        pillarLabel: 'Start Filing Plan',
+        items: ALL_PHASE3_GUIDES
+      },
       {
         eyebrow: 'Cluster A · IRS Tax Payment Problems',
         heading: 'Owing Taxes, Payment Plans & Penalties',
@@ -945,7 +955,7 @@ router.get('/sitemap.xml', async (req, res, next) => {
     addUrl('/', homeMod, 'daily', '1.0');
     addUrl('/file-your-own-taxes', '', 'weekly', '0.98');
     addUrl('/2027-tax-filing-guide', '2026-12-27', 'weekly', '0.96');
-    addUrl('/tax-questions', '2026-12-28', 'weekly', '0.96');
+    addUrl('/tax-questions', '2026-12-30', 'weekly', '0.96');
     addUrl('/news', latestNewsMod, 'daily', '0.96');
     addUrl('/tools', '', 'weekly', '0.95');
     addUrl('/irs-updates', latestNewsMod, 'daily', '0.95');

@@ -37,7 +37,7 @@
   <div class="container">
     <div class="section-eyebrow">Decision Flowcharts &amp; Worked Examples · Tax Year 2026</div>
     <h1 class="page-hero-title">Tax Questions Answered</h1>
-    <p class="page-hero-desc">Twelve focused, IRS-sourced guides built around the real problems U.S. self-filers hit most often — complete with responsive decision flowcharts, plain-English examples, and official IRS source links.</p>
+    <p class="page-hero-desc">Seventeen focused, IRS-sourced guides built around the real problems U.S. self-filers hit most often — complete with responsive decision flowcharts, plain-English examples, and official IRS source links.</p>
     <div style="display:flex;gap:0.65rem;flex-wrap:wrap;margin-top:1.15rem;">
       <a href="/file-your-own-taxes#wizard" class="btn btn-primary btn-lg">Build your free filing plan →</a>
       <a href="/2027-tax-filing-guide" class="btn btn-secondary btn-lg">2027 Filing Guide Hub</a>
@@ -102,7 +102,7 @@
           <div class="editorial-body">
             <div class="editorial-meta">
               <span class="cat-badge" style="font-size:0.64rem;padding:0.15rem 0.5rem;"><%= cluster.badge %></span>
-              <time class="editorial-date" datetime="2026-12-28">Dec 28, 2026</time>
+              <time class="editorial-date" datetime="<%= g.slug.includes('skip-january-15') || g.slug.includes('1099-k-personal') || g.slug.includes('child-turned-17') || g.slug.includes('refund-reduced') || g.slug.includes('code-w') ? '2026-12-30' : '2026-12-28' %>"><%= g.slug.includes('skip-january-15') || g.slug.includes('1099-k-personal') || g.slug.includes('child-turned-17') || g.slug.includes('refund-reduced') || g.slug.includes('code-w') ? 'Dec 30, 2026' : 'Dec 28, 2026' %></time>
             </div>
             <h3 class="editorial-title">
               <a href="/article/<%= g.slug %>" class="editorial-card-link"><%= g.title %></a>
