@@ -1,12 +1,35 @@
 <%- include('partials/head') %>
 <%- include('partials/navbar') %>
+<%
+  const aboutSiteUrl = (locals.siteUrl || process.env.SITE_URL || 'https://www.taxclearance.space').replace(/\/+$/, '').replace('://taxclearance.space', '://www.taxclearance.space');
+  const aboutPersonSchema = {
+    "@context": "https://schema.org",
+    "@type": "Person",
+    "name": "Athul",
+    "alternateName": "Athul, Enrolled Agent",
+    "jobTitle": "Enrolled Agent (EA)",
+    "url": aboutSiteUrl + "/about",
+    "worksFor": {
+      "@type": "Organization",
+      "name": settings?.site_name || "Tax Clearance",
+      "url": aboutSiteUrl
+    },
+    "hasCredential": {
+      "@type": "EducationalOccupationalCredential",
+      "credentialCategory": "Federal Tax License",
+      "name": "Enrolled Agent (EA)",
+      "recognizedBy": { "@type": "GovernmentOrganization", "name": "Internal Revenue Service (IRS)" }
+    }
+  };
+%>
+<script type="application/ld+json"><%- JSON.stringify(aboutPersonSchema) %></script>
 
 <section class="page-hero">
   <div class="container">
     <div style="display:grid;grid-template-columns:1.25fr 0.75fr;gap:2.5rem;align-items:center;" class="about-top-grid">
       <div>
         <div class="section-eyebrow">🛡️ About Tax Clearance</div>
-        <h1 class="page-hero-title" style="margin-bottom:0.85rem;"><%= settings?.ea_name || 'Your Tax Clearance Enrolled Agent' %></h1>
+        <h1 class="page-hero-title" style="margin-bottom:0.85rem;"><%= (settings?.ea_name && !/your\s*name|placeholder|tax clearance enrolled agent/i.test(settings.ea_name)) ? settings.ea_name : 'Athul, Enrolled Agent' %></h1>
         <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:1.15rem;">
           <span class="ea-badge">⚖️ Enrolled Agent (EA)</span>
           <span class="cat-badge">🏛️ IRS Authorized</span>
@@ -66,8 +89,8 @@
       </div>
       <div class="card">
         <div class="tool-promo-icon" style="background:var(--emerald-light);color:var(--emerald);margin-bottom:0.85rem;">⚖️</div>
-        <h3 style="font-size:1.05rem;font-weight:800;color:var(--ink);margin-bottom:0.45rem;">What Is an Enrolled Agent?</h3>
-        <p style="font-size:0.9rem;color:var(--ink-muted);line-height:1.6;">An Enrolled Agent (EA) is the highest credential awarded by the IRS, with unlimited practice rights to represent taxpayers nationwide.</p>
+        <h3 style="font-size:1.05rem;font-weight:800;color:var(--ink);margin-bottom:0.45rem;">EA-Reviewed Transparency</h3>
+        <p style="font-size:0.9rem;color:var(--ink-muted);line-height:1.6;">An Enrolled Agent (EA) is the highest credential awarded by the IRS, with unlimited practice rights nationwide. Editorial tools may assist formatting, while final tax accuracy and figures are reviewed by Athul, EA against official IRS.gov publications.</p>
       </div>
     </div>
   </div>

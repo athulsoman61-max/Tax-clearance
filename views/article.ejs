@@ -16,7 +16,13 @@
   const pubDateIso = safeIso(article.publish_date || article.created_at);
   const modDateIso = safeIso(article.updated_at || article.publish_date || article.created_at);
   const rawAuthor = (article.author_name || '').trim();
-  const safeAuthor = (!rawAuthor || /your\s*name|placeholder|admin/i.test(rawAuthor)) ? 'Tax Clearance Editorial' : rawAuthor;
+  const safeAuthor = (!rawAuthor || /your\s*name|placeholder|admin|editorial/i.test(rawAuthor)) ? 'Athul' : rawAuthor;
+  const reviewerPerson = {
+    "@type": "Person",
+    "name": "Athul",
+    "jobTitle": "Enrolled Agent (EA)",
+    "url": siteUrl + "/about"
+  };
   const articleSchema = {
     "@context": "https://schema.org",
     "@type": "Article",
@@ -25,7 +31,8 @@
     "image": [absImg],
     ...(pubDateIso ? { "datePublished": pubDateIso } : {}),
     ...(modDateIso ? { "dateModified": modDateIso } : {}),
-    "author": { "@type": "Organization", "name": safeAuthor },
+    "author": { ...reviewerPerson, "name": safeAuthor },
+    "reviewedBy": reviewerPerson,
     "publisher": {
       "@type": "Organization",
       "name": settings?.site_name || 'Tax Clearance',
@@ -119,8 +126,8 @@
       <div class="byline-author">
         <div class="byline-avatar">⚖️</div>
         <div>
-          <div class="byline-name">Tax Clearance Editorial</div>
-          <div class="byline-cred">Independent U.S. Tax Education · Not the IRS</div>
+          <div class="byline-name"><a href="/about" style="color:inherit;text-decoration:none;">Athul, Enrolled Agent (EA)</a></div>
+          <div class="byline-cred">Federally Licensed Tax Practitioner · Independent U.S. Tax Education · Not the IRS</div>
         </div>
       </div>
       <div class="byline-meta">
@@ -188,10 +195,11 @@
       <div class="card" style="margin-top:1.5rem;display:flex;gap:1.15rem;align-items:flex-start;background:var(--surface-tint);border-color:rgba(15,76,69,0.16);">
         <div class="byline-avatar" style="width:54px;height:54px;font-size:1.45rem;flex-shrink:0;">⚖️</div>
         <div>
-          <div style="font-size:0.72rem;font-weight:800;color:var(--brand);text-transform:uppercase;letter-spacing:0.06em;">Published By</div>
-          <h3 style="font-size:1.05rem;font-weight:800;color:var(--ink);margin:0.15rem 0 0.35rem;">Tax Clearance Editorial</h3>
-          <p style="font-size:0.86rem;color:var(--ink-body);line-height:1.55;margin-bottom:0.75rem;">Independent plain-English U.S. tax education grounded in official IRS.gov publications. Educational content only — not legal or personalized tax advice, and not affiliated with the IRS.</p>
+          <div style="font-size:0.72rem;font-weight:800;color:var(--brand);text-transform:uppercase;letter-spacing:0.06em;">Reviewed &amp; Published By</div>
+          <h3 style="font-size:1.05rem;font-weight:800;color:var(--ink);margin:0.15rem 0 0.35rem;"><a href="/about" style="color:inherit;text-decoration:none;">Athul, Enrolled Agent (EA)</a></h3>
+          <p style="font-size:0.86rem;color:var(--ink-body);line-height:1.55;margin-bottom:0.75rem;">Reviewed for technical accuracy against official IRS.gov publications and current U.S. federal tax rules. Educational content only — not legal or personalized tax advice, and not affiliated with the IRS.</p>
           <div style="display:flex;gap:0.6rem;flex-wrap:wrap;">
+            <a href="/about" class="btn btn-secondary btn-sm">About Athul, EA</a>
             <a href="/file-your-own-taxes#wizard" class="btn btn-primary btn-sm">Build your free filing plan →</a>
             <a href="/editorial-policy" class="btn btn-secondary btn-sm">Editorial Policy</a>
           </div>

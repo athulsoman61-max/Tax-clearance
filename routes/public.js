@@ -76,7 +76,7 @@ router.use((req, res, next) => {
 // Clean helpers for public quality & trust hygiene
 function sanitizeEaName(name) {
   const n = (name || '').trim();
-  if (!n || /your\s*name|your\s*tax\s*expert|placeholder/i.test(n)) return 'Tax Clearance Enrolled Agent';
+  if (!n || /your\s*name|your\s*tax\s*expert|placeholder|tax clearance enrolled agent/i.test(n)) return 'Athul, Enrolled Agent';
   return n;
 }
 function sanitizeEaBio(bio) {
@@ -315,7 +315,7 @@ router.get('/tax-questions', async (req, res, next) => {
         items: CLUSTER_C
       }
     ];
-    const totalTaxQuestions = clusters.reduce((sum, cl) => sum + ((cl.items && cl.items.length) || 0), 0);
+    const totalTaxQuestions = (PILLARS ? PILLARS.length : 0) + clusters.reduce((sum, cl) => sum + ((cl.items && cl.items.length) || 0), 0);
     res.render('tax-questions', {
       pillars: PILLARS,
       clusters,
@@ -678,7 +678,7 @@ router.get('/article/:slug', async (req, res, next) => {
       FROM articles a
       LEFT JOIN categories c ON a.category_id = c.id
       WHERE a.status = 'published' AND a.category_id = ? AND a.id != ?
-      ORDER BY a.views DESC LIMIT 3
+      ORDER BY COALESCE(a.publish_date, a.created_at) DESC, a.views DESC LIMIT 3
     `, [article.category_id, article.id]),
       db.all(`
         SELECT * FROM comments WHERE article_id = ? AND status = 'approved' ORDER BY created_at DESC
