@@ -264,8 +264,9 @@
       window.showToast('Something went wrong. Please try again.', 'error');
     }
   }
-  document.getElementById('footerNewsletter')?.addEventListener('submit', (e) => { e.preventDefault(); submitNewsletter(e.target); });
-  document.getElementById('sidebarNewsletter')?.addEventListener('submit', (e) => { e.preventDefault(); submitNewsletter(e.target); });
+  document.querySelectorAll('.newsletter-form').forEach(form => {
+    form.addEventListener('submit', (e) => { e.preventDefault(); submitNewsletter(form); });
+  });
 
   // ─── Infinite Scroll (Homepage Feed) ──────────────────────────────
   let currentPage = 1;

@@ -421,7 +421,8 @@ ul, ol { list-style: none; }
 .nav-search-btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
+  justify-content: space-between;
+  gap: 0.7rem;
   height: 38px;
   padding: 0 0.85rem;
   border-radius: var(--radius-full);
@@ -794,7 +795,7 @@ ul, ol { list-style: none; }
   font-style: italic;
   color: var(--brand);
   background: linear-gradient(transparent 72%, rgba(245, 158, 11, 0.35) 72%);
-  padding: 0 0.08em;
+  padding: 0 0.03em;
 }
 
 .hero-lead {
@@ -2053,6 +2054,11 @@ ul, ol { list-style: none; }
   color: #E2F0EE;
   padding: 4rem 0 2rem;
   margin-top: 2rem;
+}
+.cat-pills { scrollbar-width: none; -ms-overflow-style: none; }
+.cat-pills::-webkit-scrollbar { display: none; }
+@media (max-width: 768px) {
+  .footer { padding-bottom: 5.75rem; }
 }
 .footer-grid {
   display: grid;

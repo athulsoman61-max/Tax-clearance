@@ -271,6 +271,22 @@ router.get('/2027-tax-filing-guide', async (req, res, next) => {
   }
 });
 
+// --- PRO & STRATEGY EARLY ACCESS HUB (100% Free Today -> Future $19/mo) ---
+router.get('/pro', async (req, res, next) => {
+  try {
+    const [settings, categories] = await Promise.all([getAllSettings(), getCategories()]);
+    res.render('pro', {
+      settings,
+      categories: (categories || []).filter(c => (c.article_count || 0) > 0),
+      page: 'pro',
+      title: 'Tax Strategy & Pro Toolkit (Free Early Access) | ' + (settings.site_name || 'Tax Clearance'),
+      description: 'Access 2027 tax strategy playbooks, calculators, 17 EA-reviewed guides, and free Jan 15 / Apr 15 IRS deadline alerts. 100% free today — no credit card required.'
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // --- TAX QUESTIONS ANSWERED HUB (Phase 2 Pillars + 10 Guides + 5 High-Intent 2026 Guides) ---
 router.get('/tax-questions', async (req, res, next) => {
   try {
@@ -900,13 +916,16 @@ router.post('/newsletter', publicWriteLimiter, async (req, res, next) => {
     const crypto = require('crypto');
     const email = String(req.body.email || '').trim().toLowerCase();
     const name = String(req.body.name || '').trim().slice(0, 80);
+    const allowedSources = ['web_form', 'pro_early_access', 'home_alerts', 'footer', 'sidebar'];
+    const rawSource = String(req.body.source || 'web_form').trim().toLowerCase();
+    const source = allowedSources.includes(rawSource) ? rawSource : 'web_form';
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.json({ success: false, message: 'Please enter a valid email address.' });
     const token = crypto.randomBytes(20).toString('hex');
     await db.run(
       `INSERT INTO newsletter (email, name, unsubscribe_token, consent_at, source, status)
-       VALUES (?, ?, ?, CURRENT_TIMESTAMP, 'web_form', 'active')
-       ON CONFLICT(email) DO UPDATE SET status = 'active', unsubscribe_token = COALESCE(newsletter.unsubscribe_token, excluded.unsubscribe_token)`,
-      [email, name, token]
+       VALUES (?, ?, ?, CURRENT_TIMESTAMP, ?, 'active')
+       ON CONFLICT(email) DO UPDATE SET status = 'active', name = CASE WHEN excluded.name != '' THEN excluded.name ELSE newsletter.name END, source = excluded.source, unsubscribe_token = COALESCE(newsletter.unsubscribe_token, excluded.unsubscribe_token)`,
+      [email, name, token, source]
     );
     return res.json({ success: true, message: 'Subscribed! You can unsubscribe anytime in one click.' });
   } catch (e) {
@@ -997,6 +1016,7 @@ router.get('/sitemap.xml', async (req, res, next) => {
     addUrl('/file-your-own-taxes', '', 'weekly', '0.98');
     addUrl('/2027-tax-filing-guide', '2026-12-27', 'weekly', '0.96');
     addUrl('/tax-questions', '2026-12-30', 'weekly', '0.96');
+    addUrl('/pro', '2027-01-01', 'weekly', '0.92');
     addUrl('/news', latestNewsMod, 'daily', '0.96');
     addUrl('/tools', '', 'weekly', '0.95');
     addUrl('/irs-updates', latestNewsMod, 'daily', '0.95');
