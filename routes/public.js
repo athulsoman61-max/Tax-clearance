@@ -244,7 +244,9 @@ router.get('/', async (req, res, next) => {
       settings,
       page: 'home',
       title: 'U.S. Tax Help, Filing Tools & IRS News | ' + (settings.site_name || 'Tax Clearance'),
-      description: 'Independent U.S. tax preparation companion for self-filers. Build a free 2027 filing checklist (2026 returns), use free tax calculators, and follow plain-English IRS news and official updates.',
+      description: (settings.site_description && settings.site_description.trim().length <= 165)
+        ? settings.site_description.trim()
+        : 'Free U.S. tax companion for self-filers. Build a 2027 filing checklist for 2026 returns, use tax calculators, and follow plain-English IRS updates.',
     });
   } catch (err) {
     next(err);
@@ -313,14 +315,15 @@ router.get('/tax-questions', async (req, res, next) => {
         items: CLUSTER_C
       }
     ];
+    const totalTaxQuestions = clusters.reduce((sum, cl) => sum + ((cl.items && cl.items.length) || 0), 0);
     res.render('tax-questions', {
       pillars: PILLARS,
       clusters,
       categories: (categories || []).filter(c => (c.article_count || 0) > 0),
       settings,
       page: 'education',
-      title: 'Tax Questions Answered: IRS Payment Plans, Credits & Reporting | ' + (settings.site_name || 'Tax Clearance'),
-      description: 'Twelve IRS-sourced decision guides with responsive flowcharts covering IRS installment agreements, penalties, 2026 Dependent Care FSA vs. Form 2441, divorce Form 8332, family gifts, 1099-B basis, and rental depreciation.'
+      title: `Tax Questions Answered: ${totalTaxQuestions} IRS Guides | ` + (settings.site_name || 'Tax Clearance'),
+      description: `${totalTaxQuestions} IRS-sourced decision guides covering payment plans, Form 2441, Form 8332, family gifts, 1099-B basis, and rental depreciation — updated for 2026.`
     });
   } catch (err) {
     next(err);

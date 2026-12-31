@@ -42,6 +42,35 @@
       { "@type": "ListItem", "position": 3, "name": article.title }
     ]
   };
+  // Automatically emit FAQPage JSON-LD when the article includes an FAQ section
+  const faqItems = [];
+  const rawHtml = String(article.content || '');
+  const faqSplit = rawHtml.match(/<h2[^>]*>[^<]*Frequently Asked Questions[^<]*<\/h2>([\s\S]*?)(?=<h2\b|<section\b|<\/article>|$)/i);
+  if (faqSplit && faqSplit[1]) {
+    const qaRe = /<h3[^>]*>([\s\S]*?)<\/h3>\s*<p[^>]*>([\s\S]*?)<\/p>/gi;
+    const stripTags = s => String(s || '')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+      .replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&nbsp;/g, ' ')
+      .replace(/\s+/g, ' ').trim();
+    let m;
+    while ((m = qaRe.exec(faqSplit[1])) !== null && faqItems.length < 10) {
+      const q = stripTags(m[1]);
+      const a = stripTags(m[2]);
+      if (q.length >= 10 && a.length >= 15) {
+        faqItems.push({
+          "@type": "Question",
+          "name": q,
+          "acceptedAnswer": { "@type": "Answer", "text": a }
+        });
+      }
+    }
+  }
+  const faqSchema = faqItems.length >= 2 ? {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": faqItems
+  } : null;
   function fmtDate(d) {
     return new Date(d).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
   }
@@ -56,6 +85,7 @@
 
 <script type="application/ld+json"><%- JSON.stringify(articleSchema) %></script>
 <script type="application/ld+json"><%- JSON.stringify(breadcrumbSchema) %></script>
+<% if (faqSchema) { %><script type="application/ld+json"><%- JSON.stringify(faqSchema) %></script><% } %>
 
 <!-- Reading Progress Bar -->
 <div class="reading-progress" id="readingProgress" aria-hidden="true"></div>
@@ -220,6 +250,7 @@
         <p style="font-size:0.83rem;color:#CCFBF1;line-height:1.5;margin-bottom:0.95rem;">Filing your own 2026 return? Build your free 2027 checklist or use our browser-private calculators.</p>
         <div style="display:flex;flex-direction:column;gap:0.45rem;">
           <a href="/file-your-own-taxes#wizard" class="btn btn-accent btn-sm">Start My Free Filing Plan →</a>
+          <a href="/tax-questions" class="btn btn-outline-light btn-sm">Tax Questions Answered (17 Guides)</a>
           <a href="/tools#bracket" class="btn btn-outline-light btn-sm">Tax Bracket Calculator</a>
           <a href="/tools#notices" class="btn btn-outline-light btn-sm">IRS Notice Decoder</a>
         </div>
