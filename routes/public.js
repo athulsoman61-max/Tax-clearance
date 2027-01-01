@@ -4,6 +4,8 @@ const { db, getAllSettings, getSetting, getCategories, getTotalArticles } = requ
 
 // SEO Consolidation: 301 redirects for verified exact-duplicate slugs (preserves backlinks & ranking equity)
 const DUPLICATE_REDIRECTS = {
+  '/home': '/',
+  '/article/qualifying-child-vs-qualifying-relative-irs-dependency-rules-2026': '/article/qualifying-child-vs-qualifying-relative-irs-dependency-rules',
   '/article/irs-draft-2026-form-1040-citizenship-work-authorization-question-1': '/article/irs-draft-2026-form-1040-citizenship-work-authorization-question',
   '/article/appeals-court-ruling-irs-unlawfully-shared-taxpayer-information-ice-2026': '/article/appeals-court-rules-irs-unlawfully-shared-taxpayer-info-ice-2026',
   '/article/irs-illegally-shared-taxpayer-data-ice-court-ruling-2026': '/article/appeals-court-rules-irs-unlawfully-shared-taxpayer-info-ice-2026',
@@ -281,6 +283,22 @@ router.get('/pro', async (req, res, next) => {
       page: 'pro',
       title: 'Tax Strategy & Pro Toolkit (Free Early Access) | ' + (settings.site_name || 'Tax Clearance'),
       description: 'Access 2027 tax strategy playbooks, calculators, 17 EA-reviewed guides, and free Jan 15 / Apr 15 IRS deadline alerts. 100% free today — no credit card required.'
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// --- 5-SECOND INTERACTIVE TAX DECISION CHECKERS (Browser-Private) ---
+router.get('/tax-checkers', async (req, res, next) => {
+  try {
+    const [settings, categories] = await Promise.all([getAllSettings(), getCategories()]);
+    res.render('tax-checkers', {
+      categories: (categories || []).filter(c => (c.article_count || 0) > 0),
+      settings,
+      page: 'tools',
+      title: 'Free 2027 Tax Decision Checkers: FSA vs Credit, Payment Plan, HSA & More | ' + (settings.site_name || 'Tax Clearance'),
+      description: 'Five browser-private interactive U.S. tax checkers for 2026 returns (filed in 2027): Dependent Care FSA vs. Form 2441, IRS Payment Plans, HSA Code W, Jan 15 early filing, and Child Tax Credit age 17.'
     });
   } catch (err) {
     next(err);
@@ -897,9 +915,13 @@ router.get('/contact', async (req, res, next) => {
 const { createRateLimiter } = require('../middleware/rate-limit');
 const publicWriteLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 20, message: 'Too many submissions. Please wait a few minutes.' });
 
-// Post comment
+// Post comment (with silent anti-spam shield)
 router.post('/article/:slug/comment', publicWriteLimiter, async (req, res, next) => {
   try {
+    const { isSpamSubmission } = require('../middleware/spam-shield');
+    if (isSpamSubmission(req.body, { isComment: true }).spam) {
+      return res.redirect(`/article/${req.params.slug}?commented=1#comments`);
+    }
     const { name, email, content } = req.body;
     const article = await db.get('SELECT id FROM articles WHERE slug = ? AND status = ?', [req.params.slug, 'published']);
     if (!article || !name || !email || !content) return res.redirect(`/article/${req.params.slug}#comments`);
@@ -963,13 +985,17 @@ router.get('/newsletter/unsubscribe', async (req, res, next) => {
   }
 });
 
-// Contact form
+// Contact form (with silent honeypot + dwell-time + phishing/foreign-script anti-spam shield)
 router.post('/contact', publicWriteLimiter, async (req, res, next) => {
   try {
+    const { isSpamSubmission } = require('../middleware/spam-shield');
+    if (isSpamSubmission(req.body).spam) {
+      return res.redirect('/contact?success=1');
+    }
     const { name, email, phone, service_type, message, preferred_date } = req.body;
     if (!name || !email || !message) return res.redirect('/contact?error=1');
     await db.run('INSERT INTO leads (name, email, phone, service_type, message, preferred_date) VALUES (?, ?, ?, ?, ?, ?)',
-      [name, email, phone || '', service_type || '', message, preferred_date || '']);
+      [String(name).slice(0, 100), String(email).slice(0, 140), String(phone || '').slice(0, 40), String(service_type || '').slice(0, 80), String(message).slice(0, 4000), String(preferred_date || '').slice(0, 20)]);
     res.redirect('/contact?success=1');
   } catch (err) {
     next(err);
@@ -1017,6 +1043,7 @@ router.get('/sitemap.xml', async (req, res, next) => {
     addUrl('/2027-tax-filing-guide', '2026-12-27', 'weekly', '0.96');
     addUrl('/tax-questions', '2026-12-30', 'weekly', '0.96');
     addUrl('/pro', '2027-01-01', 'weekly', '0.92');
+    addUrl('/tax-checkers', '2027-01-02', 'weekly', '0.97');
     addUrl('/news', latestNewsMod, 'daily', '0.96');
     addUrl('/tools', '', 'weekly', '0.95');
     addUrl('/irs-updates', latestNewsMod, 'daily', '0.95');

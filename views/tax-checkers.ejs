@@ -1,0 +1,223 @@
+<%- include('partials/head') %>
+<%- include('partials/navbar') %>
+
+<%
+  const rawSiteUrl = (locals.siteUrl || process.env.SITE_URL || 'https://www.taxclearance.space').replace(/\/+$/, '');
+  const siteUrl = rawSiteUrl.replace(/^http:\/\//i, 'https://').replace('://taxclearance.space', '://www.taxclearance.space');
+  const bcSchema = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Home", "item": siteUrl + "/" },
+      { "@type": "ListItem", "position": 2, "name": "Free Tax Checkers", "item": siteUrl + "/tax-checkers" }
+    ]
+  };
+  const appSchema = {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Tax Clearance 2027 Interactive Tax Decision Checkers",
+    "applicationCategory": "FinanceApplication",
+    "operatingSystem": "All",
+    "url": siteUrl + "/tax-checkers",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "description": "Five free, browser-private U.S. tax checkers for tax year 2026 returns filed in 2027: Dependent Care FSA vs. Form 2441, IRS Payment Plans, HSA Code W, Jan 15 early filing, and Child Tax Credit age 17."
+  };
+%>
+<script type="application/ld+json"><%- JSON.stringify(bcSchema) %></script>
+<script type="application/ld+json"><%- JSON.stringify(appSchema) %></script>
+
+<section class="page-hero">
+  <div class="container">
+    <div class="section-eyebrow">100% Browser-Private · Zero SSNs · Tax Year 2026 (Filed in 2027)</div>
+    <h1 class="page-hero-title">5-Second U.S. Tax Decision Checkers</h1>
+    <p class="page-hero-desc">Stop digging through IRS publications for one quick answer. Plug in non-sensitive numbers right in your browser for instant side-by-side 2026/2027 results — nothing is uploaded or stored.</p>
+    <div class="checker-jump-row">
+      <a href="#checker-fsa">FSA vs. Credit</a>
+      <a href="#checker-payment-plan">IRS Payment Plan</a>
+      <a href="#checker-hsa">HSA Code W</a>
+      <a href="#checker-jan15">Skip Jan 15?</a>
+      <a href="#checker-age17">Child Turned 17?</a>
+    </div>
+  </div>
+</section>
+
+<section class="page-section">
+  <div class="container checkers-stack">
+
+    <!-- 1. FSA vs Child Care Credit -->
+    <article class="checker-card" id="checker-fsa">
+      <div class="checker-head">
+        <span class="cat-badge">Family Credits</span>
+        <h2>2026 Dependent Care FSA vs. Child Care Tax Credit</h2>
+        <p>Compares the expanded <strong>$7,500 ($3,750 MFS)</strong> Dependent Care FSA exclusion against the new <strong>20%–50%</strong> Form 2441 credit rate.</p>
+      </div>
+      <div class="checker-grid">
+        <div class="form-group">
+          <label class="field-label" for="fsaStatus">Filing Status</label>
+          <select id="fsaStatus" class="field-select">
+            <option value="mfj">Married Filing Jointly</option>
+            <option value="single">Single / Head of Household</option>
+            <option value="mfs">Married Filing Separately</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="field-label" for="fsaKids">Qualifying Children</label>
+          <select id="fsaKids" class="field-select">
+            <option value="1">1 Qualifying Person ($3,000 cap)</option>
+            <option value="2" selected>2+ Qualifying Persons ($6,000 cap)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="field-label" for="fsaAgi">Estimated 2026 AGI ($)</label>
+          <input id="fsaAgi" type="number" class="field-input" value="140000" min="0" step="1000">
+        </div>
+        <div class="form-group">
+          <label class="field-label" for="fsaCare">Qualifying Care Paid ($/yr)</label>
+          <input id="fsaCare" type="number" class="field-input" value="9500" min="0" step="250">
+        </div>
+        <div class="form-group">
+          <label class="field-label" for="fsaBracket">Federal Marginal Bracket (%)</label>
+          <select id="fsaBracket" class="field-select">
+            <option value="10">10%</option>
+            <option value="12">12%</option>
+            <option value="22" selected>22%</option>
+            <option value="24">24%</option>
+            <option value="32">32%</option>
+            <option value="35">35%</option>
+            <option value="37">37%</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="field-label" for="fsaElect">Planned FSA Election ($ — 0 = Max)</label>
+          <input id="fsaElect" type="number" class="field-input" value="4000" min="0" max="7500" step="250">
+        </div>
+      </div>
+      <div class="checker-output" id="fsaResult" aria-live="polite"></div>
+      <div class="checker-foot">
+        <a href="/article/child-care-tax-credit-vs-fsa">Read Full FSA vs. Credit Guide →</a>
+        <a href="/article/w2-box-10-dependent-care-benefits-form-2441">W-2 Box 10 Walkthrough →</a>
+      </div>
+    </article>
+
+    <!-- 2. IRS Payment Plan & Penalty Checker -->
+    <article class="checker-card" id="checker-payment-plan">
+      <div class="checker-head">
+        <span class="cat-badge amber">IRS Payments</span>
+        <h2>2027 IRS Payment Plan &amp; Penalty Checker</h2>
+        <p>Compares the <strong>$0 short-term (180-day)</strong> plan vs. long-term monthly installment agreements and shows why filing on time cuts penalties dramatically.</p>
+      </div>
+      <div class="checker-grid">
+        <div class="form-group">
+          <label class="field-label" for="ppBalance">Unpaid Federal Tax Balance ($)</label>
+          <input id="ppBalance" type="number" class="field-input" value="8500" min="0" step="250">
+        </div>
+        <div class="form-group">
+          <label class="field-label" for="ppMonths">Months Needed to Pay (1–72)</label>
+          <input id="ppMonths" type="number" class="field-input" value="24" min="1" max="72">
+        </div>
+      </div>
+      <div class="checker-checks">
+        <label><input type="checkbox" id="ppOnTime" checked> Return filed on time (by April 15 or valid extension)</label>
+        <label><input type="checkbox" id="ppDirectDebit" checked> Use automatic Direct Debit (lowest online fee: $22)</label>
+        <label><input type="checkbox" id="ppLowIncome"> Household ≤250% federal poverty level (fee waiver/reduction check)</label>
+      </div>
+      <div class="checker-output" id="planResult" aria-live="polite"></div>
+      <div class="checker-foot">
+        <a href="/article/irs-payment-plan-installment-agreement">Full IRS Payment Plan Pillar →</a>
+        <a href="/article/irs-failure-to-file-vs-failure-to-pay-penalty">5% vs. 0.5% Penalty Guide →</a>
+      </div>
+    </article>
+
+    <!-- 3. HSA Code W Room Checker -->
+    <article class="checker-card" id="checker-hsa">
+      <div class="checker-head">
+        <span class="cat-badge">HSA · Form 8889</span>
+        <h2>2026 HSA Contribution Room &amp; W-2 Code W Checker</h2>
+        <p>Separates <strong>Form 8889 Line 9 (Code W)</strong> from deductible <strong>Line 2</strong> direct deposits so you never double-deduct or trigger a 6% excess penalty.</p>
+      </div>
+      <div class="checker-grid">
+        <div class="form-group">
+          <label class="field-label" for="hsaCov">2026 HDHP Coverage Type</label>
+          <select id="hsaCov" class="field-select">
+            <option value="self">Self-Only ($4,400 max)</option>
+            <option value="family" selected>Family ($8,750 max)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="field-label" for="hsaMonths">Eligible HDHP Months (1–12)</label>
+          <input id="hsaMonths" type="number" class="field-input" value="12" min="1" max="12">
+        </div>
+        <div class="form-group">
+          <label class="field-label" for="hsaCodeW">W-2 Box 12 Code W ($)</label>
+          <input id="hsaCodeW" type="number" class="field-input" value="7000" min="0" step="100">
+        </div>
+        <div class="form-group">
+          <label class="field-label" for="hsaDirect">Direct After-Tax Deposits ($)</label>
+          <input id="hsaDirect" type="number" class="field-input" value="1500" min="0" step="100">
+        </div>
+      </div>
+      <div class="checker-checks">
+        <label><input type="checkbox" id="hsa55"> Age 55 or older by Dec 31, 2026 (+$1,000 catch-up; not on Medicare)</label>
+      </div>
+      <div class="checker-output" id="hsaResult" aria-live="polite"></div>
+      <div class="checker-foot">
+        <a href="/article/w2-box-12-code-w-hsa-form-8889-2026">Read W-2 Code W Guide →</a>
+        <a href="/article/hsa-vs-fsa-healthcare-taxes">HSA vs. FSA Guide →</a>
+      </div>
+    </article>
+
+    <!-- 4. Jan 15 vs Feb 1 Early Filing Checker -->
+    <article class="checker-card" id="checker-jan15">
+      <div class="checker-head">
+        <span class="cat-badge amber">Estimated Tax</span>
+        <h2>Can I Skip the Jan 15, 2027 Estimated Tax Payment?</h2>
+        <p>Check the three yes/no gates for the <strong>Monday, February 1, 2027</strong> early-filing exception (Jan 31 falls on Sunday).</p>
+      </div>
+      <div class="checker-checks checker-checks-col">
+        <label><input type="checkbox" id="j15Due" checked> I expect to owe a Q4 2026 estimated payment (below safe harbor)</label>
+        <label><input type="checkbox" id="j15Forms"> ALL my 2026 W-2s, 1099-NECs, and brokerage forms will arrive before Feb 1</label>
+        <label><input type="checkbox" id="j15PayAll"> I can pay 100% of my remaining federal tax balance on or before Feb 1, 2027</label>
+      </div>
+      <div class="checker-output" id="jan15Result" aria-live="polite"></div>
+      <div class="checker-foot">
+        <a href="/article/skip-january-15-estimated-tax-payment-file-early-2027">Read Full Jan 15 Rule &amp; Timeline →</a>
+        <a href="/tools#quarterly">Quarterly Estimator →</a>
+      </div>
+    </article>
+
+    <!-- 5. Child Turned 17 CTC vs ODC Age Checker -->
+    <article class="checker-card" id="checker-age17">
+      <div class="checker-head">
+        <span class="cat-badge">Schedule 8812</span>
+        <h2>Child Turned 17 in 2026? CTC vs. $500 ODC Age Checker</h2>
+        <p>Applies the strict <strong>December 31, 2026</strong> age snapshot (including the IRS Jan 1 birthday quirk) with zero monthly proration.</p>
+      </div>
+      <div class="checker-grid">
+        <div class="form-group">
+          <label class="field-label" for="a17Dob">Child's Date of Birth (stays in browser)</label>
+          <input id="a17Dob" type="date" class="field-input" value="2009-12-20">
+        </div>
+      </div>
+      <div class="checker-checks">
+        <label><input type="checkbox" id="a17Ssn" checked> Child has a valid work-eligible SSN issued by the return due date</label>
+        <label><input type="checkbox" id="a17HighInc"> MAGI exceeds $200,000 ($400,000 Married Filing Jointly)</label>
+      </div>
+      <div class="checker-output" id="age17Result" aria-live="polite"></div>
+      <div class="checker-foot">
+        <a href="/article/child-turned-17-child-tax-credit-2026">Read Full Age-17 Guide →</a>
+        <a href="/article/qualifying-child-vs-qualifying-relative-irs-dependency-rules">Dependency Rules →</a>
+      </div>
+    </article>
+
+    <div class="card" style="background:var(--surface-tint);border-color:rgba(15,76,69,0.2);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;">
+      <div>
+        <strong style="font-size:1.02rem;color:var(--ink);">Want a complete 2027 filing checklist tailored to your forms?</strong>
+        <p style="font-size:0.86rem;color:var(--ink-body);margin-top:0.2rem;">Educational estimates only — not legal or personalized tax advice, and not the IRS.</p>
+      </div>
+      <a href="/file-your-own-taxes#wizard" class="btn btn-primary btn-sm" data-tc-track="filing_plan_cta" data-tc-placement="checkers_footer">Start My Free Filing Plan →</a>
+    </div>
+  </div>
+</section>
+
+<script src="/js/tax-checkers.js?v=1" defer></script>
+<%- include('partials/footer') %>

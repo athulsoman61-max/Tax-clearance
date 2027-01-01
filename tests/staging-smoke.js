@@ -55,7 +55,7 @@ async function run() {
       const origSec = h.slice(iOrig, iPop);
       const popSec = h.slice(iPop, iNews);
       const noDupes = !origSec.includes('skip-january-15-estimated-tax-payment-file-early-2027') && !origSec.includes('irs-payment-plan-installment-agreement') && !origSec.includes('1099-k-personal-items-sold-at-a-loss-2026');
-      return iCta > 0 && iOrig > iCta && iPop > iOrig && iNews > iPop && noDupes && popSec.includes('View All 17 Tax Questions') && popSec.includes('Read Guide') && h.includes('editorial-grid') && h.includes('/2027-tax-filing-guide') && h.includes('/tax-questions') && h.includes('/css/main.css?v=14') && !/-row(&quot;|")&gt;/.test(h);
+      return iCta > 0 && iOrig > iCta && iPop > iOrig && iNews > iPop && noDupes && popSec.includes('View All 17 Tax Questions') && popSec.includes('Read Guide') && h.includes('editorial-grid') && h.includes('/2027-tax-filing-guide') && h.includes('/tax-questions') && h.includes('/tax-checkers') && h.includes('/css/main.css?v=15') && !/-row(&quot;|")&gt;/.test(h);
     }],
     ['/news', 200, h => h.includes('Latest U.S. Tax News &amp; IRS Updates') && h.includes('Interest Rates') && h.includes('Inflation') && h.includes('Jobs')],
     ['/news?category=Inflation', 200, h => h.includes('Inflation')],
@@ -74,6 +74,9 @@ async function run() {
     ['/article/overtime-tax-deduction-irs-guidance-2026', 200, h => h.includes('No Tax on Overtime in 2026') && h.includes('Schedule 1-A') && h.includes('09-overtime-deduction-2026.jpg')],
     ['/article/how-to-file-taxes-first-time-2027-checklist', 200, h => h.includes('First Time in 2027') && h.includes('10-first-time-filing-roadmap-2027.jpg') && h.includes('Build your free filing plan')],
     ['/tax-questions', 200, h => h.includes('Tax Questions Answered') && h.includes('CollectionPage') && h.includes('irs-payment-plan-installment-agreement') && h.includes('rental-property-improvements-depreciation-vs-deduct')],
+    ['/tax-checkers', 200, h => h.includes('checker-fsa') && h.includes('checker-payment-plan') && h.includes('checker-hsa') && h.includes('checker-jan15') && h.includes('checker-age17') && h.includes('WebApplication') && h.includes('tax-checkers.js')],
+    ['/home', 301, () => true],
+    ['/article/qualifying-child-vs-qualifying-relative-irs-dependency-rules-2026', 301, () => true],
     ['/article/irs-payment-plan-installment-agreement', 200, h => h.includes('IRS Payment Plans in 2027') && h.includes('tc-flow') && h.includes('tc-flow-text-alt') && h.includes('$22')],
     ['/article/child-care-tax-credit-vs-fsa', 200, h => h.includes('$7,500') && h.includes('20%–50%') && h.includes('tc-flow') && !/up to 35% of/i.test(h)],
     ['/article/file-taxes-but-cant-pay-irs-2027', 200, h => h.includes('p2-01-cant-pay-irs-2027.jpg') && h.includes('tc-flow') && h.includes('CP14')],
@@ -161,7 +164,17 @@ async function run() {
   console.log(!hasPassLeak ? '  ✅' : '  ❌', 'No plaintext admin password leaked in stdout');
   if (hasPassLeak) fails++;
 
-  console.log(`\nSmoke Test Summary: ${checks.length + 6 - fails} passed, ${fails} failed`);
+  const sp = await fetch(`${BASE}/contact`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ name: 'Bot', email: 'bot@spam.example', message: 'IT Security Team update certificate https://evil.co.uk/update', website_url: 'https://spam.example', form_ts: String(Date.now()) }).toString(),
+    redirect: 'manual'
+  });
+  const spOk = sp.status === 302 && (sp.headers.get('location') || '').includes('success=1');
+  console.log(spOk ? '  ✅' : '  ❌', sp.status, 'POST /contact honeypot spam silently dropped');
+  if (!spOk) fails++;
+
+  console.log(`\nSmoke Test Summary: ${checks.length + 7 - fails} passed, ${fails} failed`);
   srv.kill();
   process.exit(fails > 0 ? 1 : 0);
 }

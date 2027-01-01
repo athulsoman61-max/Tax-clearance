@@ -269,12 +269,12 @@ ${flowDiagram(
 <h3>Can a noncustodial parent claim Dependent Care FSA or Form 2441?</h3>
 <p>No — only the custodial parent qualifies for the Child and Dependent Care Credit or Dependent Care FSA exclusion for that child.</p>
 <h3>What if we have two children and want to split them?</h3>
-<p>Parents commonly each take one child — <em>only if each child actually slept more nights with the claiming parent</em> (or with signed Form 8332 for the Child Tax Credit portion). See our <a href="/article/qualifying-child-vs-qualifying-relative-irs-dependency-rules-2026">Qualifying Child vs. Qualifying Relative guide</a> for full dependency tests.</p>
+<p>Parents commonly each take one child — <em>only if each child actually slept more nights with the claiming parent</em> (or with signed Form 8332 for the Child Tax Credit portion). See our <a href="/article/qualifying-child-vs-qualifying-relative-irs-dependency-rules">Qualifying Child vs. Qualifying Relative guide</a> for full dependency tests.</p>
 <h3>Does the noncustodial parent have to attach Form 8332 every year?</h3>
 <p>Yes — attach a copy of the signed Form 8332 (or PDF attachment when e-filing, or Form 8453 transmittal if software requires) for every year claimed.</p>
 
 ${nextSteps([
-  { label: 'Qualifying Child vs. Qualifying Relative Rules (2026)', url: '/article/qualifying-child-vs-qualifying-relative-irs-dependency-rules-2026' },
+  { label: 'Qualifying Child vs. Qualifying Relative Rules (2026)', url: '/article/qualifying-child-vs-qualifying-relative-irs-dependency-rules' },
   { label: 'Child Tax Credit in 2026 ($2,200 Rules)', url: '/article/child-tax-credit-rules-2024' },
   { label: 'Dependent Care FSA vs. Tax Credit (2026 Pillar)', url: '/article/child-care-tax-credit-vs-fsa' },
   { label: 'IRS Form 8332 (Official Release/Revocation)', url: 'https://www.irs.gov/forms-pubs/about-form-8332', external: true },

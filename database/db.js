@@ -1385,16 +1385,19 @@ async function initializeDatabase() {
     console.log('⚠️ Seed check failed, running full seed sequence...', e.message);
   }
 
-  // Seed admin user
+  // Seed admin user (never hardcode or log a plaintext password)
   const adminExists = await db.get('SELECT id FROM users WHERE username = ?', ['admin']);
   if (!adminExists) {
-    const hash = bcrypt.hashSync(process.env.ADMIN_PASSWORD || 'TaxClearance2024!', 12);
+    const initialPw = process.env.ADMIN_PASSWORD || require('crypto').randomBytes(18).toString('base64url');
+    const hash = bcrypt.hashSync(initialPw, 12);
     await db.run(
       `INSERT INTO users (username, email, password_hash, display_name, role, bio) VALUES (?, ?, ?, ?, ?, ?)`,
       ['admin', 'admin@taxclearance.com', hash, 'Tax Clearance EA', 'admin',
        'Enrolled Agent with years of experience helping individuals and small businesses navigate the US tax system.']
     );
-    console.log('✅ Default admin user created: admin / TaxClearance2024!');
+    console.log(process.env.ADMIN_PASSWORD
+      ? '✅ Initial admin user created from ADMIN_PASSWORD env var.'
+      : '✅ Initial admin user created with random password (set ADMIN_PASSWORD env var to configure explicitly).');
   }
 
   // Seed categories

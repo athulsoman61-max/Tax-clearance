@@ -898,6 +898,16 @@ async function startServer() {
     } catch (accErr) {
       console.warn('Accuracy patch notice:', accErr.message);
     }
+    // Fix broken -2026 dependency link & add inline Tax Checkers CTAs on 5 winning guides once
+    try {
+      const { runBugfix2027V1 } = require('./services/bugfix-2027-v1');
+      const bfRes = await runBugfix2027V1();
+      if (!bfRes.skipped) {
+        console.log(`🛠️ Bugfix 2027 v1: fixedLinks=${bfRes.fixedLinks}, addedCtas=${bfRes.addedCtas}`);
+      }
+    } catch (bfErr) {
+      console.warn('Bugfix 2027 v1 notice:', bfErr.message);
+    }
     const flags = getFeatureFlags();
     const syncExplicitlyOff = ['0', 'false', 'no', 'off'].includes(String(process.env.IRS_SYNC_ENABLED || '').trim().toLowerCase());
     if (flags.irsSync.enabled || (!syncExplicitlyOff && process.env.NODE_ENV === 'production')) {
