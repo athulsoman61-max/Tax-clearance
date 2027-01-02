@@ -1,0 +1,131 @@
+<%- include('partials/head') %>
+<%- include('partials/navbar') %>
+
+<%
+  const rawSiteUrl = (locals.siteUrl || process.env.SITE_URL || 'https://www.taxclearance.space').replace(/\/+$/, '');
+  const siteUrl = rawSiteUrl.replace(/^http:\/\//i, 'https://').replace('://taxclearance.space', '://www.taxclearance.space');
+  const bcSchema = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Home", "item": siteUrl + "/" },
+      { "@type": "ListItem", "position": 2, "name": "2026 Tax Cheat Sheet", "item": siteUrl + "/2026-tax-cheat-sheet" }
+    ]
+  };
+  const r26 = rules[2026];
+  const r27 = rules[2027];
+  const money = n => '$' + Number(n).toLocaleString('en-US');
+%>
+<script type="application/ld+json"><%- JSON.stringify(bcSchema) %></script>
+
+<section class="page-hero cheat-hero">
+  <div class="container">
+    <div class="section-eyebrow">One-Page Printable Reference · Verified Jan 2027</div>
+    <h1 class="page-hero-title">2026 U.S. Federal Tax Cheat Sheet</h1>
+    <p class="page-hero-desc">Every verified tax-year 2026 bracket, deduction, credit, HSA/FSA limit, 1099 threshold, and 2027 filing deadline on one clean, printable sheet — curated by <strong>Athul, Enrolled Agent (EA)</strong>.</p>
+    <div class="no-print" style="display:flex;gap:0.65rem;flex-wrap:wrap;margin-top:1.15rem;">
+      <button type="button" onclick="window.print()" class="btn btn-primary btn-lg">🖨 Print / Save as PDF</button>
+      <a href="/tax-checkers" class="btn btn-secondary btn-lg">⚡ Interactive Checkers</a>
+      <a href="/irs-forms" class="btn btn-ghost btn-lg" style="color:var(--brand);font-weight:700;">IRS Forms Directory →</a>
+    </div>
+  </div>
+</section>
+
+<section class="page-section cheat-body">
+  <div class="container" style="max-width:980px;">
+
+    <div class="cheat-grid-2">
+      <!-- Standard Deduction -->
+      <div class="cheat-box">
+        <h2>Standard Deduction (2026 vs. 2027)</h2>
+        <div class="tc-table-wrap" style="margin:0;">
+          <table class="tc-table" style="min-width:0;">
+            <thead><tr><th>Filing Status</th><th>2026 (File 2027)</th><th>2027 (Rev. Proc. 2026-35)</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Single / MFS</strong></td><td><%= money(r26.standardDeduction.single) %></td><td><%= money(r27.standardDeduction.single) %></td></tr>
+              <tr><td><strong>Married Filing Jointly / QSS</strong></td><td><%= money(r26.standardDeduction.mfj) %></td><td><%= money(r27.standardDeduction.mfj) %></td></tr>
+              <tr><td><strong>Head of Household</strong></td><td><%= money(r26.standardDeduction.hoh) %></td><td><%= money(r27.standardDeduction.hoh) %></td></tr>
+              <tr><td><strong>Age 65+ / Blind Add-On</strong></td><td><%= money(r26.seniorBonus.single) %> / <%= money(r26.seniorBonus.mfj) %></td><td><%= money(r27.seniorBonus.single) %> / <%= money(r27.seniorBonus.mfj) %></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Key 2027 Deadlines -->
+      <div class="cheat-box">
+        <h2>Key 2027 Federal Deadlines</h2>
+        <div class="tc-table-wrap" style="margin:0;">
+          <table class="tc-table" style="min-width:0;">
+            <thead><tr><th>Date</th><th>Deadline</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Jan 15, 2027</strong></td><td>2026 Q4 estimated tax payment (Form 1040-ES)</td></tr>
+              <tr><td><strong>Feb 1, 2027</strong></td><td>Early-filing cutoff to skip Q4 · W-2 / 1099-NEC due</td></tr>
+              <tr><td><strong>Apr 15, 2027</strong></td><td>2026 Form 1040 due · 2026 HSA/IRA cutoff · Q1 2027 est.</td></tr>
+              <tr><td><strong>Oct 15, 2027</strong></td><td>Extended 2026 Form 1040 (with Form 4868)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2026 Ordinary Income Tax Brackets -->
+    <div class="cheat-box" style="margin-top:1.25rem;">
+      <h2>2026 Federal Income Tax Brackets (Rev. Proc. 2025-32)</h2>
+      <div class="tc-table-wrap" style="margin:0;">
+        <table class="tc-table">
+          <thead><tr><th>Rate</th><th>Single</th><th>Married Filing Jointly / QSS</th><th>Head of Household</th></tr></thead>
+          <tbody>
+            <% r26.brackets.single.forEach((b, i) => {
+              const prevS = i === 0 ? 0 : r26.brackets.single[i - 1].max + 1;
+              const prevM = i === 0 ? 0 : r26.brackets.mfj[i - 1].max + 1;
+              const prevH = i === 0 ? 0 : r26.brackets.hoh[i - 1].max + 1;
+              const m = r26.brackets.mfj[i];
+              const h = r26.brackets.hoh[i];
+            %>
+            <tr>
+              <td><strong><%= Math.round(b.rate * 100) %>%</strong></td>
+              <td><%= b.max ? `${money(prevS)} – ${money(b.max)}` : `Over ${money(prevS - 1)}` %></td>
+              <td><%= m.max ? `${money(prevM)} – ${money(m.max)}` : `Over ${money(prevM - 1)}` %></td>
+              <td><%= h.max ? `${money(prevH)} – ${money(h.max)}` : `Over ${money(prevH - 1)}` %></td>
+            </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="cheat-grid-2" style="margin-top:1.25rem;">
+      <!-- Credits, Family & Healthcare -->
+      <div class="cheat-box">
+        <h2>2026 Credits, HSA &amp; Family Limits</h2>
+        <ul class="cheat-list">
+          <li><strong>Child Tax Credit:</strong> <strong>$2,200</strong>/child under 17 (<strong>$1,700</strong> refundable ACTC; SSN required).</li>
+          <li><strong>Credit for Other Dependents:</strong> <strong>$500</strong> (nonrefundable; includes age 17+ dependents).</li>
+          <li><strong>Dependent Care FSA:</strong> <strong>$7,500</strong> ($3,750 MFS) federal exclusion cap.</li>
+          <li><strong>Form 2441 Care Credit:</strong> <strong>20%–50%</strong> on $3,000 (1 child) / $6,000 (2+).</li>
+          <li><strong>HSA Limits:</strong> <strong>$4,400</strong> self-only / <strong>$8,750</strong> family (<strong>+$1,000</strong> age 55+).</li>
+          <li><strong>Retirement Limits:</strong> 401(k) <strong>$24,500</strong> (+$8,000 50+) · IRA <strong>$7,500</strong> (+$1,100 50+).</li>
+        </ul>
+      </div>
+
+      <!-- Deductions, Thresholds & Penalties -->
+      <div class="cheat-box">
+        <h2>Key 2026 Thresholds &amp; Penalties</h2>
+        <ul class="cheat-list">
+          <li><strong>SALT Cap:</strong> <strong>$40,400</strong> ($20,200 MFS; phases down above $505k MAGI).</li>
+          <li><strong>Schedule 1-A (Below AGI):</strong> Tips ≤<strong>$25k</strong> · OT ≤<strong>$12.5k/$25k</strong> · Car loan int. ≤<strong>$10k</strong> · Senior +<strong>$6k</strong> (MFS ineligible).</li>
+          <li><strong>Form 1099-NEC:</strong> <strong>$2,000</strong> payer reporting threshold (all profit taxable).</li>
+          <li><strong>Form 1099-K:</strong> Federal <strong>&gt;$20,000 &amp; &gt;200</strong> transactions (states may be lower).</li>
+          <li><strong>Annual Gift Exclusion:</strong> <strong>$19,000</strong>/donor/recipient · Foreign gift Form 3520 <strong>&gt;$100,000</strong>.</li>
+          <li><strong>IRS Penalties:</strong> Late-file <strong>5%/mo</strong> vs. late-pay <strong>0.5%/mo</strong> (<strong>0.25%/mo</strong> w/ plan).</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="guide-sources-box" style="margin-top:1.5rem;padding:1rem 1.2rem;background:#FAF9F6;border:1px solid #E5E3DC;border-radius:10px;font-size:0.84rem;line-height:1.55;">
+      <strong>Official Sources &amp; Disclaimer:</strong> Compiled from IRS Rev. Proc. 2025-32 (TY 2026), Rev. Proc. 2026-35 (TY 2027), P.L. 119-21 / IRS Schedule 1-A, Form 2441, Form 8889 / Pub 969, and SSA 2026 Wage Base ($184,500). Last verified <strong>January 2, 2027</strong>. Federal income tax rules only; educational reference — not personalized tax advice and not affiliated with the IRS. Print or bookmark <strong>www.taxclearance.space/2026-tax-cheat-sheet</strong>.
+    </div>
+  </div>
+</section>
+
+<%- include('partials/footer') %>

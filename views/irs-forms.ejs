@@ -1,0 +1,99 @@
+<%- include('partials/head') %>
+<%- include('partials/navbar') %>
+
+<%
+  const rawSiteUrl = (locals.siteUrl || process.env.SITE_URL || 'https://www.taxclearance.space').replace(/\/+$/, '');
+  const siteUrl = rawSiteUrl.replace(/^http:\/\//i, 'https://').replace('://taxclearance.space', '://www.taxclearance.space');
+  const bcSchema = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Home", "item": siteUrl + "/" },
+      { "@type": "ListItem", "position": 2, "name": "IRS Forms & Notices Directory", "item": siteUrl + "/irs-forms" }
+    ]
+  };
+  const colSchema = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    "name": "2026/2027 IRS Forms, Schedules & Notices Directory",
+    "url": siteUrl + "/irs-forms",
+    "description": "Plain-English lookup directory for 29 essential U.S. tax forms, schedules, and IRS notices with 2026 thresholds, official IRS.gov links, and matching Tax Clearance guides."
+  };
+  const kinds = ['All', ...new Set(forms.map(f => f.kind))];
+%>
+<script type="application/ld+json"><%- JSON.stringify(bcSchema) %></script>
+<script type="application/ld+json"><%- JSON.stringify(colSchema) %></script>
+
+<section class="page-hero">
+  <div class="container">
+    <div class="section-eyebrow">Reviewed by Enrolled Agent · Tax Year 2026 / 2027 Filing Season</div>
+    <h1 class="page-hero-title">IRS Forms, Schedules &amp; Notices Directory</h1>
+    <p class="page-hero-desc">Look up any common federal tax form or IRS letter in seconds — plain-English summary, key 2026 threshold or deadline, official IRS.gov link, and our matching guide or calculator.</p>
+    <div style="display:flex;gap:0.65rem;flex-wrap:wrap;margin-top:1.15rem;">
+      <a href="/2026-tax-cheat-sheet" class="btn btn-primary btn-lg">Print 2026 Tax Cheat Sheet →</a>
+      <a href="/tax-checkers" class="btn btn-secondary btn-lg">⚡ 5-Second Checkers</a>
+    </div>
+  </div>
+</section>
+
+<section class="page-section">
+  <div class="container">
+    <div class="forms-toolbar">
+      <input type="search" id="formsSearch" class="field-input" placeholder="Search e.g. 1099-K, Form 8889, CP523, W-2, Schedule 1-A…" aria-label="Search IRS forms and notices">
+      <div class="forms-filter-row" id="formsFilters" role="tablist" aria-label="Filter by form type">
+        <% kinds.forEach((k, i) => { %>
+        <button type="button" class="cat-pill <%= i === 0 ? 'active' : '' %>" data-kind="<%= k %>"><%= k %></button>
+        <% }); %>
+      </div>
+    </div>
+
+    <div class="forms-grid" id="formsGrid">
+      <% forms.forEach(f => { %>
+      <article class="form-dir-card" data-kind="<%= f.kind %>" data-search="<%= (f.code + ' ' + f.name + ' ' + f.summary + ' ' + f.key2026 + ' ' + f.kind).toLowerCase() %>">
+        <div class="fdc-top">
+          <strong class="fdc-code"><%= f.code %></strong>
+          <span class="cat-badge <%= f.kind === 'IRS Notice' ? 'amber' : '' %>" style="font-size:0.66rem;padding:0.15rem 0.5rem;"><%= f.kind %></span>
+        </div>
+        <h2 class="fdc-name"><%= f.name %></h2>
+        <p class="fdc-desc"><%= f.summary %></p>
+        <div class="fdc-key"><strong>2026 Key Rule:</strong> <%= f.key2026 %></div>
+        <div class="fdc-actions">
+          <a href="<%= f.guideUrl %>" class="fdc-link"><%= f.guideLabel %> →</a>
+          <a href="<%= f.irsUrl %>" target="_blank" rel="noopener" class="fdc-irs">IRS.gov ↗</a>
+        </div>
+      </article>
+      <% }); %>
+    </div>
+    <p id="formsEmpty" style="display:none;text-align:center;color:var(--ink-muted);padding:2rem 0;">No matching forms or notices found. Try searching <code>1099</code>, <code>CP</code>, or <code>8889</code>.</p>
+  </div>
+</section>
+
+<script>
+(function () {
+  const input = document.getElementById('formsSearch');
+  const cards = [...document.querySelectorAll('.form-dir-card')];
+  const empty = document.getElementById('formsEmpty');
+  let activeKind = 'All';
+  function apply() {
+    const q = (input.value || '').trim().toLowerCase();
+    let shown = 0;
+    cards.forEach(c => {
+      const okKind = activeKind === 'All' || c.dataset.kind === activeKind;
+      const okQ = !q || c.dataset.search.includes(q);
+      const show = okKind && okQ;
+      c.style.display = show ? '' : 'none';
+      if (show) shown++;
+    });
+    empty.style.display = shown === 0 ? 'block' : 'none';
+  }
+  input?.addEventListener('input', apply);
+  document.getElementById('formsFilters')?.addEventListener('click', e => {
+    const btn = e.target.closest('button[data-kind]');
+    if (!btn) return;
+    activeKind = btn.dataset.kind;
+    document.querySelectorAll('#formsFilters .cat-pill').forEach(b => b.classList.toggle('active', b === btn));
+    apply();
+  });
+})();
+</script>
+<%- include('partials/footer') %>

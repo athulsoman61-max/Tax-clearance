@@ -289,6 +289,42 @@ router.get('/pro', async (req, res, next) => {
   }
 });
 
+// --- 2026/2027 IRS FORMS, SCHEDULES & NOTICES DIRECTORY ---
+router.get('/irs-forms', async (req, res, next) => {
+  try {
+    const { IRS_FORMS } = require('../data/irs-forms-directory');
+    const [settings, categories] = await Promise.all([getAllSettings(), getCategories()]);
+    res.render('irs-forms', {
+      forms: IRS_FORMS,
+      categories: (categories || []).filter(c => (c.article_count || 0) > 0),
+      settings,
+      page: 'tools',
+      title: 'IRS Forms, Schedules & Notices Directory (2026/2027) | ' + (settings.site_name || 'Tax Clearance'),
+      description: 'Searchable plain-English directory of 29 essential U.S. tax forms, schedules, and IRS notices — W-2, 1099-K, 1099-NEC, 8889, 8332, CP523, CP2000 — with 2026 limits and official IRS.gov links.'
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// --- ONE-PAGE PRINTABLE 2026 FEDERAL TAX CHEAT SHEET ---
+router.get('/2026-tax-cheat-sheet', async (req, res, next) => {
+  try {
+    const { TAX_RULES } = require('../config/tax-rules');
+    const [settings, categories] = await Promise.all([getAllSettings(), getCategories()]);
+    res.render('tax-cheat-sheet', {
+      rules: TAX_RULES,
+      categories: (categories || []).filter(c => (c.article_count || 0) > 0),
+      settings,
+      page: 'tools',
+      title: '2026 Federal Tax Cheat Sheet (Printable Brackets, Limits & Deadlines) | ' + (settings.site_name || 'Tax Clearance'),
+      description: 'One-page printable 2026 U.S. federal tax reference verified by an Enrolled Agent: brackets, standard deductions, Schedule 1-A, CTC, FSA $7,500, HSA $4,400/$8,750, 1099 rules & 2027 deadlines.'
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // --- 5-SECOND INTERACTIVE TAX DECISION CHECKERS (Browser-Private) ---
 router.get('/tax-checkers', async (req, res, next) => {
   try {
@@ -1044,6 +1080,8 @@ router.get('/sitemap.xml', async (req, res, next) => {
     addUrl('/tax-questions', '2026-12-30', 'weekly', '0.96');
     addUrl('/pro', '2027-01-01', 'weekly', '0.92');
     addUrl('/tax-checkers', '2027-01-02', 'weekly', '0.97');
+    addUrl('/irs-forms', '2027-01-02', 'weekly', '0.96');
+    addUrl('/2026-tax-cheat-sheet', '2027-01-02', 'weekly', '0.97');
     addUrl('/news', latestNewsMod, 'daily', '0.96');
     addUrl('/tools', '', 'weekly', '0.95');
     addUrl('/irs-updates', latestNewsMod, 'daily', '0.95');

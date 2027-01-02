@@ -55,7 +55,7 @@ async function run() {
       const origSec = h.slice(iOrig, iPop);
       const popSec = h.slice(iPop, iNews);
       const noDupes = !origSec.includes('skip-january-15-estimated-tax-payment-file-early-2027') && !origSec.includes('irs-payment-plan-installment-agreement') && !origSec.includes('1099-k-personal-items-sold-at-a-loss-2026');
-      return iCta > 0 && iOrig > iCta && iPop > iOrig && iNews > iPop && noDupes && popSec.includes('View All 17 Tax Questions') && popSec.includes('Read Guide') && h.includes('editorial-grid') && h.includes('/2027-tax-filing-guide') && h.includes('/tax-questions') && h.includes('/tax-checkers') && h.includes('/css/main.css?v=15') && !/-row(&quot;|")&gt;/.test(h);
+      return iCta > 0 && iOrig > iCta && iPop > iOrig && iNews > iPop && noDupes && popSec.includes('View All 17 Tax Questions') && popSec.includes('Read Guide') && h.includes('editorial-grid') && h.includes('/2027-tax-filing-guide') && h.includes('/tax-questions') && h.includes('/tax-checkers') && h.includes('/css/main.css?v=16') && !/-row(&quot;|")&gt;/.test(h);
     }],
     ['/news', 200, h => h.includes('Latest U.S. Tax News &amp; IRS Updates') && h.includes('Interest Rates') && h.includes('Inflation') && h.includes('Jobs')],
     ['/news?category=Inflation', 200, h => h.includes('Inflation')],
@@ -75,6 +75,9 @@ async function run() {
     ['/article/how-to-file-taxes-first-time-2027-checklist', 200, h => h.includes('First Time in 2027') && h.includes('10-first-time-filing-roadmap-2027.jpg') && h.includes('Build your free filing plan')],
     ['/tax-questions', 200, h => h.includes('Tax Questions Answered') && h.includes('CollectionPage') && h.includes('irs-payment-plan-installment-agreement') && h.includes('rental-property-improvements-depreciation-vs-deduct')],
     ['/tax-checkers', 200, h => h.includes('checker-fsa') && h.includes('checker-payment-plan') && h.includes('checker-hsa') && h.includes('checker-jan15') && h.includes('checker-age17') && h.includes('WebApplication') && h.includes('tax-checkers.js')],
+    ['/irs-forms', 200, h => h.includes('Form 8889') && h.includes('Notice CP523') && h.includes('CollectionPage')],
+    ['/2026-tax-cheat-sheet', 200, h => h.includes('$16,100') && h.includes('$32,200') && h.includes('$7,500') && h.includes('$4,400') && h.includes('Rev. Proc. 2026-35')],
+    ['/pro', 200, () => true],
     ['/home', 301, () => true],
     ['/article/qualifying-child-vs-qualifying-relative-irs-dependency-rules-2026', 301, () => true],
     ['/article/irs-payment-plan-installment-agreement', 200, h => h.includes('IRS Payment Plans in 2027') && h.includes('tc-flow') && h.includes('tc-flow-text-alt') && h.includes('$22')],
