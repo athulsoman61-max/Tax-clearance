@@ -974,7 +974,7 @@ router.post('/newsletter', publicWriteLimiter, async (req, res, next) => {
     const crypto = require('crypto');
     const email = String(req.body.email || '').trim().toLowerCase();
     const name = String(req.body.name || '').trim().slice(0, 80);
-    const allowedSources = ['web_form', 'pro_early_access', 'home_alerts', 'footer', 'sidebar'];
+    const allowedSources = ['web_form', 'pro_early_access', 'home_alerts', 'cheat_sheet', 'tax_checkers', 'irs_forms', 'footer', 'sidebar'];
     const rawSource = String(req.body.source || 'web_form').trim().toLowerCase();
     const source = allowedSources.includes(rawSource) ? rawSource : 'web_form';
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.json({ success: false, message: 'Please enter a valid email address.' });

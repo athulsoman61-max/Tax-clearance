@@ -259,7 +259,13 @@
       });
       const data = await res.json();
       window.showToast(data.message || 'Subscribed!', data.success ? 'success' : 'error');
-      if (data.success) form.reset();
+      if (data.success) {
+        if (typeof window.gtag === 'function') {
+          const src = form.getAttribute('data-lm-source') || 'web_form';
+          window.gtag('event', 'lead_magnet_signup', { source: src });
+        }
+        form.reset();
+      }
     } catch {
       window.showToast('Something went wrong. Please try again.', 'error');
     }

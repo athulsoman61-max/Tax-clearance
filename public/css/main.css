@@ -3718,3 +3718,66 @@ ul, ol { list-style: none; }
   .cheat-body { padding: 0.5rem 0 !important; }
   .cheat-box { break-inside: avoid; box-shadow: none !important; border: 1px solid #CCC !important; }
 }
+
+/* Lead-Magnet 1-Field Alert Box (v17) */
+.lead-magnet-box {
+  margin-top: 1.5rem;
+  padding: 1.35rem 1.5rem;
+  border-radius: var(--radius-xl);
+  background: linear-gradient(135deg, #0F4C45 0%, #0A332F 100%);
+  color: #FBFBF8;
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 1.15rem;
+  align-items: center;
+  box-shadow: var(--shadow-md);
+}
+.lm-eyebrow {
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #99F6E4;
+  margin-bottom: 0.25rem;
+}
+.lm-title {
+  font-family: var(--font-serif);
+  font-size: 1.24rem;
+  line-height: 1.25;
+  color: #FFFFFF;
+  margin: 0 0 0.28rem;
+}
+.lm-desc {
+  font-size: 0.85rem;
+  line-height: 1.48;
+  color: #CCFBF1;
+  margin: 0;
+}
+.lm-form {
+  display: flex;
+  gap: 0.55rem;
+  align-items: stretch;
+}
+.lm-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  background: #FFFFFF;
+  color: #0E2225;
+  border: 1px solid rgba(255,255,255,0.4);
+  min-height: 44px;
+}
+.lm-btn {
+  flex: 0 0 auto;
+  background: #F59E0B;
+  color: #1F1200;
+  border: none;
+  font-weight: 800;
+  min-height: 44px;
+  white-space: nowrap;
+}
+.lm-btn:hover { background: #D97706; color: #FFFFFF; }
+@media (max-width: 768px) {
+  .lead-magnet-box { grid-template-columns: minmax(0, 1fr); padding: 1.2rem 1.1rem; }
+  .lm-form { flex-direction: column; }
+  .lm-btn { width: 100%; }
+}

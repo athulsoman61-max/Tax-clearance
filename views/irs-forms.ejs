@@ -65,6 +65,13 @@
       <% }); %>
     </div>
     <p id="formsEmpty" style="display:none;text-align:center;color:var(--ink-muted);padding:2rem 0;">No matching forms or notices found. Try searching <code>1099</code>, <code>CP</code>, or <code>8889</code>.</p>
+
+    <%- include('partials/lead-magnet-box', {
+      lmSource: 'irs_forms',
+      lmTitle: 'Get Free IRS Form & Deadline Alerts',
+      lmDesc: 'Short email reminders when W-2, 1099-NEC, 1099-K, and Form 1040 deadlines hit — curated by Athul, Enrolled Agent (EA).',
+      lmCta: 'Send Free Alerts →'
+    }) %>
   </div>
 </section>
 

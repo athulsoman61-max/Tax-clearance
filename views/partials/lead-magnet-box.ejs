@@ -1,0 +1,13 @@
+<section class="lead-magnet-box no-print" aria-label="<%= locals.lmTitle || 'Free IRS Deadline Alerts' %>">
+  <div class="lm-copy">
+    <div class="lm-eyebrow">Free · Zero Spam · 1-Click Unsubscribe</div>
+    <h2 class="lm-title"><%= locals.lmTitle || 'Get Free 2027 IRS Deadline Alerts' %></h2>
+    <p class="lm-desc"><%= locals.lmDesc || 'One short email before major IRS deadlines (Jan 15, Feb 1, Apr 15) plus verified 2026 tax updates.' %></p>
+  </div>
+  <form class="newsletter-form lm-form" data-lm-source="<%= locals.lmSource || 'web_form' %>">
+    <input type="hidden" name="source" value="<%= locals.lmSource || 'web_form' %>">
+    <label class="sr-only" for="lm-email-<%= locals.lmSource || 'box' %>">Email address</label>
+    <input id="lm-email-<%= locals.lmSource || 'box' %>" type="email" name="email" class="field-input lm-input" placeholder="you@email.com" required autocomplete="email">
+    <button type="submit" class="btn btn-primary lm-btn"><%= locals.lmCta || 'Send Free Alerts →' %></button>
+  </form>
+</section>
